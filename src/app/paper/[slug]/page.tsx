@@ -198,6 +198,3 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
     </div>
   );
 }
-
-// Reads the session cookie and live data, so it renders per request.
-export const instant = false;

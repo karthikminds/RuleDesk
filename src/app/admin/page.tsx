@@ -98,6 +98,3 @@ export default async function AdminPage() {
     </div>
   );
 }
-
-// Reads the session cookie and live data, so it renders per request.
-export const instant = false;

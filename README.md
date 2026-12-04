@@ -55,3 +55,20 @@ than silently creating orphan rows. Use **Check without saving** first.
 
 A rule is hidden from students until `rules.verified_on` is set, so an
 unverified citation cannot reach anyone.
+
+## Deploying to Cloudflare
+
+The app runs as a Cloudflare Worker via the OpenNext adapter.
+
+```bash
+npm run preview   # build and run the worker locally on :8787
+npm run deploy    # build and deploy
+```
+
+**The two `NEXT_PUBLIC_` variables must be set in Cloudflare's *build*
+settings, not only as runtime secrets.** Next.js inlines them into the bundle
+at build time, and `.env.local` is gitignored, so a build without them produces
+a site that cannot reach Supabase.
+
+Cache Components (`cacheComponents: true`) is deliberately off: the Cloudflare
+adapter does not fully support it yet, and almost every page here is per-user.

@@ -92,6 +92,3 @@ export default async function ConceptsPage({
     </div>
   );
 }
-
-// Reads the session cookie and live data, so it renders per request.
-export const instant = false;

@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RuleDesk.in
 
-## Getting Started
+Previous-year question papers for central government recruitments and
+competitive exams, with topic-wise MCQs, explanations and the rule position
+behind each answer.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router) + TypeScript + Tailwind
+- Supabase (Postgres, Auth, row level security)
+- Cloudflare for hosting, Cloudflare R2 for paper PDFs (not wired up yet)
+- Razorpay for RuleDesk Pass (not wired up yet)
+
+## Running it
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in the Supabase values
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`NEXT_PUBLIC_*` values are safe in the browser. `SUPABASE_SERVICE_ROLE_KEY`
+bypasses every security policy and must never be given a `NEXT_PUBLIC_` prefix.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Making yourself an admin
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Sign up through the site, then run once in the Supabase SQL editor:
 
-## Learn More
+```sql
+update public.profiles set is_admin = true where email = 'you@example.com';
+```
 
-To learn more about Next.js, take a look at the following resources:
+`/admin` then gives you the content importer and per-paper publish controls.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How access is enforced
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Nothing is gated in the browser alone.
 
-## Deploy on Vercel
+- A free account may open a fixed number of papers (`app_settings.free_paper_quota`).
+  Opening one inserts into `paper_views`, and a database trigger refuses the
+  insert once the quota is used. The page only reports what the database decided.
+- Papers marked `premium` need an active subscription. Papers marked
+  `free_sample` are always open and do not count against the quota.
+- `questions.correct` is not granted to `anon` or `authenticated`, so the answer
+  key cannot be read from the browser during a test. Grading happens in
+  `grade_attempt()`, which also returns the rule position only to Pass holders.
+- `rule_code`, `similar_example` and `similar_answer` are withheld the same way,
+  because they are the paid part of the product.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Content
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Questions are written in the import template and loaded through `/admin`.
+Every row is validated: unknown paper, topic or rule codes are rejected rather
+than silently creating orphan rows. Use **Check without saving** first.
+
+A rule is hidden from students until `rules.verified_on` is set, so an
+unverified citation cannot reach anyone.

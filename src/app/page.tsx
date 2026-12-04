@@ -1,69 +1,129 @@
-import Image from "next/image";
+import Link from 'next/link';
+import { createClient } from '@/lib/supabase/server';
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+
+  const [{ count: paperCount }, { data: orgs }] = await Promise.all([
+    supabase.from('papers').select('*', { count: 'exact', head: true }),
+    supabase.from('organisations').select('slug,name,category').order('name').limit(8),
+  ]);
+
+  const tiles = [
+    { label: 'Office and clerical posts', href: '/papers?focus=office',
+      note: 'LDC, UDC, Junior Assistant, Stenographer' },
+    { label: 'Technical and domain posts', href: '/papers?focus=technical',
+      note: 'Technician, Technical Assistant, Scientific Assistant' },
+    { label: 'Descriptive papers', href: '/papers?type=descriptive',
+      note: 'Written answers and model responses' },
+    { label: 'Skill and trade tests', href: '/papers?type=skill_test',
+      note: 'Shorthand, typing, trade tests' },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <>
+      <section className="mx-auto max-w-4xl px-4 pt-14 pb-10 text-center">
+        <span className="inline-block rounded-full bg-brand-soft text-brand border border-line px-4 py-1.5 text-sm font-semibold">
+          Free to start, RuleDesk Pass for the full repository
+        </span>
+        <h1 className="mt-5 text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          Previous-year papers for central govt exams,
+          <span className="text-brand"> with the rule behind every answer</span>
+        </h1>
+        <p className="mt-4 text-lg text-muted max-w-2xl mx-auto">
+          Objective, descriptive and skill-test papers from ministries, autonomous
+          bodies and central institutes. Practise in exam mode, then see the rule
+          position each answer rests on.
+        </p>
+
+        <form action="/papers" className="mt-7 flex gap-2 max-w-xl mx-auto">
+          <input
+            name="q"
+            type="search"
+            placeholder="Search by exam, post, institute or concept"
+            aria-label="Search papers"
+            className="flex-1 rounded-full border border-line px-5 py-3 bg-surface"
+          />
+          <button className="rounded-full bg-brand text-white font-semibold px-6">
+            Search
+          </button>
+        </form>
+
+        <p className="mt-4 text-sm text-muted">
+          {paperCount ?? 0} papers catalogued so far
+        </p>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-6">
+        <h2 className="text-xl font-bold">Browse by category</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {tiles.map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              className="bg-surface border border-line rounded-2xl p-5 hover:border-brand transition-colors"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              <span className="font-semibold block">{t.label}</span>
+              <span className="text-sm text-muted">{t.note}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-6">
+        <div className="flex items-end gap-4">
+          <div>
+            <h2 className="text-xl font-bold">Organisations</h2>
+            <p className="text-sm text-muted">
+              Pick an organisation to see its recruitment papers.
+            </p>
+          </div>
+          <Link href="/papers" className="ml-auto text-sm font-semibold text-brand">
+            View all papers →
+          </Link>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {(orgs ?? []).map((o) => (
+            <Link
+              key={o.slug}
+              href={`/papers?org=${o.slug}`}
+              className="bg-surface border border-line rounded-2xl p-5 hover:border-brand transition-colors"
             >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              <span className="font-semibold block">{o.name}</span>
+              <span className="text-sm text-muted">{o.category}</span>
+            </Link>
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-10">
+        <div className="rounded-3xl border border-line bg-brand-soft/60 p-8 flex flex-wrap gap-8 items-center">
+          <div className="flex-1 min-w-[260px]">
+            <h2 className="text-2xl font-bold">RuleDesk Pass</h2>
+            <p className="text-muted mt-2">
+              Open every paper, and see the rule position and a similar worked
+              example on each question.
+            </p>
+            <Link
+              href="/pass"
+              className="inline-block mt-4 rounded-xl bg-brand text-white font-semibold px-5 py-2.5"
+            >
+              See what is included
+            </Link>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 flex-1 min-w-[260px] text-sm font-semibold">
+            {['Rule position on every MCQ', 'Similar worked examples',
+              'Descriptive papers', 'Skill and trade tests'].map((f) => (
+              <li key={f} className="bg-surface border border-line rounded-xl p-4">
+                {f}
+              </li>
+            ))}
+          </ul>
         </div>
-      </main>
-    </div>
+      </section>
+    </>
   );
 }
+
+// Reads the session cookie and live data, so it renders per request.
+export const instant = false;

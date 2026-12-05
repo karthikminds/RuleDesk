@@ -144,7 +144,8 @@ export default function ImportPanel() {
     setSummary(
       dryRun
         ? `Checked ${out.length} rows: ${good} would import, ${bad} have problems. Nothing was saved.`
-        : `Imported ${good} of ${out.length} rows. ${bad} failed and were skipped.`,
+        : `Imported ${good} of ${out.length} rows.` +
+          (bad ? ` ${bad} ${bad === 1 ? 'row' : 'rows'} failed and ${bad === 1 ? 'was' : 'were'} skipped.` : ''),
     );
     setBusy(false);
   }

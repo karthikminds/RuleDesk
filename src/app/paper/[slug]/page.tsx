@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper, type Question } from '@/lib/types';
+import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
 import OpenGate from './OpenGate';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -39,14 +39,16 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   const quotaTotal = Number(quota?.value ?? 3);
   const quotaLeft = Math.max(0, quotaTotal - (usedCount ?? 0));
 
-  let questions: Question[] = [];
+  // Only the number is needed here. Never select('*') on questions: `correct`,
+  // `rule_code` and `similar_example` are not granted to signed-in users, and
+  // asking for them makes Postgres refuse the whole query.
+  let questionCount = 0;
   if (canRead && paper.paper_type === 'objective') {
-    const { data } = await supabase
+    const { count } = await supabase
       .from('questions')
-      .select('*')
-      .eq('paper_id', paper.id)
-      .order('q_no');
-    questions = (data ?? []) as Question[];
+      .select('id', { count: 'exact', head: true })
+      .eq('paper_id', paper.id);
+    questionCount = count ?? 0;
   }
 
   return (
@@ -137,10 +139,10 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
               {paper.paper_type === 'objective' && (
                 <div className="mt-5 border-t border-line pt-5">
                   <h3 className="font-bold">Practice test</h3>
-                  {questions.length > 0 ? (
+                  {questionCount > 0 ? (
                     <>
                       <p className="text-muted text-sm mt-1">
-                        {questions.length} questions. Answers and explanations are shown after you submit.
+                        {questionCount} questions. Answers and explanations are shown after you submit.
                       </p>
                       <Link
                         href={`/paper/${slug}/practice`}

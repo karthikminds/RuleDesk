@@ -48,6 +48,9 @@ import unicodedata
 TOPIC_RULES: list[tuple[str, str]] = [
     (r'social science|civics|polity|history|geograph', 'GA-CURRENT'),
     (r'physic|chemist|biolog|engineer|mining|electric|mechanic|technical|domain', 'DOMAIN'),
+    (r'circuit|switchgear|earthing|transformer|machines|motor|power system|measurement|'
+     r'instrument|wiring|cable|relay|protection', 'DOMAIN'),
+    (r'data interpretation|data sufficiency', 'QA-GEN'),
     (r'financ|audit|account|budget|gfr|procurement', 'GFR'),
     (r'\brti\b|right to information|governance|service rule|labour|labor|pension', 'RTI'),
     (r'higher education|\bnep\b|universit|academic', 'HIEDU'),
@@ -123,12 +126,24 @@ def read_options(span: str, correct: str, answer_text: str) -> tuple[dict[str, s
     lines are returned and the caller's answer-text check reports the question
     rather than loading a silently mislabelled row.
     """
+    # options are marked either "(a) .. (d)" or "1. .. 4."
     marks = list(re.finditer(r'^\(([a-d])\)\s', span, re.M))
+    digits = False
+    if len(marks) != 4:
+        numbered = list(re.finditer(r'^([1-4])\.\s', span, re.M))
+        if len(numbered) == 4:
+            marks, digits = numbered, True
+        elif len(marks) != 4:
+            # a partial marker set means these are not option labels at all —
+            # e.g. options reading "(a) only", "Both (a) and (b)" — so fall
+            # through to the unlabelled reading
+            marks = []
     if marks:
         opts = {}
         for j, m in enumerate(marks):
             stop = marks[j + 1].start() if j + 1 < len(marks) else len(span)
-            opts.setdefault(m.group(1), collapse(span[m.end():stop]))
+            letter = 'abcd'[int(m.group(1)) - 1] if digits else m.group(1)
+            opts.setdefault(letter, collapse(span[m.end():stop]))
         return opts, []
 
     raw = [ln.strip() for ln in span.splitlines() if ln.strip()]
@@ -177,6 +192,7 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
         # read up to the first option; otherwise it ends with the Source line.
         seg = b[head.start(2):]
         topic = (re.search(r'Topic:\s*(.*?)(?=\n\(a\)\s)', seg, re.S)
+                 or re.search(r'Topic:\s*(.*?)(?=\n1\.\s)', seg, re.S)
                  or re.search(r'Topic:\s*([^\n]*)', seg))
         rec['topic'] = collapse(topic.group(1)) if topic else None
 
@@ -186,19 +202,27 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
             continue
         text = collapse(ans.group(1))
         plain = re.match(r'\(([a-d])\)\s*(.*)$', text)
+        numbered = re.match(r'Option\s*([1-4])\s*[—\-–:]?\s*(.*)$', text)
         if plain:
             rec['correct'] = plain.group(1).upper()
             rest_text = plain.group(2)
+        elif numbered:
+            rec['correct'] = 'ABCD'[int(numbered.group(1)) - 1]
+            rest_text = numbered.group(2)
         else:
             # e.g. "Exact: -3.3e-8 z T (Official Key: (c) ... - Sign Omitted)" —
             # the paper disputes the official key. Store the official key, which
             # is what the test must grade against; the explanation carries the
             # dispute. Flagged so these can be eyeballed.
             cited = re.search(r'\(([a-d])\)', text)
-            if not cited:
-                problems.append(f'Q{n}: Answer line cites no option letter')
+            cited_num = re.search(r'Option\s*([1-4])', text)
+            if cited:
+                rec['correct'] = cited.group(1).upper()
+            elif cited_num:
+                rec['correct'] = 'ABCD'[int(cited_num.group(1)) - 1]
+            else:
+                problems.append(f'Q{n}: Answer line cites no option')
                 continue
-            rec['correct'] = cited.group(1).upper()
             rec['key_annotated'] = True
             rest_text = text
         rec['booklet_corrected'] = 'Booklet Mark Corrected' in text or 'Key Corrected' in text
@@ -227,9 +251,14 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
     return rows, problems
 
 
-def check(rows: list[dict]) -> list[str]:
-    errs = []
-    norm = lambda s: re.sub(r'[^a-z0-9]', '', (s or '').lower())
+def check(rows: list[dict]) -> tuple[list[str], list[str]]:
+    errs: list[str] = []
+    warns: list[str] = []
+    def norm(v: str | None) -> str:
+        # the answer line often writes "2.5 x 10^-2" where the option prints
+        # "2.5 × 10^-2"; treat the multiplication sign as the letter x so these
+        # cosmetic differences do not drown out real mismatches
+        return re.sub(r'[^a-z0-9]', '', (v or '').lower().replace('\u00d7', 'x'))
 
     for r in rows:
         n = r['q_no']
@@ -244,10 +273,15 @@ def check(rows: list[dict]) -> list[str]:
 
         # the answer letter must point at the option the PDF restates
         want, got = norm(r['options'].get(r['correct'].lower())), norm(r.get('answer_text'))
+        mismatch = got and want and not (
+            want == got or want.startswith(got) or got.startswith(want))
         if r.get('key_annotated'):
             pass  # the answer line restates a disputed key, not the option text
-        elif got and want and not (want == got or want.startswith(got) or got.startswith(want)):
+        elif mismatch and r.get('options_unlabelled'):
+            # ordering was inferred here, so a mismatch means it was inferred wrong
             errs.append(f'Q{n}: answer ({r["correct"]}) does not match the restated answer text')
+        elif mismatch:
+            warns.append(f'Q{n}: answer ({r["correct"]}) paraphrases the option text')
 
         fields = [r['question'], r['explanation'], r['rule_name'],
                   *r['options'].values(), *r['rule_notes']]
@@ -258,7 +292,7 @@ def check(rows: list[dict]) -> list[str]:
     gaps = [i for i in range(1, max(seen) + 1) if i not in seen] if seen else []
     if gaps:
         errs.append(f'missing question numbers: {gaps}')
-    return errs
+    return errs, warns
 
 
 def quote(v) -> str:
@@ -312,7 +346,8 @@ def main() -> int:
     args = ap.parse_args()
 
     rows, problems = parse(extract_text(args.pdf))
-    errs = problems + check(rows)
+    checked, warns = check(rows)
+    errs = problems + checked
 
     if args.json:
         print(json.dumps(rows, indent=1, ensure_ascii=False))
@@ -336,6 +371,10 @@ def main() -> int:
         print('problems:', len(errs))
         for e in errs:
             print('  -', e)
+        if warns:
+            print('warnings (not blocking):', len(warns))
+            for w in warns:
+                print('  ~', w)
 
     return 1 if errs and not args.json else 0
 

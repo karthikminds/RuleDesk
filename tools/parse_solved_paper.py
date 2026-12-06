@@ -81,23 +81,84 @@ def extract_text(path: str) -> str:
     except ImportError:  # pragma: no cover
         sys.exit('pypdf is required: pip install pypdf --break-system-packages')
 
-    pages = []
-    for page in pypdf.PdfReader(path).pages:
-        t = page.extract_text() or ''
-        # running header, then the footer, which may be glued to content
-        t = re.sub(r'^Page \d+ of \d+RuleDesk\.in[^\n]*\n?', '', t)
-        t = re.sub(r'\s*RuleDesk\.in\s*(?=\n|$)', '', t)
-        t = re.sub(r'RuleDesk\.in\s*—[^\n]*\n', '', t)
-        pages.append(t)
-    return '\n'.join(pages)
+    pages = [p.extract_text() or '' for p in pypdf.PdfReader(path).pages]
+    return '\n'.join(strip_furniture(t) for t in pages)
+
+
+# Page furniture appears in several shapes across the solved papers, at the top
+# of the page in some and the bottom in others, sometimes glued to the end of a
+# sentence. Left in place it silently corrupts whichever field it lands in, so
+# every form is stripped wherever it occurs.
+FURNITURE = [
+    r'Page \d+ of \d+\s*RuleDesk\.in[^\n]*',   # header: "Page 3 of 50RuleDesk.in — ..."
+    r'RuleDesk\.in[^\n]*?Page \d+ of \d+',      # footer: "RuleDesk.in — RD-009 | ... Page 3 of 60"
+    r'RuleDesk\.in\s*·[^\n]*',                  # banner: "RuleDesk.in · Verified ..."
+    r'RuleDesk\.in\s*—[^\n]*',                  # banner: "RuleDesk.in — RD-009 | ..."
+    r'\s*RuleDesk\.in(?=\s|$)',                 # bare brand on its own
+]
+
+
+def strip_furniture(text: str) -> str:
+    for pattern in FURNITURE:
+        text = re.sub(pattern, '', text)
+    # collapse the blank lines the removals leave behind
+    return re.sub(r'\n{3,}', '\n\n', text)
 
 
 def collapse(s: str) -> str:
     return re.sub(r'\s+', ' ', s).strip()
 
 
+def read_options(span: str, correct: str, answer_text: str) -> tuple[dict[str, str], list[str]]:
+    """Pull the four options out of the text between the Source and Answer lines.
+
+    Labelled papers mark them "(a) ... (d) ...". Unlabelled papers print them as
+    bare lines, which is ambiguous in two ways: a long section heading wraps
+    onto its own line before them, and a long option wraps onto a second line.
+    Counting from either end therefore gets some questions wrong.
+
+    The Answer line restates the correct option in full, so it is used as the
+    oracle: each candidate reading is tried and the one whose correct-letter
+    option matches the restated answer wins. Where none matches, the last four
+    lines are returned and the caller's answer-text check reports the question
+    rather than loading a silently mislabelled row.
+    """
+    marks = list(re.finditer(r'^\(([a-d])\)\s', span, re.M))
+    if marks:
+        opts = {}
+        for j, m in enumerate(marks):
+            stop = marks[j + 1].start() if j + 1 < len(marks) else len(span)
+            opts.setdefault(m.group(1), collapse(span[m.end():stop]))
+        return opts, []
+
+    raw = [ln.strip() for ln in span.splitlines() if ln.strip()]
+
+    # same lines, but with lower-case continuations folded into the line above
+    folded: list[str] = []
+    for ln in raw:
+        if folded and ln[:1].islower():
+            folded[-1] += ' ' + ln
+        else:
+            folded.append(ln)
+
+    want = re.sub(r'[^a-z0-9]', '', (answer_text or '').lower())
+    key = (correct or 'a').lower()
+
+    for lines in ([raw, folded] if raw != folded else [raw]):
+        if len(lines) < 4:
+            continue
+        opts = dict(zip('abcd', (collapse(t) for t in lines[-4:])))
+        got = re.sub(r'[^a-z0-9]', '', opts.get(key, '').lower())
+        if want and got and (got == want or got.startswith(want) or want.startswith(got)):
+            return opts, lines[:-4]
+
+    lines = raw if len(raw) >= 4 else folded
+    return dict(zip('abcd', (collapse(t) for t in lines[-4:]))), lines[:-4]
+
+
 def parse(full: str) -> tuple[list[dict], list[str]]:
-    starts = [(m.start(), int(m.group(1))) for m in re.finditer(r'^Q(\d+)\.', full, re.M)]
+    # some papers extract as "Q7 ." with a space before the period
+    starts = [(m.start(), int(m.group(1))) for m in re.finditer(r'^Q(\d+)\s*\.', full, re.M)]
     rows: list[dict] = []
     problems: list[str] = []
 
@@ -106,32 +167,49 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
         b = full[pos:end]
         rec: dict = {'q_no': n}
 
-        head = re.search(r'^Q\d+\.\s*(.*?)\nSource:(.*?)\n', b, re.S)
+        head = re.search(r'^Q\d+\s*\.\s*(.*?)\nSource:(.*?)\n', b, re.S)
         if not head:
             problems.append(f'Q{n}: no Source line')
             continue
         rec['question'] = collapse(head.group(1))
 
-        topic = re.search(r'Topic:\s*(.*?)(?=\n\(a\)\s)', b[head.start(2):], re.S)
+        # Where options are labelled the heading may wrap over several lines, so
+        # read up to the first option; otherwise it ends with the Source line.
+        seg = b[head.start(2):]
+        topic = (re.search(r'Topic:\s*(.*?)(?=\n\(a\)\s)', seg, re.S)
+                 or re.search(r'Topic:\s*([^\n]*)', seg))
         rec['topic'] = collapse(topic.group(1)) if topic else None
 
-        rest = b[head.end():]
-        opts: dict[str, str] = {}
-        marks = list(re.finditer(r'^\(([a-d])\)\s', rest, re.M))
-        for j, m in enumerate(marks):
-            stop = marks[j + 1].start() if j + 1 < len(marks) else len(rest)
-            seg = re.split(r'\nAnswer:', rest[m.end():stop])[0]
-            opts.setdefault(m.group(1), collapse(seg))
-        rec['options'] = opts
-
-        ans = re.search(r'\nAnswer:\s*\(([a-d])\)\s*(.*?)(?=\nExplanation:)', b, re.S)
+        ans = re.search(r'\nAnswer:\s*(.*?)(?=\nExplanation:)', b, re.S)
         if not ans:
             problems.append(f'Q{n}: no Answer line')
             continue
-        rec['correct'] = ans.group(1).upper()
-        text = collapse(ans.group(2))
-        rec['booklet_corrected'] = 'Booklet Mark Corrected' in text
-        rec['answer_text'] = collapse(text.replace('Booklet Mark Corrected', ''))
+        text = collapse(ans.group(1))
+        plain = re.match(r'\(([a-d])\)\s*(.*)$', text)
+        if plain:
+            rec['correct'] = plain.group(1).upper()
+            rest_text = plain.group(2)
+        else:
+            # e.g. "Exact: -3.3e-8 z T (Official Key: (c) ... - Sign Omitted)" —
+            # the paper disputes the official key. Store the official key, which
+            # is what the test must grade against; the explanation carries the
+            # dispute. Flagged so these can be eyeballed.
+            cited = re.search(r'\(([a-d])\)', text)
+            if not cited:
+                problems.append(f'Q{n}: Answer line cites no option letter')
+                continue
+            rec['correct'] = cited.group(1).upper()
+            rec['key_annotated'] = True
+            rest_text = text
+        rec['booklet_corrected'] = 'Booklet Mark Corrected' in text or 'Key Corrected' in text
+        rec['answer_text'] = collapse(
+            rest_text.replace('Booklet Mark Corrected', '').replace('Key Corrected', ''))
+
+        span = re.split(r'\nAnswer:', b[head.end():])[0]
+        rec['options'], leftover = read_options(span, rec['correct'], rec['answer_text'])
+        if leftover:
+            # the leftover lines are the remainder of a wrapped section heading
+            rec['topic'] = collapse(' '.join([rec['topic'] or ''] + leftover))
 
         expl = re.search(r'\nExplanation:\s*(.*?)(?=\nRule Position)', b, re.S)
         rec['explanation'] = collapse(expl.group(1)) if expl else None
@@ -166,7 +244,9 @@ def check(rows: list[dict]) -> list[str]:
 
         # the answer letter must point at the option the PDF restates
         want, got = norm(r['options'].get(r['correct'].lower())), norm(r.get('answer_text'))
-        if got and want and not (want == got or want.startswith(got) or got.startswith(want)):
+        if r.get('key_annotated'):
+            pass  # the answer line restates a disputed key, not the option text
+        elif got and want and not (want == got or want.startswith(got) or got.startswith(want)):
             errs.append(f'Q{n}: answer ({r["correct"]}) does not match the restated answer text')
 
         fields = [r['question'], r['explanation'], r['rule_name'],

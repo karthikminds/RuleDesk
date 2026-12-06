@@ -26,8 +26,9 @@ output must not be trusted):
   * the answer letter points at the option whose text the PDF restates
   * no page header/footer text leaked into any field
 
-Topic names are mapped to `topics.code` via TOPIC_MAP; unmapped topics are
-reported rather than silently dropped, because topic_code is a foreign key.
+Section headings are resolved to `topics.code` by keyword (see TOPIC_RULES);
+an unresolved heading is reported rather than silently dropped, because
+topic_code is a foreign key.
 """
 
 from __future__ import annotations
@@ -38,19 +39,40 @@ import re
 import sys
 import unicodedata
 
-# Solved-paper topic heading -> topics.code
-TOPIC_MAP = {
-    'Govt. Finance, Audit & Accounting': 'GFR',
-    'RTI, Governance, Service & Labour Laws': 'RTI',
-    'Higher Education, NEP 2020 & University Admin': 'HIEDU',
-    'General Knowledge & Public Policy': 'GA-CURRENT',
-    'Computer Awareness & ICT': 'COMP',
-    'English Language & Comprehension': 'ENG-COMP',
-    'Logical Reasoning & Mental Ability': 'REASON',
-    'Quantitative Aptitude': 'QA-GEN',
-}
+# Each solved paper writes its own section headings ("Quantitative Aptitude",
+# "Part B — Physics & Mathematics", "Social Science"), so topics are resolved by
+# keyword rather than exact string. Order matters: the first pattern that
+# matches wins, so narrower patterns come first ("social science" before
+# "science", "physics" before "mathematics" so a combined technical section
+# lands in DOMAIN rather than aptitude).
+TOPIC_RULES: list[tuple[str, str]] = [
+    (r'social science|civics|polity|history|geograph', 'GA-CURRENT'),
+    (r'physic|chemist|biolog|engineer|mining|electric|mechanic|technical|domain', 'DOMAIN'),
+    (r'financ|audit|account|budget|gfr|procurement', 'GFR'),
+    (r'\brti\b|right to information|governance|service rule|labour|labor|pension', 'RTI'),
+    (r'higher education|\bnep\b|universit|academic', 'HIEDU'),
+    (r'comput|\bict\b|\bit\b awareness|information technolog', 'COMP'),
+    (r'english|comprehension|vocabular|grammar', 'ENG-COMP'),
+    (r'reasoning|intelligence|mental abilit|logic', 'REASON'),
+    (r'quantitat|aptitude|mathematic|maths|numerical|arithmet', 'QA-GEN'),
+    (r'general knowledge|current affair|public policy|\bgk\b|awareness', 'GA-CURRENT'),
+    (r'science', 'DOMAIN'),
+]
 
-ARTIFACT = re.compile(r'RuleDesk|Page \d+ of|Solved Paper')
+
+def topic_code(name: str | None) -> str | None:
+    """Resolve a paper's section heading to a topics.code, or None if unknown."""
+    if not name:
+        return None
+    low = name.lower()
+    for pattern, code in TOPIC_RULES:
+        if re.search(pattern, low):
+            return code
+    return None
+
+# Footer/header forms only. The bare brand name is NOT included: the solved
+# papers legitimately write "RuleDesk Audit Note:" inside rule notes.
+ARTIFACT = re.compile(r'RuleDesk\.in|Page \d+ of \d+')
 
 
 def extract_text(path: str) -> str:
@@ -90,12 +112,12 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
             continue
         rec['question'] = collapse(head.group(1))
 
-        topic = re.search(r'Topic:\s*(.*?)(?=\n?\(a\)\s)', b[head.start(2):], re.S)
+        topic = re.search(r'Topic:\s*(.*?)(?=\n\(a\)\s)', b[head.start(2):], re.S)
         rec['topic'] = collapse(topic.group(1)) if topic else None
 
         rest = b[head.end():]
         opts: dict[str, str] = {}
-        marks = list(re.finditer(r'\n?\(([a-d])\)\s', rest))
+        marks = list(re.finditer(r'^\(([a-d])\)\s', rest, re.M))
         for j, m in enumerate(marks):
             stop = marks[j + 1].start() if j + 1 < len(marks) else len(rest)
             seg = re.split(r'\nAnswer:', rest[m.end():stop])[0]
@@ -139,7 +161,7 @@ def check(rows: list[dict]) -> list[str]:
             errs.append(f'Q{n}: no explanation')
         if not r.get('rule_name'):
             errs.append(f'Q{n}: no rule position')
-        if r['topic'] not in TOPIC_MAP:
+        if topic_code(r['topic']) is None:
             errs.append(f'Q{n}: unmapped topic {r["topic"]!r}')
 
         # the answer letter must point at the option the PDF restates
@@ -174,7 +196,7 @@ def to_sql(rows: list[dict], code: str, free_upto: int) -> str:
             quote(r['q_no']), quote(r['question']),
             quote(o['a']), quote(o['b']), quote(o['c']), quote(o['d']),
             quote(r['correct']), quote(r['explanation']),
-            quote(TOPIC_MAP[r['topic']]), quote(r['rule_name']), quote(notes),
+            quote(topic_code(r['topic'])), quote(r['rule_name']), quote(notes),
             'true' if r['q_no'] <= free_upto else 'false',
         ]) + ')')
 
@@ -230,7 +252,7 @@ def main() -> int:
         print('booklet-corrected:', [r['q_no'] for r in rows if r['booklet_corrected']])
         print('topics:')
         for t, c in Counter(r['topic'] for r in rows).most_common():
-            print(f'  {c:3d}  {t}  ->  {TOPIC_MAP.get(t, "** UNMAPPED **")}')
+            print(f'  {c:3d}  {t}  ->  {topic_code(t) or "** UNMAPPED **"}')
         print('problems:', len(errs))
         for e in errs:
             print('  -', e)

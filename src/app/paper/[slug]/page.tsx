@@ -136,6 +136,12 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
                 </p>
               )}
 
+              {paper.has_answer_key && (
+                <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-ok/10 text-ok text-sm font-semibold px-2.5 py-1">
+                  Verified solutions with rule positions
+                </p>
+              )}
+
               {paper.paper_type === 'objective' && (
                 <div className="mt-5 border-t border-line pt-5">
                   <h3 className="font-bold">Practice test</h3>

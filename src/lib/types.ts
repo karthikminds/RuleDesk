@@ -29,6 +29,9 @@ export type Paper = {
   source_url: string | null;
   source_note: string | null;
   drive_url: string | null;
+  // Link to the solved/answer PDF. Premium: never render this to the public —
+  // it is a shareable Drive URL. Use has_answer_key for display instead.
+  answer_drive_url?: string | null;
   duration_min: number | null;
   question_count: number;
   status: PaperStatus;

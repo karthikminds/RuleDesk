@@ -14,7 +14,8 @@ export type TestQuestion = {
 type Graded = {
   question_id: string; q_no: number; chosen: string | null; correct: string;
   is_correct: boolean; explanation: string | null;
-  rule_citation: string | null; similar_example: string | null; locked: boolean;
+  rule_citation: string | null; rule_notes: string | null;
+  similar_example: string | null; locked: boolean;
 };
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
@@ -184,6 +185,15 @@ export default function PracticeRunner({
                 ) : (
                   <div className="mt-2 text-sm space-y-1">
                     {r.rule_citation && <p><strong>Rule position:</strong> {r.rule_citation}</p>}
+                    {r.rule_notes && (
+                      <ul className="list-disc pl-5 text-muted space-y-0.5">
+                        {r.rule_notes
+                          .split('\n')
+                          .map((n) => n.replace(/^[*•]\s*/, '').trim())
+                          .filter(Boolean)
+                          .map((n, i) => <li key={i}>{n}</li>)}
+                      </ul>
+                    )}
                     {r.similar_example && <p><strong>Similar example:</strong> {r.similar_example}</p>}
                   </div>
                 )}

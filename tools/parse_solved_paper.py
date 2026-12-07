@@ -529,9 +529,23 @@ def check(rows: list[dict],
 
 
 def quote(v) -> str:
+    """Render a Python value as a SQL literal.
+
+    A value containing a newline is emitted as pieces joined by chr(10) rather
+    than as one multi-line literal. Editors normalise line endings on paste —
+    the Supabase SQL editor turns every LF into CRLF — which would other­wise
+    put a stray carriage return inside every `rule_notes` value and leave the
+    loaded text differing from this file. chr(10) is also safer here than an
+    E'...\\n...' escape string, because the question text contains backslashes
+    (LaTeX such as \\documentclass{article}) that an E-string would eat.
+    """
     if v is None or v == '':
         return 'null'
-    return "'" + str(v).replace("'", "''") + "'"
+    text = str(v)
+    if '\n' not in text:
+        return "'" + text.replace("'", "''") + "'"
+    parts = ["'" + piece.replace("'", "''") + "'" for piece in text.split('\n')]
+    return '||chr(10)||'.join(parts)
 
 
 def to_sql(rows: list[dict], code: str, free_upto: int) -> str:

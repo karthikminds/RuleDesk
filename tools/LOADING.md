@@ -77,3 +77,58 @@ The parser refuses to emit SQL unless every question has four options, an
 answer, an explanation and a rule position, the answer agrees with the option
 it names, the section heading maps to a topic, and no page header or footer
 leaked into a field.
+
+## Update — all 134 solved papers (Dec 2026)
+
+The parser now handles every solved answer PDF in the Drive folder. What
+changed when the other 115 papers arrived:
+
+### Option label styles
+Five conventions appear across the papers, all auto-detected:
+`(a)`–`(d)`, `(A)`–`(D)`, `(1)`–`(4)`, `1.`–`4.`, and bare `A.`–`D.`
+A partial set (fewer than four markers) is treated as unlabelled, because
+option text like "(a) only" or "Both (a) and (b)" otherwise shreds the options.
+
+### Answer line styles
+`Answer: (b) text` · `Answer: Option B — text` · `Answer: Option 3 — text` ·
+`Answer: C. text` · `Answer: 4. text`
+A bare digit form requires whitespace after the period so a numeric answer
+("4.5 kW") is never read as option 4.
+
+### Page furniture
+Two footer forms, either of which can sit at the top or the bottom:
+`RuleDesk.in · Verified ... (RD-0NN) Page N of M` and
+`RD-0NN • <paper title> Page N of M`. The brand banner is also uppercase in
+the newer papers. Missing the second form leaked footer text into 487
+`rule_notes` fields before it was caught.
+
+### Document types the parser now distinguishes
+- **MCQ paper** — loads normally.
+- **Descriptive paper** — written model answers, no options. Reported and
+  skipped; cannot go into `questions`. Detected from `Model Answer`,
+  `Core Thesis`, `Model Solution`, `Model Précis`,
+  `Verified Answer / Summary`, or sub-part numbering (`Q1(a).`), which the
+  plain `Qn.` pattern never matches.
+- **Mixed paper** — MCQ sections plus written sections. The MCQs load; the
+  descriptive items are listed and skipped. A descriptive item is one whose
+  answer line names no option *and* which carries no four-option set.
+- **Omitted in source** — the paper itself records the question as blank in
+  the official PDF (`[OMITTED ...]`). No row to load; reported separately.
+
+The missing-question-number check excludes descriptive and omitted items.
+Counting them as gaps previously held back 198 good questions in RD-041 and
+RD-044 for no reason.
+
+### Topics
+`TOPIC_RULES` now maps all 167 section headings the papers use, onto 64 topic
+codes. Two mapping bugs worth remembering:
+- a bare `discipline` pattern matched "Physics (Discipline Related)" — an
+  *academic* discipline — and tagged 177 physics and maths questions as CCS
+  discipline-and-appeal. The pattern now requires `(cca)`, `disciplinary`,
+  `discipline and appeal` or `vigilance`.
+- `labour` sat inside the RTI pattern, filing labour legislation under Right
+  to Information. Labour law now has its own `LABOUR` topic.
+
+Check the mapping after any change by running the parser without `--sql` and
+reading the `topics:` block — an unmapped heading is reported per question, and
+a *wrongly* mapped one is only visible there.

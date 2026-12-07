@@ -46,20 +46,133 @@ import unicodedata
 # "science", "physics" before "mathematics" so a combined technical section
 # lands in DOMAIN rather than aptitude).
 TOPIC_RULES: list[tuple[str, str]] = [
-    (r'social science|civics|polity|history|geograph', 'GA-CURRENT'),
-    (r'physic|chemist|biolog|engineer|mining|electric|mechanic|technical|domain', 'DOMAIN'),
-    (r'circuit|switchgear|earthing|transformer|machines|motor|power system|measurement|'
-     r'instrument|wiring|cable|relay|protection', 'DOMAIN'),
-    (r'data interpretation|data sufficiency', 'QA-GEN'),
-    (r'financ|audit|account|budget|gfr|procurement', 'GFR'),
-    (r'\brti\b|right to information|governance|service rule|labour|labor|pension', 'RTI'),
-    (r'higher education|\bnep\b|universit|academic', 'HIEDU'),
-    (r'comput|\bict\b|\bit\b awareness|information technolog', 'COMP'),
+    # Most specific first: the first matching pattern wins. The solved papers
+    # write 167 distinct section headings, so these patterns match on subject
+    # words rather than on whole headings.
+
+    # --- service rules and establishment (the office/clerical core) ---
+    (r'joining time', 'FRSR-JOINING'),
+    (r'foreign service|deputation', 'FRSR-DEPUTE'),
+    (r'pay fixation|pay, allowance|allowances & incentive|allowances and incentive'
+     r'|frsr.*pay|pay.*rules', 'FRSR-PAY'),
+    (r'reservation', 'ESTAB-RESERVE'),
+    (r'\(cca\)|disciplinary|discipline and appeal|discipline & appeal'
+     r'|vigilance', 'CCA'),
+    (r'conduct rules', 'CONDUCT'),
+    (r'leave rules|\bleave\b', 'FRSR-LEAVE'),
+    (r'ccs service|service rules|\bfrsr\b|conditions of service', 'FRSR-SERVICE'),
+    (r'secretarial|office procedure|meeting management|noting|drafting', 'OP-PROC'),
+
+    # --- law and regulation ---
+    (r'patent|\bpct\b|\bwipo\b|patentability|intellectual propert', 'IPR'),
+    (r'fssai|food law|food safety', 'FSSAI'),
+    (r'pocso|child safety|child protection', 'POCSO'),
+
+    # --- statistics ---
+    (r'official statistic', 'STAT-OFFICIAL'),
+    (r'probability|distribution', 'STAT-PROB'),
+    (r'statistical inference|hypothesis test', 'STAT-INFER'),
+    (r'correlation|regression|linear model', 'STAT-REGR'),
+    (r'time series|index number', 'STAT-TIME'),
+    (r'sampling', 'STAT-SAMPLE'),
+    (r'anova|analysis of variance|design of experiment', 'STAT-ANOVA'),
+    (r'descriptive statistic|moments|collection & representation'
+     r'|collection and representation', 'STAT-DESC'),
+    (r'statistical method|\bstatistics\b', 'STAT-INFER'),
+
+    # --- medicine and nursing ---
+    (r'\bpsm\b|preventive & social|preventive and social|public health'
+     r'|national health programme|epidemiolog', 'MED-PSM'),
+    (r'nursing', 'NURSING'),
+    (r'obstetric', 'MED-OBGY'),
+    (r'gynaecolog|gynecolog', 'MED-OBGY'),
+    (r'paediatric|pediatric|neonatolog|immuni[sz]ation|imnci', 'MED-PAED'),
+    (r'surgery|surgical', 'MED-SURGERY'),
+    (r'haematolog|hematolog|histopatholog|cytolog|clinical patholog|microscop',
+     'MED-PATH'),
+    (r'pharmacolog', 'MED-PHARMA'),
+    (r'psychiatr|psycholog|psychopatholog|counsell|counsel|psychotherap',
+     'PSYCH-CLIN'),
+    (r'cardiolog|pulmonolog|nephrolog|neurolog|endocrinolog|gastroenterolog'
+     r'|hepatolog|rheumatolog|dermatolog|infectious disease|toxicolog'
+     r'|hypertension|critical care|metabolism', 'MED-MEDICINE'),
+
+    # --- trades ---
+    (r'weld|brazing|soldering', 'TRADE-WELD'),
+    (r'lathe|turning|threading|\bcnc\b|cutting parameter|taper', 'TRADE-MACHINE'),
+    (r'carpentr|woodwork|timber', 'TRADE-CARP'),
+    (r'metrolog|limits & fits|limits and fits|jigs|fixture|gd&t', 'TRADE-METRO'),
+    (r'fire|rescue|\bppe\b|first aid|nfpa|nbc 2016', 'SAFETY-FIRE'),
+    (r'explosive|hazmat|hazardous|industrial safety|workshop safety|\b5s\b',
+     'SAFETY-WORK'),
+
+    # --- engineering ---
+    (r'thermodynamic|heat & mass|heat and mass|\brac\b|refrigerat'
+     r'|psychrometry|propulsion', 'ENGG-THERMAL'),
+    (r'piping|valve|hydraulic|fluid system', 'ENGG-FLUID'),
+    (r'strength of material|machine design|power transmission|gears|cams'
+     r'|manufacturing|production|additive mfg', 'ENGG-MECH'),
+    (r'analog|digital electronic|semiconductor|vlsi|vhdl|signals|\bdsp\b'
+     r'|control system|radar|antenna|electromagnetic|microelectronic'
+     r'|information theory|communication', 'ENGG-ECE'),
+    (r'circuit|switchgear|earthing|transformer|machines|motor|power system'
+     r'|measurement|instrument|wiring|cable|relay|protection|electric',
+     'ENGG-ELEC'),
+
+    # --- computer science ---
+    (r'\bdsa\b|data structure|algorithm|theory of computation|compiler|\btoc\b',
+     'CS-DSA'),
+    (r'\bdbms\b|database|\bsql\b', 'CS-DBMS'),
+    (r'operating system|networking|fiber optic|fibre optic|cabling', 'CS-OS'),
+    (r'spring|react|java|design pattern|functional programming|persistence',
+     'CS-DEV'),
+    (r'asset management|ticketing|audio-visual|\bav\b|\bpa\b system',
+     'IT-SUPPORT'),
+
+    # --- subject papers ---
+    (r'subject\s*[—-]\s*agricultur|agricultur', 'SUB-AGRI'),
+    (r'forestry', 'SUB-FOREST'),
+    (r'zoolog', 'SUB-ZOOL'),
+    (r'botan', 'SUB-BOT'),
+    (r'biotechnolog', 'SUB-BIOTECH'),
+
+    # --- education ---
+    (r'school education|cbse|\bkvs\b|affiliation', 'SCHOOL-ADMIN'),
+    (r'nitser|iiser statute|higher education|\bnep\b|universit|academic',
+     'HIEDU'),
+
+    # --- language, design, computer literacy, general ---
+    (r'hindi|regional language', 'HINDI'),
+    (r'design & art|design and art|graphic design|photograph|camera',
+     'DESIGN-ART'),
+    (r'comput|\bict\b|\bit\b awareness|information technolog|cybersecurity'
+     r'|cloud|big data', 'COMP'),
     (r'english|comprehension|vocabular|grammar', 'ENG-COMP'),
     (r'reasoning|intelligence|mental abilit|logic', 'REASON'),
-    (r'quantitat|aptitude|mathematic|maths|numerical|arithmet', 'QA-GEN'),
-    (r'general knowledge|current affair|public policy|\bgk\b|awareness', 'GA-CURRENT'),
-    (r'science', 'DOMAIN'),
+    (r'data interpretation|data sufficiency', 'QA-GEN'),
+    (r'financ|audit|account|budget|gfr|procurement', 'GFR'),
+    (r'industrial relation|labour law|labor law|social security'
+     r'|provident fund|\bepfo\b', 'LABOUR'),
+    (r'\brti\b|right to information|\bposh\b', 'RTI'),
+    (r'polity|governance|constitution', 'GA-CONST'),
+    (r'physics\s*(&|and)\s*mathematic|discipline related|domain knowledge',
+     'DOMAIN'),
+    (r'quantitat|aptitude|mathematic|maths|numerical|arithmet|discrete math'
+     r'|linear algebra', 'QA-GEN'),
+    (r'social science|civics|history|geograph', 'GA-CURRENT'),
+    (r'general studies|general abilit|current events|development issues',
+     'GEN-STUDIES'),
+    (r'general knowledge|current affair|public policy|\bgk\b|awareness',
+     'GA-CURRENT'),
+    (r'physic|chemist|biolog|engineer|mining|mechanic|technical|domain'
+     r'|optics|science', 'DOMAIN'),
+
+    # A bare section label carries no subject at all ("Section 1: Objective
+    # MCQs (30 Marks)", "Part 1: Objective MCQs"). Keep these loadable rather
+    # than inventing a subject for them.
+    (r'^(section|part|paper|category)\b.*(objective|mcq|assertion|fill in the '
+     r'blank|true/false|statutory|procedural|descriptive)|^descriptive',
+     'GEN-SECTION'),
 ]
 
 
@@ -95,7 +208,10 @@ def extract_text(path: str) -> str:
 FURNITURE = [
     r'Page \d+ of \d+\s*RuleDesk\.in[^\n]*',   # header: "Page 3 of 50RuleDesk.in — ..."
     r'RuleDesk\.in[^\n]*?Page \d+ of \d+',      # footer: "RuleDesk.in — RD-009 | ... Page 3 of 60"
-    r'RuleDesk\.in\s*·[^\n]*',                  # banner: "RuleDesk.in · Verified ..."
+    r'RuleDesk\.in\s*·[^\n]*',
+    # a second footer form carries the paper code and title instead of the brand:
+    # "RD-056 • ICFRE-IFGTB Technician (08 Feb 2025) Page 2 of 35"
+    r'RD-\d{3}\s*[•·—-][^\n]*?Page \d+ of \d+',                  # banner: "RuleDesk.in · Verified ..."
     r'RuleDesk\.in\s*—[^\n]*',                  # banner: "RuleDesk.in — RD-009 | ..."
     r'\s*RuleDesk\.in(?=\s|$)',                 # bare brand on its own
 ]
@@ -103,7 +219,7 @@ FURNITURE = [
 
 def strip_furniture(text: str) -> str:
     for pattern in FURNITURE:
-        text = re.sub(pattern, '', text)
+        text = re.sub(pattern, '', text, flags=re.I)
     # collapse the blank lines the removals leave behind
     return re.sub(r'\n{3,}', '\n\n', text)
 
@@ -126,23 +242,27 @@ def read_options(span: str, correct: str, answer_text: str) -> tuple[dict[str, s
     lines are returned and the caller's answer-text check reports the question
     rather than loading a silently mislabelled row.
     """
-    # options are marked either "(a) .. (d)" or "1. .. 4."
-    marks = list(re.finditer(r'^\(([a-d])\)\s', span, re.M))
-    digits = False
-    if len(marks) != 4:
-        numbered = list(re.finditer(r'^([1-4])\.\s', span, re.M))
-        if len(numbered) == 4:
-            marks, digits = numbered, True
-        elif len(marks) != 4:
-            # a partial marker set means these are not option labels at all —
-            # e.g. options reading "(a) only", "Both (a) and (b)" — so fall
-            # through to the unlabelled reading
-            marks = []
+    # options carry one of four marker styles across the solved papers
+    MARKERS = [
+        (r'^\(([a-dA-D])\)\s', False),  # (a)..(d) or (A)..(D)
+        (r'^\(([1-4])\)\s', True),      # (1) .. (4)
+        (r'^([1-4])\.\s', True),         # 1. .. 4.
+        (r'^([a-dA-D])\.\s', False),     # A. .. D.  (bare letter + period)
+    ]
+    marks, digits = [], False
+    for pattern, is_digit in MARKERS:
+        found = list(re.finditer(pattern, span, re.M))
+        if len(found) == 4:
+            marks, digits = found, is_digit
+            break
+    # a partial marker set means these are not option labels at all — e.g.
+    # options reading "(a) only", "Both (a) and (b)" — so fall through to the
+    # unlabelled reading rather than dropping options
     if marks:
         opts = {}
         for j, m in enumerate(marks):
             stop = marks[j + 1].start() if j + 1 < len(marks) else len(span)
-            letter = 'abcd'[int(m.group(1)) - 1] if digits else m.group(1)
+            letter = 'abcd'[int(m.group(1)) - 1] if digits else m.group(1).lower()
             opts.setdefault(letter, collapse(span[m.end():stop]))
         return opts, []
 
@@ -174,8 +294,20 @@ def read_options(span: str, correct: str, answer_text: str) -> tuple[dict[str, s
 def parse(full: str) -> tuple[list[dict], list[str]]:
     # some papers extract as "Q7 ." with a space before the period
     starts = [(m.start(), int(m.group(1))) for m in re.finditer(r'^Q(\d+)\s*\.', full, re.M)]
+    if not starts:
+        # Descriptive papers number by sub-part — "Q1(a).", "Q1(b)." — which the
+        # plain "Qn." form above never matches, so the paper reads as empty.
+        # Count the sub-parts and report it as descriptive rather than as 0 found.
+        subparts = re.findall(r'^Q(\d+)\s*\([a-z0-9]+\)\s*\.', full, re.M)
+        if subparts:
+            print('DESCRIPTIVE PAPER: %d questions carry a written model answer '
+                  'rather than options, so this paper cannot load into `questions`'
+                  % len(subparts))
+            return [], [], set()
     rows: list[dict] = []
     problems: list[str] = []
+    descriptive: list[int] = []
+    omitted: list[int] = []
 
     for i, (pos, n) in enumerate(starts):
         end = starts[i + 1][0] if i + 1 < len(starts) else len(full)
@@ -192,20 +324,78 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
         # read up to the first option; otherwise it ends with the Source line.
         seg = b[head.start(2):]
         topic = (re.search(r'Topic:\s*(.*?)(?=\n\(a\)\s)', seg, re.S)
+                 or re.search(r'Topic:\s*(.*?)(?=\n\([1A]\)\s)', seg, re.S)
                  or re.search(r'Topic:\s*(.*?)(?=\n1\.\s)', seg, re.S)
+                 or re.search(r'Topic:\s*(.*?)(?=\n[A-D]\.\s)', seg, re.S)
                  or re.search(r'Topic:\s*([^\n]*)', seg))
-        rec['topic'] = collapse(topic.group(1)) if topic else None
+        topic_text = collapse(topic.group(1)) if topic else None
+        if topic_text:
+            # When the heading and the options share a line, no lookahead above
+            # fires and the heading swallows the options and the answer. Cut it
+            # at the first option marker or answer label that follows.
+            cut = re.search(r'\s(?:[A-Da-d][.)]\s|\([A-Da-d1-4]\)\s|Answer:|'
+                            r'Explanation:|Source:)', topic_text)
+            if cut:
+                topic_text = topic_text[:cut.start()].strip()
+        rec['topic'] = topic_text or None
+
+        if re.search(r'\[\s*OMITTED|BLANK IN ORIGINAL', b, re.I):
+            # The paper itself records that this question is blank/unrendered in
+            # the official source PDF, so there is no question to load.
+            omitted.append(n)
+            continue
+
+        # a descriptive item may declare itself in brackets, or carry the model
+        # answer inline on the Answer line rather than at the start of a line
+        if (re.search(r'^\[Descriptive', b, re.M)
+                or re.search(r'^Answer:\s*Model Answer:', b, re.M)):
+            descriptive.append(n)
+            continue
+
+        if re.search(r'^(Model Answer|Core Thesis|Model Solution|Model Pr[eé]cis'
+                     r'|Verified Answer / Summary)', b, re.M):
+            # a descriptive paper: a written model answer, not a four-option MCQ.
+            # These cannot go in `questions`, so report and skip the whole paper.
+            descriptive.append(n)
+            continue
 
         ans = re.search(r'\nAnswer:\s*(.*?)(?=\nExplanation:)', b, re.S)
         if not ans:
-            problems.append(f'Q{n}: no Answer line')
+            # No answer line. If the block also carries no four-option set it is
+            # a descriptive item inside a mixed paper, not a failed extraction;
+            # if it DOES have four options, the Answer line is genuinely missing.
+            if has_four_options(b):
+                problems.append(f'Q{n}: no Answer line')
+            else:
+                descriptive.append(n)
             continue
         text = collapse(ans.group(1))
-        plain = re.match(r'\(([a-d])\)\s*(.*)$', text)
+        plain = re.match(r'\(([a-dA-D])\)\s*(.*)$', text)
+        paren_num = re.match(r'\(([1-4])\)\s*(.*)$', text)
         numbered = re.match(r'Option\s*([1-4])\s*[—\-–:]?\s*(.*)$', text)
-        if plain:
+        # "Answer: Option B — Zero Volt" (letter, not digit, after "Option")
+        opt_letter = re.match(r'Option\s*([a-dA-D])\s*[—\-–:]?\s*(.*)$', text)
+        # "Answer: C. Rales" — bare letter + period
+        bare_letter = re.match(r'([a-dA-D])[.)]\s*(.*)$', text)
+        # "Answer: 4. Notice of Meeting, Agenda, Minutes" — bare digit + period.
+        # Whitespace after the period is required so a numeric answer such as
+        # "4.5 kW" is not read as option 4.
+        bare_num = re.match(r'([1-4])[.)]\s+(.*)$', text)
+        if opt_letter:
+            rec['correct'] = opt_letter.group(1).upper()
+            rest_text = opt_letter.group(2)
+        elif bare_letter:
+            rec['correct'] = bare_letter.group(1).upper()
+            rest_text = bare_letter.group(2)
+        elif bare_num:
+            rec['correct'] = 'ABCD'[int(bare_num.group(1)) - 1]
+            rest_text = bare_num.group(2)
+        elif plain:
             rec['correct'] = plain.group(1).upper()
             rest_text = plain.group(2)
+        elif paren_num:
+            rec['correct'] = 'ABCD'[int(paren_num.group(1)) - 1]
+            rest_text = paren_num.group(2)
         elif numbered:
             rec['correct'] = 'ABCD'[int(numbered.group(1)) - 1]
             rest_text = numbered.group(2)
@@ -214,14 +404,18 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
             # the paper disputes the official key. Store the official key, which
             # is what the test must grade against; the explanation carries the
             # dispute. Flagged so these can be eyeballed.
-            cited = re.search(r'\(([a-d])\)', text)
-            cited_num = re.search(r'Option\s*([1-4])', text)
+            cited = re.search(r'\(([a-dA-D])\)|Option\s*([a-dA-D])\b', text)
+            cited_num = re.search(r'Option\s*([1-4])|\(([1-4])\)', text)
             if cited:
-                rec['correct'] = cited.group(1).upper()
+                rec['correct'] = (cited.group(1) or cited.group(2)).upper()
             elif cited_num:
-                rec['correct'] = 'ABCD'[int(cited_num.group(1)) - 1]
+                n_ = cited_num.group(1) or cited_num.group(2)
+                rec['correct'] = 'ABCD'[int(n_) - 1]
             else:
-                problems.append(f'Q{n}: Answer line cites no option')
+                if has_four_options(b):
+                    problems.append(f'Q{n}: Answer line cites no option')
+                else:
+                    descriptive.append(n)
                 continue
             rec['key_annotated'] = True
             rest_text = text
@@ -248,10 +442,32 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
 
         rows.append(rec)
 
-    return rows, problems
+    if omitted:
+        print('OMITTED IN SOURCE: Q%s blank in the official PDF, so not loaded'
+              % ', Q'.join(str(o) for o in omitted))
+    if descriptive and not rows:
+        problems.insert(0, 'DESCRIPTIVE PAPER: %d questions carry a written model '
+                           'answer rather than options, so this paper cannot load '
+                           'into `questions`' % len(descriptive))
+    elif descriptive:
+        # A mixed paper: the MCQ sections load, the written sections do not.
+        # Reported outside `problems` so it does not block the load.
+        print('MIXED PAPER: %d MCQs load; %d descriptive items skipped (Q%s)'
+              % (len(rows), len(descriptive),
+                 ', Q'.join(str(d) for d in descriptive)))
+    return rows, problems, set(descriptive) | set(omitted)
 
 
-def check(rows: list[dict]) -> tuple[list[str], list[str]]:
+def has_four_options(block: str) -> bool:
+    """True when the block carries a complete four-option set in any of the
+    marker styles the solved papers use. Used to tell a genuinely broken MCQ
+    from a descriptive item that simply has no options."""
+    return any(len(re.findall(pat, block, re.M)) == 4 for pat in (
+        r'^\([a-dA-D]\)\s', r'^\([1-4]\)\s', r'^[1-4]\.\s', r'^[a-dA-D]\.\s'))
+
+
+def check(rows: list[dict],
+          skipped: set[int] | None = None) -> tuple[list[str], list[str]]:
     errs: list[str] = []
     warns: list[str] = []
     def norm(v: str | None) -> str:
@@ -289,7 +505,8 @@ def check(rows: list[dict]) -> tuple[list[str], list[str]]:
             errs.append(f'Q{n}: page header/footer text leaked into a field')
 
     seen = [r['q_no'] for r in rows]
-    gaps = [i for i in range(1, max(seen) + 1) if i not in seen] if seen else []
+    known = set(seen) | (skipped or set())
+    gaps = [i for i in range(1, max(seen) + 1) if i not in known] if seen else []
     if gaps:
         errs.append(f'missing question numbers: {gaps}')
     return errs, warns
@@ -345,8 +562,8 @@ def main() -> int:
                     help='mark questions up to this number as the free preview (default 5)')
     args = ap.parse_args()
 
-    rows, problems = parse(extract_text(args.pdf))
-    checked, warns = check(rows)
+    rows, problems, skipped = parse(extract_text(args.pdf))
+    checked, warns = check(rows, skipped)
     errs = problems + checked
 
     if args.json:

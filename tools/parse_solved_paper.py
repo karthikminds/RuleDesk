@@ -129,6 +129,22 @@ TOPIC_RULES: list[tuple[str, str]] = [
     (r'asset management|ticketing|audio-visual|\bav\b|\bpa\b system',
      'IT-SUPPORT'),
 
+    # --- descriptive-paper subjects ---
+    (r'econometric', 'ECONOMETRICS'),
+    (r'fiscal|macroeconom|trade theory|trade policy|economy|economic'
+     r'|growth & trade|welfare|federalism|structural reform', 'ECON'),
+    (r'essay writing|\bessay\b', 'ENG-ESSAY'),
+    (r'pr[eé]cis|formal letter|newspaper report|transformations'
+     r'|usage & idiom|idioms', 'ENG-WRITING'),
+    (r'international relation', 'GA-IR'),
+    (r'indian society|urbanis|urbaniz|social justice', 'GA-SOCIETY'),
+    (r'geolog|stratigraph|palaeontolog|paleontolog|sedimentolog'
+     r'|geomorpholog|hydrogeolog|mineral deposit|structural geology'
+     r'|geochronolog|tectonic|exploration|remote sensing|solute transport'
+     r'|pumping test|bernoulli|subsidence|aquifer|groundwater|\blogging\b',
+     'SUB-GEOL'),
+    (r'engineering drawing|autocad|\bcad\b|draughtsman', 'ENGG-DRAWING'),
+
     # --- subject papers ---
     (r'subject\s*[—-]\s*agricultur|agricultur', 'SUB-AGRI'),
     (r'forestry', 'SUB-FOREST'),
@@ -171,8 +187,8 @@ TOPIC_RULES: list[tuple[str, str]] = [
     # MCQs (30 Marks)", "Part 1: Objective MCQs"). Keep these loadable rather
     # than inventing a subject for them.
     (r'^(section|part|paper|category)\b.*(objective|mcq|assertion|fill in the '
-     r'blank|true/false|statutory|procedural|descriptive)|^descriptive',
-     'GEN-SECTION'),
+     r'blank|true/false|statutory|procedural|descriptive|short note'
+     r'|short answer|compulsory)|^descriptive', 'GEN-SECTION'),
 ]
 
 
@@ -551,6 +567,226 @@ def to_sql(rows: list[dict], code: str, free_upto: int) -> str:
     )
 
 
+# --------------------------------------------------------------------------
+# Descriptive papers
+#
+# UPSC CSE Main, IFoS Main, Geo-Scientist Main, IES/ISS, CMS and the English
+# Compulsory papers answer in prose, not by picking one of four options, so
+# they load into `descriptive_questions` rather than `questions`.
+#
+# Sub-parts are separate rows, which is how the papers are written: "Q1(a)."
+# and "Q1(b)." each carry their own marks, word limit, model answer and rule
+# position.
+# --------------------------------------------------------------------------
+
+# the body label that introduces the written answer differs between papers
+ANSWER_LABELS = (r'Model Answer|Model Solution|Model Pr[eé]cis'
+                 r'|Verified Answer / Summary')
+
+DESC_START = re.compile(r'^Q(\d+)(?:\(([a-z0-9]+)\))?\s*\.', re.M)
+
+
+def parse_descriptive(full: str) -> tuple[list[dict], list[str]]:
+    """Parse a descriptive solved paper into one row per question or sub-part."""
+    full = strip_furniture(full)
+    starts = [(m.start(), int(m.group(1)), (m.group(2) or '').lower())
+              for m in DESC_START.finditer(full)]
+    rows: list[dict] = []
+    problems: list[str] = []
+    if not starts:
+        return rows, ['no questions found: no "Qn." or "Qn(x)." markers']
+
+    for i, (pos, n, sub) in enumerate(starts):
+        end = starts[i + 1][0] if i + 1 < len(starts) else len(full)
+        b = full[pos:end]
+        label = f'Q{n}({sub})' if sub else f'Q{n}'
+
+        head = re.match(r'^Q\d+(?:\([a-z0-9]+\))?\s*\.\s*(.*?)\n(?=Source:)',
+                        b, re.S)
+        if not head:
+            problems.append(f'{label}: no Source: line, so the question text '
+                            f'cannot be bounded')
+            continue
+        rec: dict = {'q_no': n, 'sub_part': sub, 'q_label': label,
+                     'question': collapse(head.group(1))}
+
+        src = re.search(r'^Source:\s*(.*?)(?=\n(?:Core Thesis|Answer:|'
+                        + ANSWER_LABELS + r'|Rule Position))', b, re.S | re.M)
+        src_text = collapse(src.group(1)) if src else ''
+
+        # "(Q1 · 10 Marks · 150 words)" — marks and word limit live on the
+        # Source line, not in the question text
+        hunt = src_text + ' ' + rec['question']
+        marks = re.search(r'(\d+)\s*[Mm]arks?', hunt)
+        words = re.search(r'~?(\d+)\s*words?', hunt)
+        rec['marks'] = int(marks.group(1)) if marks else None
+        rec['word_limit'] = int(words.group(1)) if words else None
+
+        topic = re.search(r'Topic:\s*(.*)$', src_text)
+        topic_text = collapse(topic.group(1)) if topic else None
+        if topic_text:
+            cut = re.search(r'\s*(?:Core Concept|Key Framework|Key Equations'
+                            r'|Core Thesis|Model Answer|Model Solution'
+                            r'|Parametric Dimensions|Drawing Discrepancy'
+                            r'|Answer:|Explanation:)', topic_text)
+            if cut:
+                topic_text = topic_text[:cut.start()].strip()
+        rec['topic'] = topic_text or None
+
+        thesis = re.search(r'^Core Thesis(?: / Framework)?:\s*(.*?)'
+                           r'(?=\n(?:' + ANSWER_LABELS + r'|Rule Position))',
+                           b, re.S | re.M)
+        rec['core_thesis'] = collapse(thesis.group(1)) if thesis else None
+
+        ans = re.search(r'^(?:' + ANSWER_LABELS + r'):\s*(.*?)'
+                        r'(?=\n(?:Rule Position|' + ANSWER_LABELS + r'))',
+                        b, re.S | re.M)
+        if not ans:
+            # the last question of a paper has no Rule Position line after it
+            ans = re.search(r'^(?:' + ANSWER_LABELS + r'):\s*(.*)$',
+                            b, re.S | re.M)
+        if not ans:
+            # IES/ISS and ISS Statistics papers reuse the MCQ labels: the
+            # "Answer:" line is the summary and "Explanation:" is the written
+            # answer. There are no options, so this is still descriptive.
+            alt_thesis = re.search(r'^Answer:\s*(.*?)(?=\nExplanation:)',
+                                   b, re.S | re.M)
+            alt_body = re.search(r'^Explanation:\s*(.*?)'
+                                 r'(?=\n(?:Rule Position|[*\u2022])|\Z)',
+                                 b, re.S | re.M)
+            if alt_body:
+                if alt_thesis and not rec['core_thesis']:
+                    rec['core_thesis'] = collapse(alt_thesis.group(1))
+                rec['model_answer'] = collapse(alt_body.group(1))
+            else:
+                problems.append(f'{label}: no model answer (expected one of: '
+                                f'Model Answer, Model Solution, Model Précis, '
+                                f'Verified Answer / Summary, or an '
+                                f'Answer:/Explanation: pair)')
+                continue
+        else:
+            rec['model_answer'] = collapse(ans.group(1))
+
+        rule = re.search(r'\nRule Position[^:]*:\s*(.*)$', b, re.S)
+        if rule:
+            parts = re.split(r'\n?[\u2022]', rule.group(1))
+            rec['rule_reference'] = collapse(parts[0]) or None
+            rec['rule_notes'] = [collapse(x) for x in parts[1:] if collapse(x)]
+        else:
+            rec['rule_reference'], rec['rule_notes'] = None, []
+        rows.append(rec)
+
+    return rows, problems
+
+
+def check_descriptive(rows: list[dict]) -> tuple[list[str], list[str]]:
+    errs: list[str] = []
+    warns: list[str] = []
+    seen: set[tuple[int, str]] = set()
+    for r in rows:
+        label = r['q_label']
+        key = (r['q_no'], r['sub_part'])
+        if key in seen:
+            errs.append(f'{label}: duplicate question number')
+        seen.add(key)
+
+        if len(r['question']) < 10:
+            errs.append(f'{label}: question text is suspiciously short')
+        if len(r['model_answer']) < 40:
+            errs.append(f'{label}: model answer is suspiciously short '
+                        f'({len(r["model_answer"])} chars)')
+        if not topic_code(r['topic']):
+            errs.append(f'{label}: unmapped topic {r["topic"]!r}')
+        if r['marks'] is None:
+            warns.append(f'{label}: no mark allocation found on the Source line')
+
+        fields = [r['question'], r['model_answer'], r['core_thesis'],
+                  r['rule_reference'], *r['rule_notes']]
+        if any(f and ARTIFACT.search(f) for f in fields):
+            errs.append(f'{label}: page header/footer text leaked into a field')
+    return errs, warns
+
+
+def to_descriptive_sql(rows: list[dict], code: str, free_upto: int) -> str:
+    vals = []
+    for r in rows:
+        notes = '\n'.join('* ' + n for n in r['rule_notes']) or None
+        vals.append('(' + ','.join([
+            quote(r['q_no']), "'" + r['sub_part'].replace("'", "''") + "'",
+            quote(r['q_label']),
+            quote(r['question']),
+            'null' if r['marks'] is None else str(r['marks']),
+            'null' if r['word_limit'] is None else str(r['word_limit']),
+            quote(topic_code(r['topic'])), quote(r['core_thesis']),
+            quote(r['model_answer']), quote(r['rule_reference']), quote(notes),
+            'true' if r['q_no'] <= free_upto else 'false',
+        ]) + ')')
+
+    return (
+        'insert into descriptive_questions\n'
+        ' (paper_id, q_no, sub_part, q_label, question, marks, word_limit,\n'
+        '  topic_code, core_thesis, model_answer, rule_reference, rule_notes,\n'
+        '  is_free, language)\n'
+        'select p.id, v.q_no::int, v.sub_part, v.q_label, v.question,\n'
+        '       v.marks::int, v.word_limit::int, v.topic_code, v.core_thesis,\n'
+        "       v.model_answer, v.rule_reference, v.rule_notes, v.is_free, 'en'\n"
+        'from papers p, (values\n' + ',\n'.join(vals) + '\n'
+        ') as v(q_no, sub_part, q_label, question, marks, word_limit,'
+        ' topic_code, core_thesis, model_answer, rule_reference, rule_notes,'
+        ' is_free)\n'
+        f"where p.code = {quote(code)}\n"
+        'on conflict (paper_id, q_no, sub_part) do update set\n'
+        '  q_label = excluded.q_label, question = excluded.question,\n'
+        '  marks = excluded.marks, word_limit = excluded.word_limit,\n'
+        '  topic_code = excluded.topic_code, core_thesis = excluded.core_thesis,\n'
+        '  model_answer = excluded.model_answer,\n'
+        '  rule_reference = excluded.rule_reference,\n'
+        '  rule_notes = excluded.rule_notes, is_free = excluded.is_free;\n'
+    )
+
+
+def main_descriptive(args, ap) -> int:
+    from collections import Counter
+    rows, problems = parse_descriptive(extract_text(args.pdf))
+    checked, warns = check_descriptive(rows)
+    errs = problems + checked
+
+    if args.json:
+        print(json.dumps(rows, indent=1, ensure_ascii=False))
+    elif args.sql:
+        if not args.code:
+            return ap.error('--sql needs --code')
+        if errs:
+            print('refusing to emit SQL; fix these first:', file=sys.stderr)
+            for e in errs:
+                print('  -', e, file=sys.stderr)
+            return 1
+        print(to_descriptive_sql(rows, args.code, args.free_upto))
+    else:
+        print(f'{len(rows)} descriptive questions parsed')
+        marks = [r['marks'] for r in rows if r['marks']]
+        print('marks: total %s across %d of %d questions'
+              % (sum(marks), len(marks), len(rows)))
+        lens = sorted(len(r['model_answer']) for r in rows)
+        if lens:
+            print('model answer length: min %d, median %d, max %d chars'
+                  % (lens[0], lens[len(lens) // 2], lens[-1]))
+        print('sub-parts:', sum(1 for r in rows if r['sub_part']),
+              'of', len(rows))
+        print('topics:')
+        for t, c in Counter(r['topic'] for r in rows).most_common():
+            print(f'  {c:3d}  {t}  ->  {topic_code(t) or "** UNMAPPED **"}')
+        print('problems:', len(errs))
+        for e in errs:
+            print('  -', e)
+        if warns:
+            print('warnings (not blocking):', len(warns))
+            for w in warns:
+                print('  ~', w)
+
+    return 1 if errs and not args.json else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -560,7 +796,13 @@ def main() -> int:
     ap.add_argument('--json', action='store_true', help='emit the parsed rows')
     ap.add_argument('--free-upto', type=int, default=5,
                     help='mark questions up to this number as the free preview (default 5)')
+    ap.add_argument('--descriptive', action='store_true',
+                    help='parse as a descriptive paper (written model answers) '
+                         'and load into descriptive_questions')
     args = ap.parse_args()
+
+    if args.descriptive:
+        return main_descriptive(args, ap)
 
     rows, problems, skipped = parse(extract_text(args.pdf))
     checked, warns = check(rows, skipped)

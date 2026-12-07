@@ -132,3 +132,52 @@ codes. Two mapping bugs worth remembering:
 Check the mapping after any change by running the parser without `--sql` and
 reading the `topics:` block — an unmapped heading is reported per question, and
 a *wrongly* mapped one is only visible there.
+
+## Descriptive papers (Dec 2026)
+
+Sixteen solved papers answer in prose rather than by picking an option, so they
+load into `descriptive_questions`, not `questions`. Run the parser with
+`--descriptive`:
+
+    python3 tools/parse_solved_paper.py <pdf> --descriptive
+    python3 tools/parse_solved_paper.py <pdf> --descriptive --code RD-097 --sql
+
+Sub-parts are separate rows. "Q1(a)." and "Q1(b)." each carry their own marks,
+word limit, model answer and rule position, which is how the PDFs are written.
+`sub_part` is `''`, never NULL, so the (paper_id, q_no, sub_part) unique
+constraint actually bites — with NULL, Postgres treats two such rows as
+distinct and the idempotent load would duplicate instead of updating.
+
+### Conventions
+
+The written answer sits under one of six labels: `Model Answer`,
+`Model Solution`, `Model Précis`, `Verified Answer / Summary`,
+`Core Thesis / Framework` (the thesis), or — in the IES/ISS and ISS Statistics
+papers — the MCQ labels reused, where `Answer:` is the summary and
+`Explanation:` is the written answer.
+
+Marks and the word limit come from either the Source line
+(`(Q1 · 10 Marks · 150 words)`) or the question text (`[5 Marks | ~200 words]`).
+
+### Two bugs worth remembering
+
+- Bullet notes were first captured with a line-anchored regex, so any bullet
+  that wrapped onto a second line was **silently truncated mid-sentence**. Split
+  on the bullet character across the whole block, as the MCQ path does.
+- `--free-upto` counts question numbers, not rows. On a descriptive paper with
+  sub-parts, `--free-upto 2` frees Q1 and all of Q2's sub-parts — six rows on
+  RD-097. That is the intent, but check the row count rather than assuming.
+
+### What a model answer must never pass through
+
+The generated SQL is **not** safe to retype. Loading it means the bytes reach
+Postgres exactly; a mistyped character inside a `model_answer` or `explanation`
+does not raise an error, and because every statement ends in
+`on conflict ... do update`, it silently overwrites a correct row. Run the
+files with `psql -f`, or paste them into the Supabase SQL editor — both move
+bytes verbatim. Do not have a language model reproduce them.
+
+If a load's fidelity is ever in doubt, it is checkable: compute
+`md5(concat_ws('|', ...))` per row locally from the .sql file and compare
+against the same expression in the database. Any row that drifted can then be
+re-run.

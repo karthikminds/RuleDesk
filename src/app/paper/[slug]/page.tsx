@@ -51,6 +51,18 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
     questionCount = count ?? 0;
   }
 
+  // A descriptive paper answers in prose, so it has no practice test. Count its
+  // written answers instead. The same rule applies here: the answer columns are
+  // not granted to this role, so only the free-to-read columns may be selected.
+  let answerCount = 0;
+  if (paper.paper_type === 'descriptive') {
+    const { count } = await supabase
+      .from('descriptive_questions')
+      .select('id', { count: 'exact', head: true })
+      .eq('paper_id', paper.id);
+    answerCount = count ?? 0;
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <Link href="/papers" className="text-sm text-brand font-semibold">← Back to papers</Link>
@@ -140,6 +152,31 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
                 <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-ok/10 text-ok text-sm font-semibold px-2.5 py-1">
                   Verified solutions with rule positions
                 </p>
+              )}
+
+              {paper.paper_type === 'descriptive' && (
+                <div className="mt-5 border-t border-line pt-5">
+                  <h3 className="font-bold">Model answers</h3>
+                  {answerCount > 0 ? (
+                    <>
+                      <p className="text-muted text-sm mt-1">
+                        {answerCount} question{answerCount === 1 ? '' : 's'} with a
+                        written model answer, the mark allocation and the rule
+                        position behind each one.
+                      </p>
+                      <Link
+                        href={`/paper/${slug}/answers`}
+                        className="inline-block mt-3 rounded-xl bg-brand text-white font-semibold px-5 py-2.5"
+                      >
+                        Read the model answers
+                      </Link>
+                    </>
+                  ) : (
+                    <p className="text-muted text-sm mt-1">
+                      No model answers have been loaded for this paper yet.
+                    </p>
+                  )}
+                </div>
               )}
 
               {paper.paper_type === 'objective' && (

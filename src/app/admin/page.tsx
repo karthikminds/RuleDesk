@@ -5,6 +5,15 @@ import PaperRow from './PaperRow';
 import type { Paper } from '@/lib/types';
 import { isOpenAccess } from '@/lib/trial';
 
+function sevenDaysAgo() {
+  return new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+}
+
+type Signup = { id: string; email: string | null; full_name: string | null; created_at: string };
+type AttemptRow = {
+  id: string; user_id: string; started_at: string; submitted_at: string | null;
+  score: number | null; total: number | null; papers: { code: string; title: string } | null;
+};
 type Feedback = { id: string; created_at: string; page: string | null; message: string; contact: string | null };
 
 export const metadata = { title: 'Admin' };
@@ -34,7 +43,8 @@ export default async function AdminPage() {
   }
 
   const [{ data: papers }, { count: questionCount }, { count: ruleCount }, { count: topicCount },
-    openAccess, { data: feedbackRows }] =
+    openAccess, { data: feedbackRows }, { data: signupRows, count: userCount },
+    { data: attemptRows, count: attemptCount }, { count: submittedCount }, { count: newThisWeek }] =
     await Promise.all([
       supabase.from('papers')
         .select('id,code,title,question_count,status,access')
@@ -46,7 +56,23 @@ export default async function AdminPage() {
       supabase.from('feedback')
         .select('id,created_at,page,message,contact')
         .order('created_at', { ascending: false }).limit(100),
+      supabase.from('profiles')
+        .select('id,email,full_name,created_at', { count: 'exact' })
+        .order('created_at', { ascending: false }).limit(20),
+      supabase.from('attempts')
+        .select('id,user_id,started_at,submitted_at,score,total,papers(code,title)', { count: 'exact' })
+        .order('started_at', { ascending: false }).limit(30),
+      supabase.from('attempts')
+        .select('id', { count: 'exact', head: true })
+        .not('submitted_at', 'is', null),
+      supabase.from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .gte('created_at', sevenDaysAgo()),
     ]);
+  const signups = (signupRows ?? []) as Signup[];
+  const attempts = (attemptRows ?? []) as unknown as AttemptRow[];
+  const emailOf = new Map(signups.map((u) => [u.id, u.email ?? u.full_name ?? '']));
+  const ist = (t: string) => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
   const feedback = (feedbackRows ?? []) as Feedback[];
 
   const rows = (papers ?? []) as unknown as Paper[];
@@ -69,6 +95,61 @@ export default async function AdminPage() {
           </div>
         ))}
       </div>
+
+      <section className="bg-surface border border-line rounded-2xl p-6">
+        <h2 className="text-lg font-bold">Users</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-4 text-sm">
+          {[
+            ['Accounts', userCount ?? 0],
+            ['New in the last 7 days', newThisWeek ?? 0],
+            ['Tests started', attemptCount ?? 0],
+            ['Tests submitted', submittedCount ?? 0],
+          ].map(([label, value]) => (
+            <div key={String(label)} className="border border-line rounded-xl p-3">
+              <span className="block text-xl font-extrabold">{value}</span>
+              <span className="text-muted">{label}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-5 grid gap-6 lg:grid-cols-2">
+          <div>
+            <h3 className="font-bold">Latest sign-ups</h3>
+            {signups.length === 0 ? (
+              <p className="text-muted text-sm mt-1">None yet.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-line text-sm">
+                {signups.map((u) => (
+                  <li key={u.id} className="py-2 flex gap-3">
+                    <span className="flex-1 truncate">{u.email ?? u.full_name}</span>
+                    <span className="text-muted text-xs">{ist(u.created_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <h3 className="font-bold">Latest test attempts</h3>
+            {attempts.length === 0 ? (
+              <p className="text-muted text-sm mt-1">None yet.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-line text-sm">
+                {attempts.map((a) => (
+                  <li key={a.id} className="py-2">
+                    <span className="block truncate">
+                      {a.papers?.code} · {a.papers?.title}
+                    </span>
+                    <span className="text-muted text-xs">
+                      {emailOf.get(a.user_id) || 'earlier user'} · {ist(a.started_at)} ·{' '}
+                      {a.submitted_at ? `${a.score ?? 0} / ${a.total ?? 0}` : 'not submitted'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
 
       <section className="bg-surface border border-line rounded-2xl p-6">
         <h2 className="text-lg font-bold">

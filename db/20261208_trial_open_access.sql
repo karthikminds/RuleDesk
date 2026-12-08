@@ -154,3 +154,10 @@ create policy p_feedback_insert on public.feedback for insert
 
 create policy p_feedback_admin_read on public.feedback for select
   using (public.is_admin());
+
+-- Later the same day (migration trial_signin_for_tests): practice tests
+-- need sign-in, so the signed-out grader above is dropped, and admins can
+-- read every attempt for the usage view on /admin.
+drop function if exists public.grade_open(uuid, jsonb);
+create policy p_attempts_admin_read on public.attempts
+  for select using (public.is_admin());

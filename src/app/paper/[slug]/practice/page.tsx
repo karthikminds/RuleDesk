@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import PracticeRunner, { type TestQuestion } from './PracticeRunner';
-import { isOpenAccess } from '@/lib/trial';
 
 export const metadata = { title: 'Practice test' };
 
@@ -13,10 +12,9 @@ export default async function PracticePage({
   const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
-  // During the trial run a visitor may practise without an account; the test is
-  // graded but not saved. Otherwise a test needs a signed-in user.
-  const openAccess = await isOpenAccess(supabase);
-  if (!user && !openAccess) redirect(`/login?next=/paper/${slug}/practice`);
+  // A practice test always needs an account, also during the trial run, so
+  // every attempt is recorded against a user.
+  if (!user) redirect(`/login?next=/paper/${slug}/practice`);
 
   const { data: paper } = await supabase
     .from('papers')
@@ -26,10 +24,8 @@ export default async function PracticePage({
 
   if (!paper) notFound();
 
-  if (!openAccess) {
-    const { data: canOpen } = await supabase.rpc('can_open_paper', { p_paper: paper.id });
-    if (!canOpen) redirect(`/paper/${slug}`);
-  }
+  const { data: canOpen } = await supabase.rpc('can_open_paper', { p_paper: paper.id });
+  if (!canOpen) redirect(`/paper/${slug}`);
 
   // `correct` is not granted to this role, so it cannot be requested here.
   const { data: rows } = await supabase
@@ -66,7 +62,6 @@ export default async function PracticePage({
       slug={slug}
       minutes={minutes}
       questions={questions}
-      signedIn={Boolean(user)}
     />
   );
 }

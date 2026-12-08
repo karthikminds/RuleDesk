@@ -190,12 +190,34 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
                       <p className="text-muted text-sm mt-1">
                         {questionCount} questions. Answers and explanations are shown after you submit.
                       </p>
-                      <Link
-                        href={`/paper/${slug}/practice`}
-                        className="inline-block mt-3 rounded-xl bg-brand text-white font-semibold px-5 py-2.5"
-                      >
-                        Start practice test
-                      </Link>
+                      {user ? (
+                        <Link
+                          href={`/paper/${slug}/practice`}
+                          className="inline-block mt-3 rounded-xl bg-brand text-white font-semibold px-5 py-2.5"
+                        >
+                          Start practice test
+                        </Link>
+                      ) : (
+                        <>
+                          <p className="text-sm mt-2">
+                            Sign in to take the test. It is free, and your scores are saved.
+                          </p>
+                          <div className="mt-3 flex gap-2">
+                            <Link
+                              href={`/signup?next=/paper/${slug}/practice`}
+                              className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5"
+                            >
+                              Sign up free
+                            </Link>
+                            <Link
+                              href={`/login?next=/paper/${slug}/practice`}
+                              className="rounded-xl border border-line px-5 py-2.5"
+                            >
+                              Log in
+                            </Link>
+                          </div>
+                        </>
+                      )}
                     </>
                   ) : (
                     <p className="text-muted text-sm mt-1">
@@ -229,7 +251,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
             <p className="mt-2 text-sm text-muted">
               Answers, explanations, rule positions and model answers are free for
               everyone while RuleDesk is in its trial run.
-              {!user && ' Sign up if you want your practice test scores saved.'}
+              {!user && ' Practice tests need a free account.'}
             </p>
             <Link
               href={`/feedback?from=/paper/${slug}`}

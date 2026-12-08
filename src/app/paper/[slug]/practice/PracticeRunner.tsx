@@ -23,15 +23,11 @@ const LETTERS = ['A', 'B', 'C', 'D'] as const;
 const mmss = (s: number) =>
   `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 
-// A visitor who is not signed in (allowed only during the trial run) gets a
-// local test: it is graded by grade_open() and nothing is stored.
-const GUEST = 'guest';
-
 export default function PracticeRunner({
-  paperId, paperTitle, slug, minutes, questions, signedIn,
+  paperId, paperTitle, slug, minutes, questions,
 }: {
   paperId: string; paperTitle: string; slug: string;
-  minutes: number; questions: TestQuestion[]; signedIn: boolean;
+  minutes: number; questions: TestQuestion[];
 }) {
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -54,10 +50,10 @@ export default function PracticeRunner({
     setSubmitting(true);
     setSubmitError(null);
 
-    const supabase = createClient();
-    const { data, error } = attemptId === GUEST
-      ? await supabase.rpc('grade_open', { p_paper: paperId, p_answers: answers })
-      : await supabase.rpc('grade_attempt', { p_attempt_id: attemptId, p_answers: answers });
+    const { data, error } = await createClient().rpc('grade_attempt', {
+      p_attempt_id: attemptId,
+      p_answers: answers,
+    });
 
     if (error) {
       submittedRef.current = false;
@@ -67,7 +63,7 @@ export default function PracticeRunner({
     }
     setResults((data ?? []) as Graded[]);
     setSubmitting(false);
-  }, [attemptId, answers, paperId]);
+  }, [attemptId, answers]);
 
   useEffect(() => {
     if (!attemptId || results) return;
@@ -85,12 +81,7 @@ export default function PracticeRunner({
     setStartError(null);
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      if (signedIn) { setStartError('Your session expired. Please log in again.'); setStarting(false); return; }
-      setAttemptId(GUEST);
-      setStarting(false);
-      return;
-    }
+    if (!user) { setStartError('Your session expired. Please log in again.'); setStarting(false); return; }
 
     const { data, error } = await supabase
       .from('attempts')
@@ -116,15 +107,6 @@ export default function PracticeRunner({
             You can move freely between questions and mark any for review. The test
             submits itself when the time runs out.
           </p>
-          {!signedIn && (
-            <p className="text-muted text-sm mt-2">
-              You are not signed in, so your score is shown but not saved.{' '}
-              <Link href={`/signup?next=/paper/${slug}/practice`} className="text-brand font-semibold">
-                Sign up free
-              </Link>{' '}
-              to keep a record of your tests.
-            </p>
-          )}
           {startError && <p className="mt-3 text-sm text-bad">{startError}</p>}
           <div className="mt-5 flex gap-2">
             <button
@@ -224,15 +206,12 @@ export default function PracticeRunner({
           <Link href={`/paper/${slug}`} className="rounded-xl border border-line px-5 py-2.5">
             Back to paper
           </Link>
-          {attemptId === GUEST ? (
-            <Link href={`/feedback?from=/paper/${slug}/practice`} className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5">
-              Send feedback
-            </Link>
-          ) : (
-            <Link href="/attempts" className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5">
-              My attempts
-            </Link>
-          )}
+          <Link href="/attempts" className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5">
+            My attempts
+          </Link>
+          <Link href={`/feedback?from=/paper/${slug}/practice`} className="rounded-xl border border-line px-5 py-2.5">
+            Send feedback
+          </Link>
         </div>
       </div>
     );

@@ -106,8 +106,8 @@ export default async function Home() {
           <div className="flex-1 min-w-[260px]">
             <h2 className="text-2xl font-bold">Everything is free during the trial</h2>
             <p className="text-muted mt-2">
-              Every paper, answer, rule position and model answer is open, with no
-              account needed. Tell us what works and what to fix.
+              Every paper, answer, rule position and model answer is free. Sign
+              up free to take practice tests. Tell us what works and what to fix.
             </p>
             <Link
               href="/feedback"

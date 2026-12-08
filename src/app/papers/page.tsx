@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
+import { isOpenAccess } from '@/lib/trial';
 
 export const metadata = { title: 'Papers library' };
 
@@ -33,7 +34,7 @@ export default async function PapersPage({
   if (year) query = query.eq('exam_year', Number(year));
   if (q) query = query.or(`title.ilike.%${q}%,post.ilike.%${q}%,code.ilike.%${q}%`);
 
-  const { data, error } = await query;
+  const [{ data, error }, openAccess] = await Promise.all([query, isOpenAccess(supabase)]);
   let papers = (data ?? []) as unknown as Paper[];
   if (org) papers = papers.filter((p) => p.organisations?.slug === org);
 
@@ -144,10 +145,10 @@ export default async function PapersPage({
                 </span>
               </div>
               <div className="flex items-center gap-2 ml-auto">
-                {p.access === 'free_sample' && (
+                {!openAccess && p.access === 'free_sample' && (
                   <span className="rounded-md bg-ok text-white px-2 py-0.5 text-xs font-bold">Free</span>
                 )}
-                {p.access === 'premium' && (
+                {!openAccess && p.access === 'premium' && (
                   <span className="rounded-md bg-warn/15 text-warn px-2 py-0.5 text-xs font-bold">Pass only</span>
                 )}
                 <span className="rounded-xl bg-brand text-white font-semibold px-4 py-2 text-sm">Open</span>

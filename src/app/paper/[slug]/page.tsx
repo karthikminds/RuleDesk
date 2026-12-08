@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
 import OpenGate from './OpenGate';
+import { isOpenAccess } from '@/lib/trial';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -25,17 +26,19 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   if (!paperRow) notFound();
   const paper = paperRow as unknown as Paper;
 
-  const [{ data: opened }, { data: premium }, { data: quota }, { count: usedCount }] =
+  const [{ data: opened }, { data: premium }, { data: quota }, { count: usedCount }, openAccess] =
     await Promise.all([
       supabase.from('paper_views').select('paper_id').eq('paper_id', paper.id).maybeSingle(),
       supabase.rpc('is_premium'),
       supabase.from('app_settings').select('value').eq('key', 'free_paper_quota').maybeSingle(),
       supabase.from('paper_views').select('paper_id', { count: 'exact', head: true }),
+      isOpenAccess(supabase),
     ]);
 
   const isPremium = Boolean(premium);
   const hasOpened = Boolean(opened);
-  const canRead = isPremium || hasOpened || paper.access === 'free_sample';
+  // During the trial run every published paper is open to every visitor.
+  const canRead = openAccess || isPremium || hasOpened || paper.access === 'free_sample';
   const quotaTotal = Number(quota?.value ?? 3);
   const quotaLeft = Math.max(0, quotaTotal - (usedCount ?? 0));
 
@@ -90,7 +93,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_300px] items-start">
         <div className="space-y-5">
-          {!user && (
+          {!user && !openAccess && (
             <div className="bg-surface border border-line rounded-2xl p-6">
               <h2 className="text-lg font-bold">Log in to open this paper</h2>
               <p className="text-muted mt-1">
@@ -217,7 +220,27 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
           )}
         </div>
 
-        {!isPremium && (
+        {openAccess && (
+          <aside className="bg-surface border border-line rounded-2xl p-5 lg:sticky lg:top-24">
+            <span className="rounded-md bg-ok/10 text-ok px-2 py-0.5 text-xs font-bold">
+              Free during the trial
+            </span>
+            <h2 className="font-bold mt-2">Every paper is open</h2>
+            <p className="mt-2 text-sm text-muted">
+              Answers, explanations, rule positions and model answers are free for
+              everyone while RuleDesk is in its trial run.
+              {!user && ' Sign up if you want your practice test scores saved.'}
+            </p>
+            <Link
+              href={`/feedback?from=/paper/${slug}`}
+              className="block text-center mt-3 rounded-xl bg-brand text-white font-semibold px-4 py-2.5"
+            >
+              Send feedback
+            </Link>
+          </aside>
+        )}
+
+        {!openAccess && !isPremium && (
           <aside className="bg-surface border border-line rounded-2xl p-5 lg:sticky lg:top-24">
             <span className="rounded-md bg-warn/15 text-warn px-2 py-0.5 text-xs font-bold">
               RuleDesk Pass

@@ -3,6 +3,9 @@ import { createClient } from '@/lib/supabase/server';
 import ImportPanel from './ImportPanel';
 import PaperRow from './PaperRow';
 import type { Paper } from '@/lib/types';
+import { isOpenAccess } from '@/lib/trial';
+
+type Feedback = { id: string; created_at: string; page: string | null; message: string; contact: string | null };
 
 export const metadata = { title: 'Admin' };
 
@@ -30,7 +33,8 @@ export default async function AdminPage() {
     );
   }
 
-  const [{ data: papers }, { count: questionCount }, { count: ruleCount }, { count: topicCount }] =
+  const [{ data: papers }, { count: questionCount }, { count: ruleCount }, { count: topicCount },
+    openAccess, { data: feedbackRows }] =
     await Promise.all([
       supabase.from('papers')
         .select('id,code,title,question_count,status,access')
@@ -38,7 +42,12 @@ export default async function AdminPage() {
       supabase.from('questions').select('id', { count: 'exact', head: true }),
       supabase.from('rules').select('code', { count: 'exact', head: true }),
       supabase.from('topics').select('code', { count: 'exact', head: true }),
+      isOpenAccess(supabase),
+      supabase.from('feedback')
+        .select('id,created_at,page,message,contact')
+        .order('created_at', { ascending: false }).limit(100),
     ]);
+  const feedback = (feedbackRows ?? []) as Feedback[];
 
   const rows = (papers ?? []) as unknown as Paper[];
   const published = rows.filter((p) => p.status === 'published').length;
@@ -60,6 +69,34 @@ export default async function AdminPage() {
           </div>
         ))}
       </div>
+
+      <section className="bg-surface border border-line rounded-2xl p-6">
+        <h2 className="text-lg font-bold">
+          Trial run: {openAccess ? 'on, everything is free' : 'off, quota and Pass apply'}
+        </h2>
+        <p className="text-muted text-sm mt-1">
+          Controlled by <code>app_settings.open_access</code> in Supabase. Set it to{' '}
+          <code>false</code> to bring back the free quota and RuleDesk Pass.
+        </p>
+
+        <h3 className="font-bold mt-5">Feedback ({feedback.length})</h3>
+        {feedback.length === 0 ? (
+          <p className="text-muted text-sm mt-1">Nothing yet.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line text-sm">
+            {feedback.map((f) => (
+              <li key={f.id} className="py-3">
+                <p className="text-xs text-muted">
+                  {new Date(f.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                  {f.page && <> · {f.page}</>}
+                  {f.contact && <> · {f.contact}</>}
+                </p>
+                <p className="mt-1 whitespace-pre-line">{f.message}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <ImportPanel />
 

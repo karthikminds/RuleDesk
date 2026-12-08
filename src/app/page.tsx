@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import { isOpenAccess } from '@/lib/trial';
 
 export default async function Home() {
   const supabase = await createClient();
 
-  const [{ count: paperCount }, { data: orgs }] = await Promise.all([
+  const [{ count: paperCount }, { data: orgs }, openAccess] = await Promise.all([
     supabase.from('papers').select('*', { count: 'exact', head: true }),
     supabase.from('organisations').select('slug,name,category').order('name').limit(8),
+    isOpenAccess(supabase),
   ]);
 
   const tiles = [
@@ -24,7 +26,9 @@ export default async function Home() {
     <>
       <section className="mx-auto max-w-4xl px-4 pt-14 pb-10 text-center">
         <span className="inline-block rounded-full bg-brand-soft text-brand border border-line px-4 py-1.5 text-sm font-semibold">
-          Free to start, RuleDesk Pass for the full repository
+          {openAccess
+            ? 'Free for everyone during the trial run'
+            : 'Free to start, RuleDesk Pass for the full repository'}
         </span>
         <h1 className="mt-5 text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
           Previous-year papers for central govt exams,
@@ -96,6 +100,33 @@ export default async function Home() {
         </div>
       </section>
 
+      {openAccess ? (
+      <section className="mx-auto max-w-6xl px-4 py-10">
+        <div className="rounded-3xl border border-line bg-brand-soft/60 p-8 flex flex-wrap gap-8 items-center">
+          <div className="flex-1 min-w-[260px]">
+            <h2 className="text-2xl font-bold">Everything is free during the trial</h2>
+            <p className="text-muted mt-2">
+              Every paper, answer, rule position and model answer is open, with no
+              account needed. Tell us what works and what to fix.
+            </p>
+            <Link
+              href="/feedback"
+              className="inline-block mt-4 rounded-xl bg-brand text-white font-semibold px-5 py-2.5"
+            >
+              Send feedback
+            </Link>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 flex-1 min-w-[260px] text-sm font-semibold">
+            {['Rule position on every MCQ', 'Practice tests with scoring',
+              'Descriptive model answers', 'Concept search'].map((f) => (
+              <li key={f} className="bg-surface border border-line rounded-xl p-4">
+                {f}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      ) : (
       <section className="mx-auto max-w-6xl px-4 py-10">
         <div className="rounded-3xl border border-line bg-brand-soft/60 p-8 flex flex-wrap gap-8 items-center">
           <div className="flex-1 min-w-[260px]">
@@ -121,6 +152,7 @@ export default async function Home() {
           </ul>
         </div>
       </section>
+      )}
     </>
   );
 }

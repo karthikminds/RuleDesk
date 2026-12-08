@@ -55,7 +55,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         </h1>
         <p className="text-muted text-sm mt-1">
           {mode === 'signup'
-            ? 'Free accounts can open three objective papers and practise them.'
+            ? 'A free account keeps a record of your practice tests and scores.'
             : 'Welcome back.'}
         </p>
 

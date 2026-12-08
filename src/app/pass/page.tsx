@@ -1,10 +1,32 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import { isOpenAccess } from '@/lib/trial';
 
 export const metadata = { title: 'RuleDesk Pass' };
 
 export default async function PassPage() {
   const supabase = await createClient();
+
+  if (await isOpenAccess(supabase)) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <h1 className="text-3xl font-bold">Everything is free during the trial</h1>
+        <p className="text-muted mt-3">
+          While RuleDesk is in its trial run, every paper, answer, rule position
+          and model answer is open to everyone, with no account needed.
+        </p>
+        <div className="mt-6 flex gap-2">
+          <Link href="/papers" className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5">
+            Browse papers
+          </Link>
+          <Link href="/feedback" className="rounded-xl border border-line px-5 py-2.5">
+            Send feedback
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const { data: plans } = await supabase
     .from('plans').select('*').eq('is_active', true).order('sort_order');
 

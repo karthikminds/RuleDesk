@@ -36,6 +36,16 @@ update public.profiles set is_admin = true where email = 'you@example.com';
 
 Nothing is gated in the browser alone.
 
+**Trial run switch.** `app_settings.open_access` (`'true'` or `'false'`) opens
+every published paper to every visitor, signed in or not: answers, rule
+positions, similar examples and model answers, with no quota and no Pass. It
+works by making `private.is_premium()` true for everyone, so every check below
+follows it. A visitor who is not signed in practises through `grade_open()`,
+which grades without storing anything. Set it to `'false'` to bring the quota
+and the Pass back; no code change is needed. The column grants are the same in
+both modes. Trial feedback lands in `public.feedback` and shows on `/admin`.
+SQL for the switch is in `db/20261208_trial_open_access.sql`.
+
 - A free account may open a fixed number of papers (`app_settings.free_paper_quota`).
   Opening one inserts into `paper_views`, and a database trigger refuses the
   insert once the quota is used. The page only reports what the database decided.

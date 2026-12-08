@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import './globals.css';
 import HeaderAuth from '@/components/HeaderAuth';
+import PassNavLink from '@/components/PassNavLink';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -49,9 +50,9 @@ export default function RootLayout({
               <Link href="/concepts" className="px-3 py-2 rounded-lg hover:bg-brand-soft hover:text-brand">
                 Concept search
               </Link>
-              <Link href="/pass" className="px-3 py-2 rounded-lg hover:bg-brand-soft hover:text-brand">
-                RuleDesk Pass
-              </Link>
+              <Suspense fallback={null}>
+                <PassNavLink />
+              </Suspense>
             </nav>
 
             <div className="ml-auto flex items-center gap-2 text-sm">
@@ -70,6 +71,7 @@ export default function RootLayout({
             <Link href="/privacy" className="hover:text-brand">Privacy</Link>
             <Link href="/terms" className="hover:text-brand">Terms</Link>
             <Link href="/refunds" className="hover:text-brand">Refunds</Link>
+            <Link href="/feedback" className="hover:text-brand">Feedback</Link>
             <span className="w-full sm:w-auto">
               Question papers are reproduced from the recruiting body&rsquo;s own
               published material and credited to the source.

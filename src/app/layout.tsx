@@ -50,6 +50,9 @@ export default function RootLayout({
               <Link href="/concepts" className="px-3 py-2 rounded-lg hover:bg-brand-soft hover:text-brand">
                 Concept search
               </Link>
+              <Link href="/contribute" className="px-3 py-2 rounded-lg hover:bg-brand-soft hover:text-brand">
+                Support us
+              </Link>
               <Suspense fallback={null}>
                 <PassNavLink />
               </Suspense>
@@ -61,6 +64,13 @@ export default function RootLayout({
               </Suspense>
             </div>
           </div>
+          <nav className="md:hidden border-t border-line px-4 py-1.5 flex gap-1 overflow-x-auto text-sm whitespace-nowrap">
+            <Link href="/papers" className="px-2.5 py-1 rounded-lg hover:bg-brand-soft">Papers</Link>
+            <Link href="/concepts" className="px-2.5 py-1 rounded-lg hover:bg-brand-soft">Concepts</Link>
+            <Link href="/contribute" className="px-2.5 py-1 rounded-lg text-brand font-semibold hover:bg-brand-soft">
+              Support us
+            </Link>
+          </nav>
         </header>
 
         <main className="flex-1">{children}</main>
@@ -72,6 +82,7 @@ export default function RootLayout({
             <Link href="/terms" className="hover:text-brand">Terms</Link>
             <Link href="/refunds" className="hover:text-brand">Refunds</Link>
             <Link href="/feedback" className="hover:text-brand">Feedback</Link>
+            <Link href="/contribute" className="hover:text-brand">Upload a paper</Link>
             <span className="w-full sm:w-auto">
               Question papers are reproduced from the recruiting body&rsquo;s own
               published material and credited to the source.

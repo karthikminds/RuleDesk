@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import ImportPanel from './ImportPanel';
 import PaperRow from './PaperRow';
+import SubmissionRow, { type SubmissionView } from './SubmissionRow';
 import type { Paper } from '@/lib/types';
 import { isOpenAccess } from '@/lib/trial';
 
@@ -13,6 +14,12 @@ type Signup = { id: string; email: string | null; full_name: string | null; crea
 type AttemptRow = {
   id: string; user_id: string; started_at: string; submitted_at: string | null;
   score: number | null; total: number | null; papers: { code: string; title: string } | null;
+};
+type SubmissionRowData = {
+  id: string; user_id: string; organisation: string; post: string; exam_year: number;
+  note: string | null; file_path: string; file_name: string; file_size: number;
+  status: 'pending' | 'approved' | 'rejected'; review_note: string | null; created_at: string;
+  subscriptions: { expires_at: string | null } | null;
 };
 type Feedback = { id: string; created_at: string; page: string | null; message: string; contact: string | null };
 
@@ -44,7 +51,8 @@ export default async function AdminPage() {
 
   const [{ data: papers }, { count: questionCount }, { count: ruleCount }, { count: topicCount },
     openAccess, { data: feedbackRows }, { data: signupRows, count: userCount },
-    { data: attemptRows, count: attemptCount }, { count: submittedCount }, { count: newThisWeek }] =
+    { data: attemptRows, count: attemptCount }, { count: submittedCount }, { count: newThisWeek },
+    { data: pendingRows }, { data: reviewedRows }] =
     await Promise.all([
       supabase.from('papers')
         .select('id,code,title,question_count,status,access')
@@ -68,12 +76,42 @@ export default async function AdminPage() {
       supabase.from('profiles')
         .select('id', { count: 'exact', head: true })
         .gte('created_at', sevenDaysAgo()),
+      supabase.from('paper_submissions')
+        .select('id,user_id,organisation,post,exam_year,note,file_path,file_name,file_size,status,review_note,created_at,subscriptions(expires_at)')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true }).limit(100),
+      supabase.from('paper_submissions')
+        .select('id,user_id,organisation,post,exam_year,note,file_path,file_name,file_size,status,review_note,created_at,subscriptions(expires_at)')
+        .neq('status', 'pending')
+        .order('reviewed_at', { ascending: false }).limit(20),
     ]);
   const signups = (signupRows ?? []) as Signup[];
   const attempts = (attemptRows ?? []) as unknown as AttemptRow[];
   const emailOf = new Map(signups.map((u) => [u.id, u.email ?? u.full_name ?? '']));
   const ist = (t: string) => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
   const feedback = (feedbackRows ?? []) as Feedback[];
+
+  // Uploaded papers: signed links last an hour, and only admins can make them.
+  const subRows = [...(pendingRows ?? []), ...(reviewedRows ?? [])] as unknown as SubmissionRowData[];
+  const uploaderIds = [...new Set(subRows.map((r) => r.user_id))];
+  const [{ data: uploaders }, { data: signed }] = await Promise.all([
+    uploaderIds.length
+      ? supabase.from('profiles').select('id,email').in('id', uploaderIds)
+      : Promise.resolve({ data: [] as { id: string; email: string | null }[] }),
+    subRows.length
+      ? supabase.storage.from('paper-uploads').createSignedUrls(subRows.map((r) => r.file_path), 3600)
+      : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
+  ]);
+  const uploaderEmail = new Map((uploaders ?? []).map((u) => [u.id, u.email ?? '']));
+  const urlOf = new Map((signed ?? []).map((x) => [x.path, x.signedUrl]));
+  const toView = (r: SubmissionRowData): SubmissionView => ({
+    id: r.id, organisation: r.organisation, post: r.post, exam_year: r.exam_year, note: r.note,
+    file_name: r.file_name, file_size: r.file_size, status: r.status, review_note: r.review_note,
+    created_at: r.created_at, email: uploaderEmail.get(r.user_id) ?? '',
+    url: urlOf.get(r.file_path) ?? null, access_until: r.subscriptions?.expires_at ?? null,
+  });
+  const pendingSubs = (pendingRows ?? []).length;
+  const subViews = subRows.map(toView);
 
   const rows = (papers ?? []) as unknown as Paper[];
   const published = rows.filter((p) => p.status === 'published').length;
@@ -175,6 +213,22 @@ export default async function AdminPage() {
                 <p className="mt-1 whitespace-pre-line">{f.message}</p>
               </li>
             ))}
+          </ul>
+        )}
+      </section>
+
+      <section id="uploads" className="bg-surface border border-line rounded-2xl p-6">
+        <h2 className="text-lg font-bold">Uploaded papers ({pendingSubs} waiting)</h2>
+        <p className="text-muted text-sm mt-1">
+          Papers visitors sent from the Support us page. Approving one adds 7 days of
+          full access to that visitor&rsquo;s account. It does not add the paper to the
+          library; load it through the importer as usual.
+        </p>
+        {subViews.length === 0 ? (
+          <p className="text-muted text-sm mt-3">Nothing uploaded yet.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line">
+            {subViews.map((v) => <SubmissionRow key={v.id} s={v} />)}
           </ul>
         )}
       </section>

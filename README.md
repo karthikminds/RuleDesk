@@ -48,6 +48,17 @@ and the Pass back; no code change is needed. The column grants are the same in
 both modes. Trial feedback lands in `public.feedback` and shows on `/admin`.
 SQL for the switch is in `db/20261208_trial_open_access.sql`.
 
+**Uploaded papers ("Support us").** `/contribute` lets a signed-in visitor
+upload a recruitment question paper (PDF or picture, 15 MB) into the private
+`paper-uploads` bucket, under their own folder, and files a row in
+`paper_submissions`. Admins approve or reject each upload on `/admin`.
+Approval runs `review_paper_submission()`, which adds a free 7-day
+`contributor_week` row to `subscriptions` (stacked after any access already
+running), so the reward goes through `private.is_premium()` like a paid Pass.
+Nothing is added to the papers or questions tables. SQL is in
+`db/20261208_paper_submissions.sql`; it also stops users from editing
+`profiles.is_admin` (only `full_name` stays editable).
+
 - A free account may open a fixed number of papers (`app_settings.free_paper_quota`).
   Opening one inserts into `paper_views`, and a database trigger refuses the
   insert once the quota is used. The page only reports what the database decided.

@@ -460,7 +460,7 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
 
     if omitted:
         print('OMITTED IN SOURCE: Q%s blank in the official PDF, so not loaded'
-              % ', Q'.join(str(o) for o in omitted))
+              % ', Q'.join(str(o) for o in omitted), file=sys.stderr)
     if descriptive and not rows:
         problems.insert(0, 'DESCRIPTIVE PAPER: %d questions carry a written model '
                            'answer rather than options, so this paper cannot load '
@@ -470,7 +470,7 @@ def parse(full: str) -> tuple[list[dict], list[str]]:
         # Reported outside `problems` so it does not block the load.
         print('MIXED PAPER: %d MCQs load; %d descriptive items skipped (Q%s)'
               % (len(rows), len(descriptive),
-                 ', Q'.join(str(d) for d in descriptive)))
+                 ', Q'.join(str(d) for d in descriptive)), file=sys.stderr)
     return rows, problems, set(descriptive) | set(omitted)
 
 

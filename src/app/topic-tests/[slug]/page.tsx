@@ -27,7 +27,7 @@ export default async function TopicTestPage({
   if (available === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
-        <h1 className="text-2xl font-bold">No questions yet</h1>
+        <h1 className="text-2xl sm:text-3xl">No questions yet</h1>
         <p className="text-muted mt-2">
           There are no published questions on this topic yet, so there is nothing to practise.
         </p>

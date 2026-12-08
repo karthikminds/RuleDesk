@@ -74,7 +74,7 @@ export default async function AnswersPage({
   if (answers.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
-        <h1 className="text-2xl font-bold">No model answers yet</h1>
+        <h1 className="text-2xl sm:text-3xl">No model answers yet</h1>
         <p className="text-muted mt-2">
           This paper has no written answers loaded.
         </p>
@@ -94,15 +94,15 @@ export default async function AnswersPage({
         ← Back to the paper
       </Link>
 
-      <h1 className="mt-3 text-2xl font-bold">{paper.title}</h1>
+      <h1 className="mt-3 text-2xl sm:text-3xl">{paper.title}</h1>
       <p className="text-muted mt-1">
         Model answers · {answers.length} question{answers.length === 1 ? '' : 's'}
         {totalMarks > 0 && <> · {totalMarks} marks</>}
       </p>
 
       {lockedCount > 0 && (
-        <div className="mt-5 bg-surface border border-line rounded-2xl p-5">
-          <span className="rounded-md bg-warn/15 text-warn px-2 py-0.5 text-xs font-bold">
+        <div className="mt-5 card p-5">
+          <span className="tag tag-warn">
             RuleDesk Pass
           </span>
           <h2 className="font-bold mt-2">
@@ -112,7 +112,7 @@ export default async function AnswersPage({
             The questions and mark allocation are free to read. The model answers
             and rule positions are part of the Pass.
           </p>
-          <Link href="/pass" className="inline-block mt-3 rounded-xl bg-brand text-white font-semibold px-5 py-2.5">
+          <Link href="/pass" className="btn btn-primary mt-3">
             See plans
           </Link>
         </div>
@@ -120,11 +120,11 @@ export default async function AnswersPage({
 
       <ol className="mt-6 space-y-5">
         {answers.map((a) => (
-          <li key={a.id} className="bg-surface border border-line rounded-2xl p-5">
+          <li key={a.id} className="card p-5">
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="font-bold">{a.q_label}</span>
               {a.marks !== null && (
-                <span className="text-xs font-semibold rounded-md bg-bg border border-line px-2 py-0.5">
+                <span className="tag tag-muted">
                   {a.marks} marks
                 </span>
               )}

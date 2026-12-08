@@ -39,7 +39,7 @@ export default async function ContributePage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
-      <h1 className="text-2xl font-bold">Get free access: upload a question paper</h1>
+      <h1 className="text-2xl sm:text-3xl">Get free access: upload a question paper</h1>
       <p className="text-muted mt-2">
         Have a question paper from a central government organisation&rsquo;s
         recruitment? Upload it here. Once we check it, you get{' '}
@@ -54,7 +54,7 @@ export default async function ContributePage() {
       </ul>
 
       {openAccess && (
-        <p className="mt-4 rounded-xl border border-line bg-brand-soft px-4 py-3 text-sm">
+        <p className="mt-4 rounded-lg border border-brand-line bg-brand-soft px-4 py-3 text-sm">
           RuleDesk is in its trial run, so every exam is already free for everyone.
           Your upload still helps the archive grow, and your free week is added to
           your account when we approve it.
@@ -64,16 +64,16 @@ export default async function ContributePage() {
       {user ? (
         <UploadForm userId={user.id} />
       ) : (
-        <div className="mt-6 bg-surface border border-line rounded-2xl p-6">
+        <div className="mt-6 card p-6">
           <h2 className="text-lg font-bold">Sign in to upload</h2>
           <p className="text-muted mt-1 text-sm">
             We need an account to add your free week to. It takes a minute.
           </p>
           <div className="mt-4 flex gap-2">
-            <Link href="/login?next=/contribute" className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5">
+            <Link href="/login?next=/contribute" className="btn btn-primary">
               Log in
             </Link>
-            <Link href="/signup?next=/contribute" className="rounded-xl border border-line px-5 py-2.5">
+            <Link href="/signup?next=/contribute" className="btn btn-outline">
               Sign up free
             </Link>
           </div>
@@ -83,7 +83,7 @@ export default async function ContributePage() {
       {user && mine.length > 0 && (
         <section className="mt-8">
           <h2 className="text-lg font-bold">Your uploads</h2>
-          <ul className="mt-2 divide-y divide-line bg-surface border border-line rounded-2xl">
+          <ul className="mt-2 divide-y divide-line card">
             {mine.map((s) => (
               <li key={s.id} className="p-4 text-sm">
                 <div className="flex gap-3 items-start">

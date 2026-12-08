@@ -29,7 +29,7 @@ export default async function ConceptsPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl font-bold">Concept search</h1>
+      <h1 className="text-2xl sm:text-3xl">Concept search</h1>
       <p className="text-muted mt-1">
         Search every loaded question by concept, rule or wording.
       </p>
@@ -38,9 +38,9 @@ export default async function ConceptsPage({
         <input
           name="q" type="search" defaultValue={q}
           placeholder="Try noting, Article 21A, FR 56 or time and work"
-          className="flex-1 rounded-xl border border-line px-4 py-2.5 bg-surface"
+          className="flex-1 rounded-lg border border-line px-4 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
         />
-        <button className="rounded-xl bg-brand text-white font-semibold px-5">Search</button>
+        <button className="btn btn-primary">Search</button>
       </form>
 
       {error && <p className="mt-6 text-sm text-bad">{error}</p>}
@@ -53,9 +53,9 @@ export default async function ConceptsPage({
 
       <div className="mt-4 space-y-3">
         {hits.map((h) => (
-          <article key={h.question_id} className="bg-surface border border-line rounded-2xl p-5">
+          <article key={h.question_id} className="card p-5">
             {h.topic_name && (
-              <span className="rounded-full border border-line px-3 py-1 text-xs">{h.topic_name}</span>
+              <span className="chip !text-xs">{h.topic_name}</span>
             )}
             <h2 className="font-semibold mt-2">{h.question}</h2>
             {h.correct_text && (

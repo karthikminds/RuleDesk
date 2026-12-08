@@ -17,7 +17,7 @@ export default function SignOutButton() {
         router.refresh();
       }}
       disabled={busy}
-      className="px-3 py-2 rounded-lg border border-line hover:bg-brand-soft disabled:opacity-50"
+      className="btn btn-ghost btn-sm"
     >
       {busy ? 'Signing out…' : 'Log out'}
     </button>

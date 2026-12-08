@@ -49,8 +49,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <div className="bg-surface border border-line rounded-2xl p-6">
-        <h1 className="text-2xl font-bold">
+      <div className="card p-6">
+        <h1 className="text-2xl sm:text-3xl">
           {mode === 'signup' ? 'Create your free account' : 'Log in'}
         </h1>
         <p className="text-muted text-sm mt-1">
@@ -66,7 +66,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               <input
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-line px-3 py-2 bg-bg"
+                className="mt-1 w-full rounded-lg border border-line px-3 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
                 autoComplete="name"
               />
             </label>
@@ -79,7 +79,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-line px-3 py-2 bg-bg"
+              className="mt-1 w-full rounded-lg border border-line px-3 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
               autoComplete="email"
             />
           </label>
@@ -92,7 +92,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-line px-3 py-2 bg-bg"
+              className="mt-1 w-full rounded-lg border border-line px-3 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
             />
             {mode === 'signup' && (
@@ -113,7 +113,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
           <button
             disabled={busy}
-            className="w-full rounded-xl bg-brand text-white font-semibold py-2.5 disabled:opacity-50"
+            className="btn btn-primary w-full !py-2.5"
           >
             {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Log in'}
           </button>

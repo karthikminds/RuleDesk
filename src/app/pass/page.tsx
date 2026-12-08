@@ -10,16 +10,16 @@ export default async function PassPage() {
   if (await isOpenAccess(supabase)) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
-        <h1 className="text-3xl font-bold">Everything is free during the trial</h1>
+        <h1 className="text-2xl sm:text-3xl">Everything is free during the trial</h1>
         <p className="text-muted mt-3">
           While RuleDesk is in its trial run, every paper, answer, rule position
           and model answer is free. Practice tests and model answers need a free account.
         </p>
         <div className="mt-6 flex gap-2">
-          <Link href="/papers" className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5">
+          <Link href="/papers" className="btn btn-primary">
             Browse papers
           </Link>
-          <Link href="/feedback" className="rounded-xl border border-line px-5 py-2.5">
+          <Link href="/feedback" className="btn btn-outline">
             Send feedback
           </Link>
         </div>
@@ -35,7 +35,7 @@ export default async function PassPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-3xl font-bold">RuleDesk Pass</h1>
+      <h1 className="text-2xl sm:text-3xl">RuleDesk Pass</h1>
       <p className="text-muted mt-2 max-w-2xl">
         A free account opens three objective papers. The Pass opens the whole
         repository and adds the rule position and a similar worked example to
@@ -43,7 +43,7 @@ export default async function PassPage() {
       </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <div className="bg-surface border border-line rounded-2xl p-6">
+        <div className="card p-6">
           <h2 className="font-bold text-lg">Free</h2>
           <p className="text-3xl font-extrabold mt-2">₹0</p>
           <ul className="mt-4 text-sm text-muted list-disc pl-5 space-y-1">
@@ -52,13 +52,13 @@ export default async function PassPage() {
             <li>Short explanations</li>
             <li>Concept search</li>
           </ul>
-          <Link href="/papers" className="block text-center mt-5 rounded-xl border border-line px-4 py-2.5 font-semibold">
+          <Link href="/papers" className="btn btn-outline w-full mt-5">
             Browse papers
           </Link>
         </div>
 
         {(plans ?? []).map((plan) => (
-          <div key={plan.code} className="bg-surface border-2 border-brand rounded-2xl p-6">
+          <div key={plan.code} className="card border-2 !border-brand p-6">
             <h2 className="font-bold text-lg">{plan.name}</h2>
             <p className="text-3xl font-extrabold mt-2">
               {rupees(plan.price_paise)}
@@ -74,7 +74,7 @@ export default async function PassPage() {
             </ul>
             <button
               disabled
-              className="w-full mt-5 rounded-xl bg-brand text-white font-semibold px-4 py-2.5 opacity-60 cursor-not-allowed"
+              className="btn btn-primary w-full mt-5 opacity-60 cursor-not-allowed"
             >
               Payments not live yet
             </button>

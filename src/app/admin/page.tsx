@@ -128,14 +128,14 @@ export default async function AdminPage() {
           ['Questions', questionCount ?? 0],
           ['Topics / rules', `${topicCount ?? 0} / ${ruleCount ?? 0}`],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-surface border border-line rounded-2xl p-5">
+          <div key={String(label)} className="card p-5">
             <span className="block text-2xl font-extrabold">{value}</span>
             <span className="text-sm text-muted">{label}</span>
           </div>
         ))}
       </div>
 
-      <section className="bg-surface border border-line rounded-2xl p-6">
+      <section className="card p-6">
         <h2 className="text-lg font-bold">Users</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-4 text-sm">
           {[
@@ -190,7 +190,7 @@ export default async function AdminPage() {
         </div>
       </section>
 
-      <section className="bg-surface border border-line rounded-2xl p-6">
+      <section className="card p-6">
         <h2 className="text-lg font-bold">
           Trial run: {openAccess ? 'on, everything is free' : 'off, quota and Pass apply'}
         </h2>
@@ -218,7 +218,7 @@ export default async function AdminPage() {
         )}
       </section>
 
-      <section id="uploads" className="bg-surface border border-line rounded-2xl p-6">
+      <section id="uploads" className="card p-6">
         <h2 className="text-lg font-bold">Uploaded papers ({pendingSubs} waiting)</h2>
         <p className="text-muted text-sm mt-1">
           Papers visitors sent from the Get free access page. Approving one adds 7 days of
@@ -236,7 +236,7 @@ export default async function AdminPage() {
 
       <ImportPanel />
 
-      <section className="bg-surface border border-line rounded-2xl p-6">
+      <section className="card p-6">
         <h2 className="text-lg font-bold">Papers</h2>
         <p className="text-muted text-sm mt-1">
           A paper is only visible to students once it is published.

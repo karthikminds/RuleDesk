@@ -79,10 +79,10 @@ export default function UploadForm({ userId }: { userId: string }) {
     <form
       ref={formRef}
       onSubmit={onSubmit}
-      className="mt-6 bg-surface border border-line rounded-2xl p-6 space-y-4"
+      className="mt-6 card p-6 space-y-4"
     >
       {done && (
-        <p className="rounded-xl bg-ok/10 text-ok px-4 py-3 text-sm font-semibold">
+        <p className="rounded-lg bg-ok-soft text-ok px-4 py-3 text-sm font-semibold">
           Thank you! Your paper is waiting for review. You can upload another one below.
         </p>
       )}
@@ -91,7 +91,7 @@ export default function UploadForm({ userId }: { userId: string }) {
         <input
           name="organisation" required minLength={2} maxLength={200}
           placeholder="e.g. Salar Jung Museum, KVS, ESIC, NIEPID"
-          className="mt-1 w-full rounded-xl border border-line px-3 py-2 bg-bg"
+          className="mt-1 w-full rounded-lg border border-line px-3 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
         />
       </label>
       <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
@@ -100,7 +100,7 @@ export default function UploadForm({ userId }: { userId: string }) {
           <input
             name="post" required minLength={2} maxLength={200}
             placeholder="e.g. Stenographer Grade II"
-            className="mt-1 w-full rounded-xl border border-line px-3 py-2 bg-bg"
+            className="mt-1 w-full rounded-lg border border-line px-3 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
           />
         </label>
         <label className="block">
@@ -108,7 +108,7 @@ export default function UploadForm({ userId }: { userId: string }) {
           <input
             name="year" type="number" required min={1980} max={new Date().getFullYear()}
             placeholder={String(new Date().getFullYear())}
-            className="mt-1 w-full rounded-xl border border-line px-3 py-2 bg-bg"
+            className="mt-1 w-full rounded-lg border border-line px-3 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
           />
         </label>
       </div>
@@ -125,13 +125,13 @@ export default function UploadForm({ userId }: { userId: string }) {
         <textarea
           name="note" maxLength={1000} rows={3}
           placeholder="Advertisement number, paper or tier, whether an answer key is included…"
-          className="mt-1 w-full rounded-xl border border-line px-3 py-2 bg-bg"
+          className="mt-1 w-full rounded-lg border border-line px-3 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
         />
       </label>
       {error && <p className="text-sm text-bad">{error}</p>}
       <button
         disabled={busy}
-        className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5 disabled:opacity-50"
+        className="btn btn-primary"
       >
         {busy ? 'Uploading…' : 'Upload paper'}
       </button>

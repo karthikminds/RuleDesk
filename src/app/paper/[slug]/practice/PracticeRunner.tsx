@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Icon from '@/components/Icon';
+import SaveQuestionButton from '@/components/SaveQuestionButton';
 
 export type TestQuestion = {
   id: string; q_no: number; question: string;
@@ -25,7 +26,7 @@ const mmss = (s: number) =>
   `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 
 type TopicRow = {
-  attempt_id: string; question_id: string; pos: number; question: string;
+  attempt_id?: string; session_id?: string; question_id: string; pos: number; question: string;
   option_a: string; option_b: string; option_c: string | null; option_d: string | null;
   topic_code: string | null; difficulty: string | null;
 };
@@ -34,25 +35,32 @@ const START_ERRORS: Record<string, string> = {
   PASS_REQUIRED: 'Topic-wise exams are part of RuleDesk Pass.',
   TOPIC_TESTS_OFF: 'Topic-wise exams are not open yet.',
   NOT_SIGNED_IN: 'Your session expired. Please log in again.',
+  NOTHING_TO_REVISE: 'There is nothing to revise in this mode yet. Take a test first, or pick another mode.',
 };
+
+export type RevisionSpec = { mode: 'mistakes' | 'weak' | 'mixed' | 'saved'; count: number; topic?: string | null };
 
 /**
  * Runs a timed practice test. For a paper, pass paperId, slug and the questions.
  * For a topic-wise exam, pass topicSet (and plannedCount); the questions are
- * drawn at random by the database when the test starts.
+ * drawn at random by the database when the test starts. For a revision test,
+ * pass revision; the questions come from the student's own mistakes, weak
+ * topics or saved questions.
  */
 export default function PracticeRunner({
   paperId, paperTitle, slug, minutes, questions: givenQuestions,
-  topicSet, plannedCount, backHref, backLabel,
+  topicSet, plannedCount, backHref, backLabel, revision,
 }: {
   paperId?: string; paperTitle: string; slug?: string;
   minutes: number; questions: TestQuestion[];
   topicSet?: string; plannedCount?: number;
   backHref?: string; backLabel?: string;
+  revision?: RevisionSpec;
 }) {
+  const drawn = Boolean(topicSet || revision);
   const back = backHref ?? `/paper/${slug}`;
   const backText = backLabel ?? 'Back to paper';
-  const feedbackFrom = topicSet ? back : `/paper/${slug}/practice`;
+  const feedbackFrom = drawn ? back : `/paper/${slug}/practice`;
   const [questions, setQuestions] = useState<TestQuestion[]>(givenQuestions);
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -80,10 +88,9 @@ export default function PracticeRunner({
     setSubmitting(true);
     setSubmitError(null);
 
-    const { data, error } = await createClient().rpc('grade_attempt', {
-      p_attempt_id: attemptId,
-      p_answers: answers,
-    });
+    const { data, error } = revision
+      ? await createClient().rpc('grade_revision', { p_session: attemptId, p_answers: answers })
+      : await createClient().rpc('grade_attempt', { p_attempt_id: attemptId, p_answers: answers });
 
     if (error) {
       submittedRef.current = false;
@@ -93,7 +100,7 @@ export default function PracticeRunner({
     }
     setResults((data ?? []) as Graded[]);
     setSubmitting(false);
-  }, [attemptId, answers]);
+  }, [attemptId, answers, revision]);
 
   useEffect(() => {
     if (!attemptId || results) return;
@@ -113,28 +120,32 @@ export default function PracticeRunner({
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setStartError('Your session expired. Please log in again.'); setStarting(false); return; }
 
-    if (topicSet) {
-      const { data: rows, error: rpcError } = await supabase.rpc('start_topic_test', { p_set: topicSet });
+    if (drawn) {
+      const { data: rows, error: rpcError } = revision
+        ? await supabase.rpc('start_revision_test', {
+            p_mode: revision.mode, p_count: revision.count, p_topic: revision.topic ?? null,
+          })
+        : await supabase.rpc('start_topic_test', { p_set: topicSet });
       if (rpcError) {
         const code = Object.keys(START_ERRORS).find((k) => rpcError.message.includes(k));
         setStartError(code ? START_ERRORS[code] : rpcError.message);
         setStarting(false);
         return;
       }
-      const drawn = (rows ?? []) as TopicRow[];
-      if (drawn.length === 0) {
-        setStartError('There are no questions on this topic yet.');
+      const picked = (rows ?? []) as TopicRow[];
+      if (picked.length === 0) {
+        setStartError(revision ? START_ERRORS.NOTHING_TO_REVISE : 'There are no questions on this topic yet.');
         setStarting(false);
         return;
       }
-      setQuestions(drawn.map((r) => ({
+      setQuestions(picked.map((r) => ({
         id: r.question_id, q_no: r.pos, question: r.question,
         option_a: r.option_a, option_b: r.option_b, option_c: r.option_c, option_d: r.option_d,
         topic_code: r.topic_code, difficulty: r.difficulty,
       })));
       setIndex(0);
       setLeft(minutes * 60);
-      setAttemptId(drawn[0].attempt_id);
+      setAttemptId(picked[0].attempt_id ?? picked[0].session_id ?? null);
       setStarting(false);
       return;
     }
@@ -158,12 +169,12 @@ export default function PracticeRunner({
 
   // ---------- before the test ----------
   if (!attemptId) {
-    const count = topicSet ? (plannedCount ?? questions.length) : questions.length;
+    const count = drawn ? (plannedCount ?? questions.length) : questions.length;
     return (
       <div className="bg-gradient-to-b from-brand-soft to-bg">
         <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
           <div className="card p-6 sm:p-8">
-            <span className="tag tag-brand">Practice test</span>
+            <span className="tag tag-brand">{revision ? 'Revision test' : 'Practice test'}</span>
             <h1 className="mt-3 text-2xl sm:text-3xl">{paperTitle}</h1>
             <dl className="mt-6 grid grid-cols-3 gap-3 text-center">
               {[['Questions', String(count), 'questions'], ['Minutes', String(minutes), 'clock'], ['Negative marks', 'None', 'check']].map(([k, v, icon]) => (
@@ -261,6 +272,7 @@ export default function PracticeRunner({
                   {r.is_correct ? <span className="tag tag-ok">Right</span>
                     : r.chosen ? <span className="tag tag-bad">Wrong</span>
                     : <span className="tag tag-muted">Not answered</span>}
+                  <span className="ml-auto"><SaveQuestionButton questionId={r.question_id} compact /></span>
                 </div>
                 <h3 className="mt-2 font-sans text-[0.95rem] font-medium leading-relaxed">{q?.question}</h3>
                 <div className="mt-3 space-y-2 text-sm">
@@ -303,8 +315,17 @@ export default function PracticeRunner({
           {shown.length === 0 && <p className="card p-6 text-center text-muted">Every question right. Well done.</p>}
         </div>
 
+        {wrong + skipped > 0 && (
+          <p className="mt-6 rounded-lg border border-brand-line bg-brand-soft px-4 py-3 text-sm text-ink-2">
+            {wrong + skipped === 1 ? 'This question has' : `These ${wrong + skipped} questions have`} gone into your{' '}
+            <Link href="/mistakes" className="font-semibold text-brand">mistake notebook</Link>. Revise them
+            until you get them right and they move out on their own.
+          </p>
+        )}
+
         <div className="mt-6 flex flex-wrap gap-2">
-          <Link href="/attempts" className="btn btn-primary">My attempts</Link>
+          <Link href="/dashboard" className="btn btn-primary">My dashboard</Link>
+          <Link href="/mistakes" className="btn btn-outline">Mistake notebook</Link>
           <Link href={back} className="btn btn-outline">{backText}</Link>
           <Link href={`/feedback?from=${feedbackFrom}`} className="btn btn-ghost">Report a wrong answer</Link>
         </div>

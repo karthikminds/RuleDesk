@@ -161,3 +161,8 @@ create policy p_feedback_admin_read on public.feedback for select
 drop function if exists public.grade_open(uuid, jsonb);
 create policy p_attempts_admin_read on public.attempts
   for select using (public.is_admin());
+
+-- Migration trial_signin_for_model_answers: descriptive_paper() returns the
+-- core thesis, model answer and rule position only to a signed-in reader
+-- (v_signed := auth.uid() is not null), free samples included. See the
+-- function in the database for the full body.

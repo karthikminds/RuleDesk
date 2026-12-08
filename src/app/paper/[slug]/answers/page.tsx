@@ -49,6 +49,10 @@ export default async function AnswersPage({
   const { slug } = await params;
   const supabase = await createClient();
 
+  // Model answers need an account, so every reader is counted on /admin.
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?next=/paper/${slug}/answers`);
+
   const { data: paper } = await supabase
     .from('papers')
     .select('id,title,slug,code,post,exam_year,exam_date_text,paper_type')

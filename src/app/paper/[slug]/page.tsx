@@ -167,12 +167,34 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
                         written model answer, the mark allocation and the rule
                         position behind each one.
                       </p>
-                      <Link
-                        href={`/paper/${slug}/answers`}
-                        className="inline-block mt-3 rounded-xl bg-brand text-white font-semibold px-5 py-2.5"
-                      >
-                        Read the model answers
-                      </Link>
+                      {user ? (
+                        <Link
+                          href={`/paper/${slug}/answers`}
+                          className="inline-block mt-3 rounded-xl bg-brand text-white font-semibold px-5 py-2.5"
+                        >
+                          Read the model answers
+                        </Link>
+                      ) : (
+                        <>
+                          <p className="text-sm mt-2">
+                            Sign in to read the model answers. It is free.
+                          </p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <Link
+                              href={`/signup?next=/paper/${slug}/answers`}
+                              className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5"
+                            >
+                              Sign up free
+                            </Link>
+                            <Link
+                              href={`/login?next=/paper/${slug}/answers`}
+                              className="rounded-xl border border-line font-semibold px-5 py-2.5"
+                            >
+                              Log in
+                            </Link>
+                          </div>
+                        </>
+                      )}
                     </>
                   ) : (
                     <p className="text-muted text-sm mt-1">
@@ -251,7 +273,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
             <p className="mt-2 text-sm text-muted">
               Answers, explanations, rule positions and model answers are free for
               everyone while RuleDesk is in its trial run.
-              {!user && ' Practice tests need a free account.'}
+              {!user && ' Practice tests and model answers need a free account.'}
             </p>
             <Link
               href={`/feedback?from=/paper/${slug}`}

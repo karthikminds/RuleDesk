@@ -13,7 +13,7 @@ export default async function PassPage() {
         <h1 className="text-3xl font-bold">Everything is free during the trial</h1>
         <p className="text-muted mt-3">
           While RuleDesk is in its trial run, every paper, answer, rule position
-          and model answer is free. Practice tests need a free account.
+          and model answer is free. Practice tests and model answers need a free account.
         </p>
         <div className="mt-6 flex gap-2">
           <Link href="/papers" className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5">

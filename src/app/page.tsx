@@ -107,7 +107,7 @@ export default async function Home() {
             <h2 className="text-2xl font-bold">Everything is free during the trial</h2>
             <p className="text-muted mt-2">
               Every paper, answer, rule position and model answer is free. Sign
-              up free to take practice tests. Tell us what works and what to fix.
+              up free to take practice tests and read model answers. Tell us what works and what to fix.
             </p>
             <Link
               href="/feedback"

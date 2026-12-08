@@ -126,10 +126,10 @@ export default async function Home() {
               </Link>
             </div>
             <div className="px-5 py-5">
-              <p className="font-serif text-lg leading-snug">{hit.question}</p>
-              <p className="mt-4 flex gap-2 text-sm">
-                <span className="font-mono text-ok">✓</span>
-                <span><span className="text-muted">Answer:</span> <strong>{hit.correct_text}</strong></span>
+              <p className="text-lg leading-snug">{hit.question}</p>
+              <p className="mt-4 flex items-center gap-3">
+                <span className="bubble on" aria-hidden>✓</span>
+                <span><span className="sr-only">Answer: </span><strong>{hit.correct_text}</strong></span>
               </p>
             </div>
             <div className="border-t border-dashed border-line bg-buff/50 px-5 py-4 rounded-b-md">
@@ -147,7 +147,7 @@ export default async function Home() {
 
       <section className="border-y border-line bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-10">
-          <h2 className="font-serif text-2xl font-semibold">Find papers for your post</h2>
+          <h2 className="font-display text-2xl font-bold">Find papers for your post</h2>
           <ul className="mt-6 divide-y divide-line border-y border-line">
             {lanes.map((l) => (
               <li key={l.href}>
@@ -167,7 +167,7 @@ export default async function Home() {
       <section className="mx-auto max-w-6xl px-4 py-12 grid gap-12 lg:grid-cols-[1.3fr_1fr]">
         <div>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="font-serif text-2xl font-semibold">Recently added</h2>
+            <h2 className="font-display text-2xl font-bold">Recently added</h2>
             <Link href="/papers" className="text-sm text-brand font-semibold hover:underline">All papers →</Link>
           </div>
           <ul className="mt-5 divide-y divide-line border-y border-line">
@@ -193,7 +193,7 @@ export default async function Home() {
         </div>
 
         <div>
-          <h2 className="font-serif text-2xl font-semibold">Practise by topic</h2>
+          <h2 className="font-display text-2xl font-bold">Practise by topic</h2>
           <p className="mt-2 text-muted">
             25 questions on one subject, drawn from every paper, against a 25-minute clock.
           </p>
@@ -219,7 +219,7 @@ export default async function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-4">
-        <h2 className="font-serif text-2xl font-semibold">Organisations</h2>
+        <h2 className="font-display text-2xl font-bold">Organisations</h2>
         <ul className="mt-5 columns-2 md:columns-3 lg:columns-4 gap-8 text-[0.925rem]">
           {(orgs ?? []).map((o) => (
             <li key={o.slug} className="break-inside-avoid py-1">
@@ -234,7 +234,7 @@ export default async function Home() {
       <section className="mx-auto max-w-6xl px-4 pt-12">
         <div className="border border-line bg-surface rounded-md p-6 sm:p-8 grid gap-6 sm:grid-cols-[1fr_auto] items-center">
           <div>
-            <h2 className="font-serif text-xl font-semibold">Have a question paper we don&rsquo;t?</h2>
+            <h2 className="font-display text-xl font-bold">Have a question paper we don&rsquo;t?</h2>
             <p className="mt-1 text-muted">
               Upload a central government recruitment paper. Once it is checked, you get a week of full access.
             </p>

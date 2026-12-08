@@ -141,7 +141,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
           {canRead && paper.paper_type === 'objective' && (
             <section className={panel}>
               <div className="p-6">
-                <h2 className="font-serif text-2xl font-semibold">Practice test</h2>
+                <h2 className="font-display text-2xl font-bold">Practice test</h2>
                 {questionCount > 0 ? (
                   <>
                     <p className="text-muted mt-2">
@@ -185,7 +185,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
           {canRead && paper.paper_type === 'descriptive' && (
             <section className={panel}>
               <div className="p-6">
-                <h2 className="font-serif text-2xl font-semibold">Model answers</h2>
+                <h2 className="font-display text-2xl font-bold">Model answers</h2>
                 {answerCount > 0 ? (
                   <>
                     <p className="text-muted mt-2">
@@ -221,7 +221,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
 
           {canRead && paper.paper_type === 'skill_test' && (
             <section className={`${panel} p-6`}>
-              <h2 className="font-serif text-2xl font-semibold">Skill test paper</h2>
+              <h2 className="font-display text-2xl font-bold">Skill test paper</h2>
               <p className="text-muted mt-2">
                 This is a shorthand, typing or trade test paper. Use it to practise the format and the time limit.
               </p>

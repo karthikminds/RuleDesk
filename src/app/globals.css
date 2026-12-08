@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
 /*
- * RuleDesk look: a working desk, not a SaaS landing page.
- * Warm paper background, navy ink, hairline rules instead of floating cards,
- * a serif for headings (like a printed question paper) and a mono face for
- * paper codes, counts and the exam clock.
+ * RuleDesk look: the exam hall, not a SaaS landing page.
+ * White answer-sheet paper, black ink, and the deep pink "drop-out" ink of an
+ * OMR sheet as the one accent: links, actions and filled answer bubbles.
+ * Booklet-cover sans for headings, a mono face for codes, counts and the clock.
  */
 :root {
-  --bg: #f5f2ea;          /* paper */
-  --surface: #fffdf8;     /* sheet */
-  --ink: #18202c;         /* ink */
-  --muted: #5b6270;
-  --line: #ddd6c6;        /* hairline rule */
-  --brand: #1e3a5f;       /* navy ink: actions and links */
+  --bg: #f6f6f4;          /* desk */
+  --surface: #ffffff;     /* sheet */
+  --ink: #131518;
+  --muted: #5a5f69;
+  --line: #dcdde1;        /* hairline rule */
+  --brand: #a3124a;       /* OMR ink: actions, links, filled bubbles */
   --brand-ink: #ffffff;
-  --brand-soft: #e6ebf2;
-  --buff: #efe5cb;        /* file-cover buff: highlights */
-  --ok: #2c7a4b;
-  --warn: #a8640b;
-  --bad: #b3261e;
+  --brand-soft: #fbeaf1;
+  --buff: #fbeaf1;        /* tinted field, as on an OMR sheet */
+  --ok: #1f7a4d;
+  --warn: #a85a00;
+  --bad: #c0261d;
 }
 
 @theme inline {
@@ -35,7 +35,7 @@
   --color-bad: var(--bad);
 
   --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-serif4), Georgia, 'Times New Roman', serif;
+  --font-display: var(--font-archivo), var(--font-plex), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Tighter corners everywhere: documents, not bubbles. */
@@ -45,6 +45,7 @@
   --radius-3xl: 0.5rem;
 }
 
+@layer base {
 html { scroll-padding-top: 5rem; }
 
 body {
@@ -55,7 +56,7 @@ body {
 }
 
 h1, h2, h3 { text-wrap: balance; }
-h1 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em; }
+h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.015em; }
 
 ::selection { background: var(--buff); }
 
@@ -64,14 +65,24 @@ h1 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em; 
   outline-offset: 2px;
 }
 
-/* Section label: small caps style used above headings and table columns. */
+}
+
+@layer components {
+/* Small label above a figure, heading or column. */
 .eyebrow {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 500;
   color: var(--muted);
 }
+
+/* An OMR answer bubble. Add .on to fill it. */
+.bubble {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.6rem; height: 1.6rem; border-radius: 999px;
+  border: 1.5px solid var(--brand); color: var(--brand);
+  font: 600 0.75rem/1 var(--font-mono);
+}
+.bubble.on { background: var(--brand); color: #fff; }
 
 /* Buttons used across the redesigned pages. */
 .btn {
@@ -81,10 +92,12 @@ h1 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em; 
   white-space: nowrap;
 }
 .btn-primary { background: var(--brand); color: #fff; }
-.btn-primary:hover { background: #16304f; }
+.btn-primary:hover { background: #870d3c; }
 .btn-ghost { border-color: var(--line); background: var(--surface); color: var(--ink); }
 .btn-ghost:hover { border-color: var(--brand); }
 .btn:disabled { opacity: .5; }
+
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

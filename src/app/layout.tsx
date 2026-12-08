@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Mono, IBM_Plex_Sans, Source_Serif_4 } from 'next/font/google';
+import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import './globals.css';
@@ -14,8 +14,8 @@ const plex = IBM_Plex_Sans({
 const plexMono = IBM_Plex_Mono({
   subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-plex-mono',
 });
-const serif = Source_Serif_4({
-  subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-serif4',
+const archivo = Archivo({
+  subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-archivo',
 });
 
 export const metadata: Metadata = {
@@ -28,6 +28,18 @@ export const metadata: Metadata = {
     'Previous-year question papers for central government recruitments and competitive exams, with topic-wise MCQs, explanations and the rule position behind each answer.',
 };
 
+/** Four answer bubbles with one filled in, as on an OMR sheet. */
+function Logo() {
+  return (
+    <svg aria-hidden width="38" height="12" viewBox="0 0 38 12" className="shrink-0">
+      {[6, 15, 24, 33].map((x, i) => (
+        <circle key={x} cx={x - 0.5} cy="6" r="4.2" strokeWidth="1.4"
+          fill={i === 2 ? 'var(--brand)' : 'none'} stroke="var(--brand)" />
+      ))}
+    </svg>
+  );
+}
+
 const desk = 'py-5 border-b-2 -mb-px whitespace-nowrap transition-colors';
 const phone = 'py-2.5 border-b-2 -mb-px whitespace-nowrap';
 
@@ -35,16 +47,15 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${plex.variable} ${plexMono.variable} ${serif.variable}`}>
+    <html lang="en" className={`${plex.variable} ${plexMono.variable} ${archivo.variable}`}>
       <body className="min-h-screen flex flex-col">
-        <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-line">
+        <header className="relative z-40 bg-surface border-b border-line">
           <div className="mx-auto max-w-6xl px-4 flex items-center gap-8">
-            <Link href="/" className="flex items-baseline gap-1.5 shrink-0 py-4" aria-label="RuleDesk.in home">
-              <span aria-hidden className="font-serif text-2xl leading-none text-brand">§</span>
-              <span className="font-serif text-[1.35rem] font-semibold leading-none tracking-tight">
-                RuleDesk
+            <Link href="/" className="flex items-center gap-2.5 shrink-0 py-4" aria-label="RuleDesk.in home">
+              <Logo />
+              <span className="font-display text-[1.3rem] font-extrabold leading-none tracking-tight">
+                RuleDesk<span className="text-muted font-semibold">.in</span>
               </span>
-              <span className="font-mono text-xs text-muted">.in</span>
             </Link>
 
             <nav className="hidden md:flex items-center gap-6 text-[0.925rem]" aria-label="Main">
@@ -93,8 +104,8 @@ export default function RootLayout({
         <footer className="border-t border-line mt-20">
           <div className="mx-auto max-w-6xl px-4 py-10 grid gap-8 sm:grid-cols-[1.4fr_1fr_1fr] text-sm">
             <div>
-              <p className="font-serif text-lg font-semibold">
-                <span className="text-brand">§</span> RuleDesk
+              <p className="flex items-center gap-2 font-display text-lg font-extrabold">
+                <Logo /> RuleDesk.in
               </p>
               <p className="mt-2 text-muted max-w-sm">
                 Question papers are reproduced from the recruiting body&rsquo;s own

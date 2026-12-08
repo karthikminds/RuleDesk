@@ -66,6 +66,10 @@ export default function PracticeRunner({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const [confirming, setConfirming] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [wrongOnly, setWrongOnly] = useState(false);
+
   const submittedRef = useRef(false);
 
   const submit = useCallback(async () => {
@@ -146,29 +150,33 @@ export default function PracticeRunner({
 
   // ---------- before the test ----------
   if (!attemptId) {
+    const count = topicSet ? (plannedCount ?? questions.length) : questions.length;
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
-        <div className="bg-surface border border-line rounded-2xl p-6">
-          <h1 className="text-2xl font-bold">{paperTitle}</h1>
-          <p className="text-muted mt-2">
-            {topicSet ? (plannedCount ?? questions.length) : questions.length} questions · {minutes} minutes · one mark each, no negative marking.
-          </p>
-          <p className="text-muted text-sm mt-2">
-            You can move freely between questions and mark any for review. The test
-            submits itself when the time runs out.
-          </p>
-          {startError && <p className="mt-3 text-sm text-bad">{startError}</p>}
-          <div className="mt-5 flex gap-2">
-            <button
-              onClick={start}
-              disabled={starting}
-              className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5 disabled:opacity-50"
-            >
-              {starting ? 'Starting…' : 'Start test'}
-            </button>
-            <Link href={back} className="rounded-xl border border-line px-5 py-2.5">
-              {backText}
-            </Link>
+        <div className="bg-surface border border-line rounded-md">
+          <div className="p-6 sm:p-8">
+            <p className="eyebrow">Practice test</p>
+            <h1 className="mt-1 text-2xl sm:text-3xl">{paperTitle}</h1>
+            <dl className="mt-6 grid grid-cols-3 border-y border-line divide-x divide-line text-center">
+              {[['Questions', String(count)], ['Minutes', String(minutes)], ['Negative marks', 'None']].map(([k, v]) => (
+                <div key={k} className="py-3">
+                  <dd className="font-mono text-xl">{v}</dd>
+                  <dt className="eyebrow mt-0.5">{k}</dt>
+                </div>
+              ))}
+            </dl>
+            <ul className="mt-5 space-y-1.5 text-sm text-muted list-disc pl-5">
+              <li>One mark a question. Move freely between questions and mark any for review.</li>
+              <li>The test submits itself when the clock runs out.</li>
+              <li>After you submit you see every answer with its explanation and rule position.</li>
+            </ul>
+            {startError && <p className="mt-4 text-sm text-bad">{startError}</p>}
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button onClick={start} disabled={starting} className="btn btn-primary !px-6 !py-3">
+                {starting ? 'Starting…' : 'Start the test'}
+              </button>
+              <Link href={back} className="btn btn-ghost !py-3">{backText}</Link>
+            </div>
           </div>
         </div>
       </div>
@@ -179,89 +187,98 @@ export default function PracticeRunner({
   if (results) {
     const score = results.filter((r) => r.is_correct).length;
     const attempted = results.filter((r) => r.chosen).length;
+    const wrong = attempted - score;
     const accuracy = attempted ? Math.round((score / attempted) * 100) : 0;
     const byId = new Map(questions.map((q) => [q.id, q]));
+    const shown = wrongOnly ? results.filter((r) => !r.is_correct) : results;
 
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8">
-        <h1 className="text-2xl font-bold">Result</h1>
-        <p className="text-muted">{paperTitle}</p>
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <p className="eyebrow">Result</p>
+        <h1 className="mt-1 text-2xl sm:text-3xl">{paperTitle}</h1>
 
-        <div className="mt-5 grid grid-cols-3 gap-3">
+        <div className="mt-6 bg-surface border border-line rounded-md grid grid-cols-2 sm:grid-cols-4 divide-x divide-line">
           {[
-            ['Score', `${score} / ${results.length}`],
+            ['Score', `${score}/${results.length}`],
             ['Accuracy', `${accuracy}%`],
-            ['Attempted', `${attempted} / ${results.length}`],
-          ].map(([label, value]) => (
-            <div key={label} className="bg-surface border border-line rounded-2xl p-5 text-center">
-              <span className="block text-2xl font-extrabold">{value}</span>
-              <span className="text-sm text-muted">{label}</span>
+            ['Wrong', String(wrong)],
+            ['Not answered', String(results.length - attempted)],
+          ].map(([label, value], i) => (
+            <div key={label} className={`p-4 ${i >= 2 ? 'border-t sm:border-t-0 border-line' : ''}`}>
+              <span className="block font-mono text-2xl">{value}</span>
+              <span className="eyebrow">{label}</span>
             </div>
           ))}
         </div>
 
-        <div className="mt-6 space-y-3">
-          {results.map((r) => {
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-b border-ink/80 pb-2">
+          <h2 className="font-display text-xl font-bold">Answers and rule positions</h2>
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" checked={wrongOnly} onChange={(e) => setWrongOnly(e.target.checked)} />
+            Show only wrong or skipped
+          </label>
+        </div>
+
+        <div className="divide-y divide-line">
+          {shown.map((r) => {
             const q = byId.get(r.question_id);
             const letterText = (l: string) =>
               ({ A: q?.option_a, B: q?.option_b, C: q?.option_c, D: q?.option_d }[l] ?? l);
             return (
-              <article
-                key={r.question_id}
-                className={`bg-surface border-l-4 border border-line rounded-2xl p-5 ${
-                  r.is_correct ? 'border-l-ok' : 'border-l-bad'
-                }`}
-              >
-                <h2 className="font-semibold">{r.q_no}. {q?.question}</h2>
-                <p className="mt-2 text-sm">
-                  Your answer:{' '}
-                  <strong className={r.is_correct ? 'text-ok' : 'text-bad'}>
-                    {r.chosen ? `${r.chosen}. ${letterText(r.chosen)}` : 'Not answered'}
-                  </strong>
-                </p>
-                {!r.is_correct && (
-                  <p className="text-sm">
-                    Correct answer:{' '}
-                    <strong className="text-ok">{r.correct}. {letterText(r.correct)}</strong>
-                  </p>
-                )}
-                {r.explanation && <p className="mt-1 text-sm text-muted">{r.explanation}</p>}
+              <article key={r.question_id} className="py-6">
+                <div className="flex gap-3">
+                  <span className={`font-mono text-sm pt-0.5 w-8 shrink-0 ${r.is_correct ? 'text-ok' : 'text-bad'}`}>
+                    {r.q_no}.
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-medium leading-snug">{q?.question}</h3>
+                    <div className="mt-3 space-y-1.5 text-sm">
+                      {r.chosen && !r.is_correct && (
+                        <p className="flex gap-2.5 items-center">
+                          <span className="bubble on !bg-bad !border-bad" aria-hidden>{r.chosen}</span>
+                          <span><span className="text-muted">You marked</span> {letterText(r.chosen)}</span>
+                        </p>
+                      )}
+                      {!r.chosen && <p className="text-muted">Not answered.</p>}
+                      <p className="flex gap-2.5 items-center">
+                        <span className="bubble on !bg-ok !border-ok" aria-hidden>{r.correct}</span>
+                        <span><span className="text-muted">{r.is_correct ? 'You got it:' : 'Correct:'}</span> <strong>{letterText(r.correct)}</strong></span>
+                      </p>
+                    </div>
+                    {r.explanation && <p className="mt-3 text-sm text-muted">{r.explanation}</p>}
 
-                {r.locked ? (
-                  <p className="mt-2 text-sm text-muted">
-                    Rule position and a similar example are part of RuleDesk Pass.{' '}
-                    <Link href="/pass" className="text-brand font-semibold">See plans</Link>
-                  </p>
-                ) : (
-                  <div className="mt-2 text-sm space-y-1">
-                    {r.rule_citation && <p><strong>Rule position:</strong> {r.rule_citation}</p>}
-                    {r.rule_notes && (
-                      <ul className="list-disc pl-5 text-muted space-y-0.5">
-                        {r.rule_notes
-                          .split('\n')
-                          .map((n) => n.replace(/^[*•]\s*/, '').trim())
-                          .filter(Boolean)
-                          .map((n, i) => <li key={i}>{n}</li>)}
-                      </ul>
+                    {r.locked ? (
+                      <p className="mt-3 text-sm text-muted">
+                        Rule position and a similar example are part of RuleDesk Pass.{' '}
+                        <Link href="/pass" className="text-brand font-semibold">See plans</Link>
+                      </p>
+                    ) : (r.rule_citation || r.rule_notes || r.similar_example) && (
+                      <div className="mt-3 text-sm bg-brand-soft/60 border-l-2 border-brand px-4 py-3 space-y-1.5">
+                        {r.rule_citation && <p><span className="font-semibold">Rule position:</span> {r.rule_citation}</p>}
+                        {r.rule_notes && (
+                          <ul className="list-disc pl-5 text-muted space-y-0.5">
+                            {r.rule_notes
+                              .split('\n')
+                              .map((n) => n.replace(/^[*•]\s*/, '').trim())
+                              .filter(Boolean)
+                              .map((n, i) => <li key={i}>{n}</li>)}
+                          </ul>
+                        )}
+                        {r.similar_example && <p><span className="font-semibold">Similar example:</span> {r.similar_example}</p>}
+                      </div>
                     )}
-                    {r.similar_example && <p><strong>Similar example:</strong> {r.similar_example}</p>}
                   </div>
-                )}
+                </div>
               </article>
             );
           })}
+          {shown.length === 0 && <p className="py-8 text-muted">Every question right. Well done.</p>}
         </div>
 
-        <div className="mt-6 flex gap-2">
-          <Link href={back} className="rounded-xl border border-line px-5 py-2.5">
-            {backText}
-          </Link>
-          <Link href="/attempts" className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5">
-            My attempts
-          </Link>
-          <Link href={`/feedback?from=${feedbackFrom}`} className="rounded-xl border border-line px-5 py-2.5">
-            Send feedback
-          </Link>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href={back} className="btn btn-ghost">{backText}</Link>
+          <Link href="/attempts" className="btn btn-primary">My attempts</Link>
+          <Link href={`/feedback?from=${feedbackFrom}`} className="btn btn-ghost">Report a wrong answer</Link>
         </div>
       </div>
     );
@@ -272,113 +289,150 @@ export default function PracticeRunner({
   const options = LETTERS
     .map((l) => [l, { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d }[l]] as const)
     .filter(([, text]) => Boolean(text));
+  const answeredCount = Object.keys(answers).length;
+  const lowTime = left <= 60;
+
+  const palette = (
+    <>
+      <div className="grid grid-cols-8 lg:grid-cols-5 gap-1.5">
+        {questions.map((item, i) => {
+          const state = marked[item.id] ? 'bg-warn text-white border-warn'
+            : answers[item.id] ? 'bg-brand text-white border-brand'
+            : 'bg-surface border-line';
+          return (
+            <button
+              key={item.id}
+              onClick={() => { setIndex(i); setPaletteOpen(false); }}
+              aria-label={`Question ${i + 1}`}
+              aria-current={i === index ? 'true' : undefined}
+              className={`aspect-square rounded-full border text-xs font-mono ${state} ${
+                i === index ? 'ring-2 ring-offset-1 ring-ink' : ''
+              }`}
+            >
+              {i + 1}
+            </button>
+          );
+        })}
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+        <li><span className="inline-block w-2.5 h-2.5 rounded-full bg-brand align-middle mr-1" />Answered</li>
+        <li><span className="inline-block w-2.5 h-2.5 rounded-full bg-warn align-middle mr-1" />For review</li>
+        <li><span className="inline-block w-2.5 h-2.5 rounded-full border border-line align-middle mr-1" />Not answered</li>
+      </ul>
+    </>
+  );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 grid gap-4 lg:grid-cols-[1fr_240px] items-start">
-      <section className="bg-surface border border-line rounded-2xl p-6">
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="text-muted">Question {index + 1} of {questions.length}</span>
-          {q.difficulty && (
-            <span className="rounded-full border border-line px-2 py-0.5">{q.difficulty}</span>
-          )}
-          <span className="ml-auto font-mono font-semibold text-brand" role="timer">
+    <div className="mx-auto max-w-5xl px-4 pb-24 lg:pb-10">
+      {/* Exam bar: stays in view while you scroll, on every screen size. */}
+      <div className="sticky top-0 z-30 -mx-4 px-4 bg-surface border-b border-line">
+        <div className="flex items-center gap-3 py-2.5 text-sm">
+          <span className="font-mono">Q {index + 1}<span className="text-muted">/{questions.length}</span></span>
+          <span className="text-muted hidden sm:inline">· {answeredCount} answered</span>
+          <span
+            className={`ml-auto font-mono text-lg font-semibold tabular-nums ${lowTime ? 'text-bad' : ''}`}
+            role="timer" aria-live={lowTime ? 'polite' : 'off'}
+          >
             {mmss(left)}
           </span>
+          <button onClick={() => setPaletteOpen((o) => !o)} className="lg:hidden btn btn-ghost !py-1.5 !px-3">
+            {paletteOpen ? 'Close' : 'All questions'}
+          </button>
+          <button onClick={() => setConfirming(true)} className="btn btn-primary !py-1.5 !px-3">Submit</button>
         </div>
+        {paletteOpen && <div className="lg:hidden pb-4 max-h-[60vh] overflow-y-auto">{palette}</div>}
+      </div>
 
-        <h1 className="mt-3 text-lg font-semibold">{q.question}</h1>
-
-        <div className="mt-4 space-y-2">
-          {options.map(([letter, text]) => {
-            const picked = answers[q.id] === letter;
-            return (
-              <label
-                key={letter}
-                className={`flex gap-3 items-start border rounded-xl px-4 py-3 cursor-pointer ${
-                  picked ? 'border-brand bg-brand-soft' : 'border-line'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`q-${q.id}`}
-                  checked={picked}
-                  onChange={() => setAnswers((a) => ({ ...a, [q.id]: letter }))}
-                  className="mt-1"
-                />
-                <span><strong>{letter}.</strong> {text}</span>
-              </label>
-            );
-          })}
+      {confirming && (
+        <div className="mt-4 border border-brand bg-brand-soft rounded-md p-4 text-sm flex flex-wrap items-center gap-3">
+          <span className="flex-1 min-w-[14rem]">
+            Submit now? You have answered <strong>{answeredCount}</strong> of {questions.length}
+            {Object.values(marked).filter(Boolean).length > 0 && <>, with {Object.values(marked).filter(Boolean).length} marked for review</>}.
+          </span>
+          <button onClick={() => setConfirming(false)} className="btn btn-ghost !py-1.5">Keep going</button>
+          <button onClick={() => { setConfirming(false); void submit(); }} disabled={submitting} className="btn btn-primary !py-1.5">
+            {submitting ? 'Submitting…' : 'Submit test'}
+          </button>
         </div>
+      )}
+      {submitError && <p className="mt-3 text-sm text-bad">{submitError}</p>}
 
-        <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_250px] items-start">
+        <section className="bg-surface border border-line rounded-md p-5 sm:p-7">
+          <div className="flex items-center gap-2 text-sm text-muted">
+            <span>Question {index + 1}</span>
+            {q.difficulty && <span>· {q.difficulty}</span>}
+            {marked[q.id] && <span className="text-warn font-semibold">· Marked for review</span>}
+          </div>
+
+          <h1 className="mt-3 !font-sans text-lg font-medium leading-relaxed tracking-normal">{q.question}</h1>
+
+          <div className="mt-5 space-y-2" role="radiogroup" aria-label="Options">
+            {options.map(([letter, text]) => {
+              const picked = answers[q.id] === letter;
+              return (
+                <label
+                  key={letter}
+                  className={`flex gap-3.5 items-start border rounded-md px-4 py-3 cursor-pointer transition-colors ${
+                    picked ? 'border-brand bg-brand-soft' : 'border-line hover:border-ink/40'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`q-${q.id}`}
+                    checked={picked}
+                    onChange={() => setAnswers((a) => ({ ...a, [q.id]: letter }))}
+                    className="sr-only"
+                  />
+                  <span className={`bubble ${picked ? 'on' : ''}`} aria-hidden>{letter}</span>
+                  <span className="pt-0.5">{text}</span>
+                </label>
+              );
+            })}
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-2 text-sm">
+            <button
+              onClick={() => setMarked((m) => ({ ...m, [q.id]: !m[q.id] }))}
+              className="btn btn-ghost"
+            >
+              {marked[q.id] ? 'Unmark review' : 'Mark for review'}
+            </button>
+            <button
+              onClick={() => setAnswers((a) => { const n = { ...a }; delete n[q.id]; return n; })}
+              disabled={!answers[q.id]}
+              className="btn btn-ghost"
+            >
+              Clear
+            </button>
+          </div>
+        </section>
+
+        <aside className="hidden lg:block bg-surface border border-line rounded-md p-5 lg:sticky lg:top-28">
+          <h2 className="font-semibold text-sm">All questions</h2>
+          <div className="mt-3">{palette}</div>
+        </aside>
+      </div>
+
+      {/* Previous / next: a bottom bar on phones, under the question on desktop. */}
+      <div className="fixed lg:static bottom-0 inset-x-0 z-30 bg-surface lg:bg-transparent border-t lg:border-0 border-line px-4 py-3 lg:px-0 lg:mt-4">
+        <div className="mx-auto max-w-5xl flex gap-2 lg:max-w-[calc(100%-250px-1.5rem)]">
           <button
             onClick={() => setIndex((i) => Math.max(0, i - 1))}
             disabled={index === 0}
-            className="rounded-xl border border-line px-4 py-2 disabled:opacity-40"
+            className="btn btn-ghost flex-1 lg:flex-none"
           >
-            Previous
+            ← Previous
           </button>
           <button
             onClick={() => setIndex((i) => Math.min(questions.length - 1, i + 1))}
             disabled={index === questions.length - 1}
-            className="rounded-xl border border-line px-4 py-2 disabled:opacity-40"
+            className="btn btn-primary flex-1 lg:flex-none lg:ml-auto"
           >
-            Save and next
-          </button>
-          <button
-            onClick={() => setMarked((m) => ({ ...m, [q.id]: !m[q.id] }))}
-            className="rounded-xl border border-line px-4 py-2"
-          >
-            {marked[q.id] ? 'Remove review mark' : 'Mark for review'}
-          </button>
-          <button
-            onClick={() => setAnswers((a) => { const n = { ...a }; delete n[q.id]; return n; })}
-            className="rounded-xl border border-line px-4 py-2"
-          >
-            Clear answer
+            Save and next →
           </button>
         </div>
-      </section>
-
-      <aside className="bg-surface border border-line rounded-2xl p-5 lg:sticky lg:top-24">
-        <h2 className="font-bold">Question palette</h2>
-        <div className="mt-3 grid grid-cols-5 gap-1.5">
-          {questions.map((item, i) => {
-            const state = marked[item.id] ? 'bg-warn text-white'
-              : answers[item.id] ? 'bg-ok text-white'
-              : 'bg-bg';
-            return (
-              <button
-                key={item.id}
-                onClick={() => setIndex(i)}
-                aria-label={`Question ${i + 1}`}
-                className={`aspect-square rounded-lg border border-line text-sm font-semibold ${state} ${
-                  i === index ? 'ring-2 ring-brand' : ''
-                }`}
-              >
-                {i + 1}
-              </button>
-            );
-          })}
-        </div>
-
-        <ul className="mt-3 text-xs text-muted space-y-1">
-          <li><span className="inline-block w-3 h-3 rounded bg-ok align-middle" /> Answered</li>
-          <li><span className="inline-block w-3 h-3 rounded bg-warn align-middle" /> Marked</li>
-          <li><span className="inline-block w-3 h-3 rounded bg-bg border border-line align-middle" /> Not answered</li>
-        </ul>
-
-        {submitError && <p className="mt-3 text-sm text-bad">{submitError}</p>}
-
-        <button
-          onClick={submit}
-          disabled={submitting}
-          className="w-full mt-4 rounded-xl bg-brand text-white font-semibold py-2.5 disabled:opacity-50"
-        >
-          {submitting ? 'Submitting…' : 'Submit test'}
-        </button>
-      </aside>
+      </div>
     </div>
   );
 }

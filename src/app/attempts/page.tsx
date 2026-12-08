@@ -9,6 +9,7 @@ type Row = {
   score: number | null; total: number | null; attempted: number | null;
   seconds_taken: number | null;
   papers: { slug: string; title: string } | null;
+  topic_sets: { slug: string; title: string } | null;
 };
 
 export default async function AttemptsPage() {
@@ -18,7 +19,7 @@ export default async function AttemptsPage() {
 
   const { data } = await supabase
     .from('attempts')
-    .select('id,started_at,submitted_at,score,total,attempted,seconds_taken,papers(slug,title)')
+    .select('id,started_at,submitted_at,score,total,attempted,seconds_taken,papers(slug,title),topic_sets(slug,title)')
     .order('started_at', { ascending: false })
     .limit(100);
 
@@ -48,7 +49,7 @@ export default async function AttemptsPage() {
             return (
               <li key={r.id} className="bg-surface border border-line rounded-2xl p-5">
                 <div className="flex flex-wrap gap-3 items-baseline">
-                  <span className="font-semibold">{r.papers?.title ?? 'Paper'}</span>
+                  <span className="font-semibold">{r.papers?.title ?? (r.topic_sets ? `Topic-wise: ${r.topic_sets.title}` : 'Paper')}</span>
                   <span className="text-sm text-muted">
                     {new Date(r.submitted_at!).toLocaleDateString('en-IN', {
                       day: 'numeric', month: 'short', year: 'numeric',
@@ -62,6 +63,11 @@ export default async function AttemptsPage() {
                 {r.papers?.slug && (
                   <Link href={`/paper/${r.papers.slug}`} className="inline-block mt-2 text-sm text-brand font-semibold">
                     Open the paper →
+                  </Link>
+                )}
+                {r.topic_sets?.slug && (
+                  <Link href={`/topic-tests/${r.topic_sets.slug}`} className="inline-block mt-2 text-sm text-brand font-semibold">
+                    Take another test on this topic →
                   </Link>
                 )}
               </li>

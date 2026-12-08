@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import './globals.css';
 import HeaderAuth from '@/components/HeaderAuth';
 import PassNavLink from '@/components/PassNavLink';
+import TopicNavLink from '@/components/TopicNavLink';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -47,6 +48,9 @@ export default function RootLayout({
               <Link href="/papers" className="px-3 py-2 rounded-lg hover:bg-brand-soft hover:text-brand">
                 Papers library
               </Link>
+              <Suspense fallback={null}>
+                <TopicNavLink className="px-3 py-2 rounded-lg hover:bg-brand-soft hover:text-brand" />
+              </Suspense>
               <Link href="/concepts" className="px-3 py-2 rounded-lg hover:bg-brand-soft hover:text-brand">
                 Concept search
               </Link>
@@ -66,6 +70,9 @@ export default function RootLayout({
           </div>
           <nav className="md:hidden border-t border-line px-4 py-1.5 flex gap-1 overflow-x-auto text-sm whitespace-nowrap">
             <Link href="/papers" className="px-2.5 py-1 rounded-lg hover:bg-brand-soft">Papers</Link>
+            <Suspense fallback={null}>
+              <TopicNavLink className="px-2.5 py-1 rounded-lg hover:bg-brand-soft" />
+            </Suspense>
             <Link href="/concepts" className="px-2.5 py-1 rounded-lg hover:bg-brand-soft">Concepts</Link>
             <Link href="/contribute" className="px-2.5 py-1 rounded-lg text-brand font-semibold hover:bg-brand-soft">
               Get free access

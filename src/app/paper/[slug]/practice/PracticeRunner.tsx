@@ -23,12 +23,36 @@ const LETTERS = ['A', 'B', 'C', 'D'] as const;
 const mmss = (s: number) =>
   `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 
+type TopicRow = {
+  attempt_id: string; question_id: string; pos: number; question: string;
+  option_a: string; option_b: string; option_c: string | null; option_d: string | null;
+  topic_code: string | null; difficulty: string | null;
+};
+
+const START_ERRORS: Record<string, string> = {
+  PASS_REQUIRED: 'Topic-wise exams are part of RuleDesk Pass.',
+  TOPIC_TESTS_OFF: 'Topic-wise exams are not open yet.',
+  NOT_SIGNED_IN: 'Your session expired. Please log in again.',
+};
+
+/**
+ * Runs a timed practice test. For a paper, pass paperId, slug and the questions.
+ * For a topic-wise exam, pass topicSet (and plannedCount); the questions are
+ * drawn at random by the database when the test starts.
+ */
 export default function PracticeRunner({
-  paperId, paperTitle, slug, minutes, questions,
+  paperId, paperTitle, slug, minutes, questions: givenQuestions,
+  topicSet, plannedCount, backHref, backLabel,
 }: {
-  paperId: string; paperTitle: string; slug: string;
+  paperId?: string; paperTitle: string; slug?: string;
   minutes: number; questions: TestQuestion[];
+  topicSet?: string; plannedCount?: number;
+  backHref?: string; backLabel?: string;
 }) {
+  const back = backHref ?? `/paper/${slug}`;
+  const backText = backLabel ?? 'Back to paper';
+  const feedbackFrom = topicSet ? back : `/paper/${slug}/practice`;
+  const [questions, setQuestions] = useState<TestQuestion[]>(givenQuestions);
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -83,6 +107,32 @@ export default function PracticeRunner({
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setStartError('Your session expired. Please log in again.'); setStarting(false); return; }
 
+    if (topicSet) {
+      const { data: rows, error: rpcError } = await supabase.rpc('start_topic_test', { p_set: topicSet });
+      if (rpcError) {
+        const code = Object.keys(START_ERRORS).find((k) => rpcError.message.includes(k));
+        setStartError(code ? START_ERRORS[code] : rpcError.message);
+        setStarting(false);
+        return;
+      }
+      const drawn = (rows ?? []) as TopicRow[];
+      if (drawn.length === 0) {
+        setStartError('There are no questions on this topic yet.');
+        setStarting(false);
+        return;
+      }
+      setQuestions(drawn.map((r) => ({
+        id: r.question_id, q_no: r.pos, question: r.question,
+        option_a: r.option_a, option_b: r.option_b, option_c: r.option_c, option_d: r.option_d,
+        topic_code: r.topic_code, difficulty: r.difficulty,
+      })));
+      setIndex(0);
+      setLeft(minutes * 60);
+      setAttemptId(drawn[0].attempt_id);
+      setStarting(false);
+      return;
+    }
+
     const { data, error } = await supabase
       .from('attempts')
       .insert({ user_id: user.id, paper_id: paperId })
@@ -101,7 +151,7 @@ export default function PracticeRunner({
         <div className="bg-surface border border-line rounded-2xl p-6">
           <h1 className="text-2xl font-bold">{paperTitle}</h1>
           <p className="text-muted mt-2">
-            {questions.length} questions · {minutes} minutes · one mark each, no negative marking.
+            {topicSet ? (plannedCount ?? questions.length) : questions.length} questions · {minutes} minutes · one mark each, no negative marking.
           </p>
           <p className="text-muted text-sm mt-2">
             You can move freely between questions and mark any for review. The test
@@ -116,8 +166,8 @@ export default function PracticeRunner({
             >
               {starting ? 'Starting…' : 'Start test'}
             </button>
-            <Link href={`/paper/${slug}`} className="rounded-xl border border-line px-5 py-2.5">
-              Back to paper
+            <Link href={back} className="rounded-xl border border-line px-5 py-2.5">
+              {backText}
             </Link>
           </div>
         </div>
@@ -203,13 +253,13 @@ export default function PracticeRunner({
         </div>
 
         <div className="mt-6 flex gap-2">
-          <Link href={`/paper/${slug}`} className="rounded-xl border border-line px-5 py-2.5">
-            Back to paper
+          <Link href={back} className="rounded-xl border border-line px-5 py-2.5">
+            {backText}
           </Link>
           <Link href="/attempts" className="rounded-xl bg-brand text-white font-semibold px-5 py-2.5">
             My attempts
           </Link>
-          <Link href={`/feedback?from=/paper/${slug}/practice`} className="rounded-xl border border-line px-5 py-2.5">
+          <Link href={`/feedback?from=${feedbackFrom}`} className="rounded-xl border border-line px-5 py-2.5">
             Send feedback
           </Link>
         </div>

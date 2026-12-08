@@ -227,3 +227,13 @@ begin
    where q.paper_id = v_paper
    order by q.q_no;
 end $function$;
+
+-- 7. Live switch and test size, readable by visitors (app_settings is not)
+create or replace function public.topic_test_config()
+returns table (live boolean, questions int, minutes int)
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select lower(value) = 'true' from public.app_settings where key = 'topic_tests_live'), false),
+         coalesce((select nullif(value,'')::int from public.app_settings where key = 'topic_test_questions'), 25),
+         coalesce((select nullif(value,'')::int from public.app_settings where key = 'topic_test_minutes'), 25);
+$$;
+grant execute on function public.topic_test_config() to anon, authenticated;

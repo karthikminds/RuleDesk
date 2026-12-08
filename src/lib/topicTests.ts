@@ -12,11 +12,22 @@ export async function topicTestsVisible(supabase: SupabaseClient): Promise<boole
   return Boolean(data);
 }
 
+type Config = { live: boolean; questions: number; minutes: number };
+
+/** Live switch and test size, read through a function so visitors can see them too. */
+async function topicConfig(supabase: SupabaseClient): Promise<Config> {
+  const { data } = await supabase.rpc('topic_test_config');
+  const row = (Array.isArray(data) ? data[0] : data) as Partial<Config> | null;
+  return {
+    live: Boolean(row?.live),
+    questions: Number(row?.questions ?? 25) || 25,
+    minutes: Number(row?.minutes ?? 25) || 25,
+  };
+}
+
 /** True only when the tab is switched on for everyone. */
 export async function topicTestsLive(supabase: SupabaseClient): Promise<boolean> {
-  const { data } = await supabase
-    .from('app_settings').select('value').eq('key', 'topic_tests_live').maybeSingle();
-  return (data?.value ?? '').toLowerCase() === 'true';
+  return (await topicConfig(supabase)).live;
 }
 
 /** Published MCQs available to each topic set, keyed by set code. */
@@ -27,12 +38,6 @@ export async function topicSetCounts(supabase: SupabaseClient): Promise<Map<stri
 }
 
 export async function topicSettings(supabase: SupabaseClient) {
-  const { data } = await supabase
-    .from('app_settings').select('key,value')
-    .in('key', ['topic_test_questions', 'topic_test_minutes']);
-  const get = (k: string) => data?.find((r) => r.key === k)?.value;
-  return {
-    questions: Number(get('topic_test_questions') ?? 25) || 25,
-    minutes: Number(get('topic_test_minutes') ?? 25) || 25,
-  };
+  const { questions, minutes } = await topicConfig(supabase);
+  return { questions, minutes };
 }

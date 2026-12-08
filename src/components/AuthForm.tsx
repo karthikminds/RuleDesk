@@ -4,15 +4,29 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import GoogleButton from '@/components/GoogleButton';
+
+const LINK_ERRORS: Record<string, string> = {
+  confirmation_failed: 'That link did not work. Please try again or log in with your email.',
+  google_failed: 'Google sign-in did not finish. Please try again, or use your email.',
+};
+
+/** Only same-site paths, so a crafted link can't send people elsewhere. */
+function safeNext(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/dashboard';
+  return raw;
+}
 
 export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter();
-  const next = useSearchParams().get('next') || '/dashboard';
+  const params = useSearchParams();
+  const next = safeNext(params.get('next'));
+  const linkError = LINK_ERRORS[params.get('error') ?? ''] ?? null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(linkError);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -58,6 +72,11 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             ? 'A free account keeps a record of your practice tests and scores.'
             : 'Welcome back.'}
         </p>
+
+        <GoogleButton
+          next={next}
+          label={mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+        />
 
         <form onSubmit={submit} className="mt-5 space-y-4">
           {mode === 'signup' && (

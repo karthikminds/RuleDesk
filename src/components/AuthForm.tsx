@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 
 export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter();
-  const next = useSearchParams().get('next') || '/papers';
+  const next = useSearchParams().get('next') || '/dashboard';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 // The catalogue and concept search stay public so search engines can index
 // them. Opening a paper is gated inside the page and by row level security.
-const PROTECTED = ['/attempts', '/admin'];
+const PROTECTED = ['/attempts', '/admin', '/dashboard', '/mistakes', '/revision', '/progress'];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });

@@ -144,7 +144,8 @@ export default function PracticeRunner({
         topic_code: r.topic_code, difficulty: r.difficulty,
       })));
       setIndex(0);
-      setLeft(minutes * 60);
+      // A revision test gets a minute a question for the questions actually drawn.
+      setLeft((revision ? picked.length : minutes) * 60);
       setAttemptId(picked[0].attempt_id ?? picked[0].session_id ?? null);
       setStarting(false);
       return;

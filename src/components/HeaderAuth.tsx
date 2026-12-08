@@ -30,8 +30,8 @@ export default async function HeaderAuth() {
           Admin
         </Link>
       )}
-      <Link href="/attempts" className="hidden sm:block px-3 py-2 font-medium text-ink-2 hover:text-brand">
-        My attempts
+      <Link href="/dashboard" className="px-3 py-2 font-semibold text-brand hover:underline">
+        Dashboard
       </Link>
       <SignOutButton />
     </>

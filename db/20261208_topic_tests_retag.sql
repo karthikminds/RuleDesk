@@ -1,4 +1,4 @@
--- NOT APPLIED. Waits for Karthik's yes.
+-- Applied Dec 8 2026 on Karthik's yes.
 -- Gives the Accounting (05), Civil (14) and Chemistry/Physics (15) topic-wise exams their questions:
 -- adds three topics and retags the questions that the Drive topic-wise files place under those
 -- headings (55, 97 and 146 questions) from their catch-all tag (DOMAIN / none, or GFR for

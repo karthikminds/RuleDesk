@@ -220,7 +220,7 @@ export default async function AdminPage() {
       <section id="uploads" className="bg-surface border border-line rounded-2xl p-6">
         <h2 className="text-lg font-bold">Uploaded papers ({pendingSubs} waiting)</h2>
         <p className="text-muted text-sm mt-1">
-          Papers visitors sent from the Support us page. Approving one adds 7 days of
+          Papers visitors sent from the Get free access page. Approving one adds 7 days of
           full access to that visitor&rsquo;s account. It does not add the paper to the
           library; load it through the importer as usual.
         </p>

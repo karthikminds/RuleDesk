@@ -51,7 +51,7 @@ export default function RootLayout({
                 Concept search
               </Link>
               <Link href="/contribute" className="px-3 py-2 rounded-lg hover:bg-brand-soft hover:text-brand">
-                Support us
+                Get free access
               </Link>
               <Suspense fallback={null}>
                 <PassNavLink />
@@ -68,7 +68,7 @@ export default function RootLayout({
             <Link href="/papers" className="px-2.5 py-1 rounded-lg hover:bg-brand-soft">Papers</Link>
             <Link href="/concepts" className="px-2.5 py-1 rounded-lg hover:bg-brand-soft">Concepts</Link>
             <Link href="/contribute" className="px-2.5 py-1 rounded-lg text-brand font-semibold hover:bg-brand-soft">
-              Support us
+              Get free access
             </Link>
           </nav>
         </header>

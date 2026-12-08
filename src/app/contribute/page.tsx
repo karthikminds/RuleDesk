@@ -4,7 +4,7 @@ import { isOpenAccess } from '@/lib/trial';
 import UploadForm from './UploadForm';
 
 export const metadata = {
-  title: 'Support us: upload a question paper',
+  title: 'Get free access: upload a question paper',
   description:
     'Upload a question paper from a central government recruitment and get a week of free access to every exam on RuleDesk once it is checked.',
 };
@@ -39,7 +39,7 @@ export default async function ContributePage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
-      <h1 className="text-2xl font-bold">Support RuleDesk: upload a question paper</h1>
+      <h1 className="text-2xl font-bold">Get free access: upload a question paper</h1>
       <p className="text-muted mt-2">
         Have a question paper from a central government organisation&rsquo;s
         recruitment? Upload it here. Once we check it, you get{' '}

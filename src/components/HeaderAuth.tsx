@@ -10,12 +10,12 @@ export default async function HeaderAuth() {
   if (!user) {
     return (
       <>
-        <Link href="/login" className="px-3 py-2 rounded-lg hover:bg-brand-soft">
+        <Link href="/login" className="px-3 py-2 text-ink hover:text-brand">
           Log in
         </Link>
         <Link
           href="/signup"
-          className="px-4 py-2 rounded-xl bg-brand text-white font-semibold hover:opacity-90"
+          className="btn btn-primary !py-2 !px-3.5"
         >
           Sign up free
         </Link>
@@ -29,11 +29,11 @@ export default async function HeaderAuth() {
   return (
     <>
       {profile?.is_admin && (
-        <Link href="/admin" className="px-3 py-2 rounded-lg text-warn hover:bg-brand-soft">
+        <Link href="/admin" className="px-3 py-2 text-warn font-semibold hover:underline">
           Admin
         </Link>
       )}
-      <Link href="/attempts" className="hidden sm:block px-3 py-2 rounded-lg hover:bg-brand-soft">
+      <Link href="/attempts" className="hidden sm:block px-3 py-2 hover:text-brand">
         My attempts
       </Link>
       <SignOutButton />

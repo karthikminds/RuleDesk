@@ -1,17 +1,24 @@
 @import "tailwindcss";
 
+/*
+ * RuleDesk look: a working desk, not a SaaS landing page.
+ * Warm paper background, navy ink, hairline rules instead of floating cards,
+ * a serif for headings (like a printed question paper) and a mono face for
+ * paper codes, counts and the exam clock.
+ */
 :root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --ink: #0f172a;
-  --muted: #64748b;
-  --line: #e2e8f0;
-  --brand: #4f46e5;
+  --bg: #f5f2ea;          /* paper */
+  --surface: #fffdf8;     /* sheet */
+  --ink: #18202c;         /* ink */
+  --muted: #5b6270;
+  --line: #ddd6c6;        /* hairline rule */
+  --brand: #1e3a5f;       /* navy ink: actions and links */
   --brand-ink: #ffffff;
-  --brand-soft: #eef2ff;
-  --ok: #059669;
-  --warn: #d97706;
-  --bad: #dc2626;
+  --brand-soft: #e6ebf2;
+  --buff: #efe5cb;        /* file-cover buff: highlights */
+  --ok: #2c7a4b;
+  --warn: #a8640b;
+  --bad: #b3261e;
 }
 
 @theme inline {
@@ -22,9 +29,20 @@
   --color-line: var(--line);
   --color-brand: var(--brand);
   --color-brand-soft: var(--brand-soft);
+  --color-buff: var(--buff);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif4), Georgia, 'Times New Roman', serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Tighter corners everywhere: documents, not bubbles. */
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.3rem;
+  --radius-2xl: 0.4rem;
+  --radius-3xl: 0.5rem;
 }
 
 html { scroll-padding-top: 5rem; }
@@ -32,13 +50,41 @@ html { scroll-padding-top: 5rem; }
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
+
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em; }
+
+::selection { background: var(--buff); }
 
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+
+/* Section label: small caps style used above headings and table columns. */
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Buttons used across the redesigned pages. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  border-radius: 0.3rem; padding: 0.55rem 1rem; font-weight: 600; font-size: 0.925rem;
+  border: 1px solid transparent; transition: background-color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--brand); color: #fff; }
+.btn-primary:hover { background: #16304f; }
+.btn-ghost { border-color: var(--line); background: var(--surface); color: var(--ink); }
+.btn-ghost:hover { border-color: var(--brand); }
+.btn:disabled { opacity: .5; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

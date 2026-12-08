@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
+import Icon from '@/components/Icon';
 import OpenGate from './OpenGate';
 import { isOpenAccess } from '@/lib/trial';
 
@@ -67,48 +68,76 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   }
 
   const orgName = paper.organisations?.name;
+
+  // Other papers from the same organisation, for the side panel.
+  const { data: siblingRows } = await supabase
+    .from('papers')
+    .select('slug,post,exam_date_text,exam_year')
+    .eq('org_id', paper.org_id)
+    .neq('id', paper.id)
+    .order('exam_year', { ascending: false })
+    .limit(4);
+  const siblings = (siblingRows ?? []) as { slug: string; post: string; exam_date_text: string | null; exam_year: number }[];
+
+  const count = paper.paper_type === 'objective' ? questionCount : answerCount;
   const facts: [string, string][] = [
-    ['Paper', PAPER_TYPE_LABEL[paper.paper_type]],
-    ...(paper.paper_type === 'objective' && questionCount > 0 ? [['Questions', String(questionCount)] as [string, string]] : []),
-    ...(paper.paper_type === 'descriptive' && answerCount > 0 ? [['Questions', String(answerCount)] as [string, string]] : []),
+    ['Paper type', PAPER_TYPE_LABEL[paper.paper_type]],
+    ...(count > 0 ? [['Questions', String(count)] as [string, string]] : []),
     ...(paper.duration_min ? [['Duration', `${paper.duration_min} min`] as [string, string]] : []),
     ['Exam', paper.exam_date_text ?? String(paper.exam_year)],
     ['Posts', FOCUS_LABEL[paper.focus]],
   ];
-  const panel = 'bg-surface border border-line rounded-md';
+  const big = 'btn btn-primary !px-6 !py-3';
+  const tick = (text: string) => (
+    <li key={text} className="flex items-start gap-2">
+      <span className="mt-0.5 grid place-items-center size-[18px] rounded-full bg-ok-soft text-ok shrink-0"><Icon name="check" size={12} /></span>
+      {text}
+    </li>
+  );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <nav className="text-sm text-muted flex flex-wrap gap-1.5" aria-label="Breadcrumb">
-        <Link href="/papers" className="hover:text-brand">Papers</Link>
-        <span aria-hidden>/</span>
-        {paper.organisations?.slug ? (
-          <Link href={`/papers?org=${paper.organisations.slug}`} className="hover:text-brand">{orgName}</Link>
-        ) : <span>{orgName}</span>}
-      </nav>
+    <>
+      <div className="border-b border-line bg-gradient-to-b from-brand-soft to-bg">
+        <div className="mx-auto max-w-6xl px-4 pt-5 pb-6">
+          <nav className="text-sm text-muted flex flex-wrap gap-2" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-brand">Home</Link><span aria-hidden>›</span>
+            <Link href="/papers" className="hover:text-brand">Papers</Link><span aria-hidden>›</span>
+            {paper.organisations?.slug ? (
+              <Link href={`/papers?org=${paper.organisations.slug}`} className="hover:text-brand">{orgName}</Link>
+            ) : <span>{orgName}</span>}
+            <span aria-hidden>›</span><span className="text-brand">{paper.code}</span>
+          </nav>
 
-      <header className="mt-5 pb-6 border-b border-line">
-        <p className="font-mono text-xs text-muted">{paper.code}</p>
-        <h1 className="mt-1 text-3xl sm:text-4xl leading-tight">{paper.post}</h1>
-        <p className="mt-2 text-muted">
-          {orgName}
-          {paper.organisations?.ministry && <> · {paper.organisations.ministry}</>}
-        </p>
-        <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
-          {facts.map(([k, v]) => (
-            <div key={k}>
-              <dt className="eyebrow">{k}</dt>
-              <dd className="mt-0.5 font-medium">{v}</dd>
+          <header className="mt-4 flex items-center gap-4">
+            <span className="hidden sm:grid place-items-center size-14 rounded-xl bg-surface border border-line text-brand shrink-0">
+              <Icon name="building" size={26} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl leading-tight">{paper.post}</h1>
+              <p className="mt-1 text-muted text-sm sm:text-base">
+                {orgName}
+                {paper.organisations?.ministry && <> · {paper.organisations.ministry}</>}
+                {' · '}<span className="code">{paper.code}</span>
+              </p>
             </div>
-          ))}
-        </dl>
-      </header>
+          </header>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_280px] items-start">
-        <div className="space-y-5">
+          <dl className="card mt-5 grid grid-cols-2 sm:flex sm:flex-wrap">
+            {facts.map(([k, v], i) => (
+              <div key={k} className={`px-4 py-3 sm:flex-1 border-line ${i % 2 ? 'border-l' : ''} ${i >= 2 ? 'border-t sm:border-t-0' : ''} sm:border-l sm:first:border-l-0`}>
+                <dt className="text-xs text-muted">{k}</dt>
+                <dd className="mt-0.5 font-semibold text-[0.95rem]">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 pt-6 grid gap-5 lg:grid-cols-[1fr_300px] items-start">
+        <div className="space-y-4">
           {!user && !openAccess && (
-            <div className={`${panel} p-6`}>
-              <h2 className="text-lg font-semibold">Log in to open this paper</h2>
+            <div className="card p-6">
+              <h2 className="text-lg">Log in to open this paper</h2>
               <p className="text-muted mt-1">
                 A free account opens {quotaTotal} objective papers with full practice tests.
               </p>
@@ -120,8 +149,8 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
           )}
 
           {user && !canRead && paper.access === 'premium' && (
-            <div className={`${panel} p-6`}>
-              <h2 className="text-lg font-semibold">This paper is part of RuleDesk Pass</h2>
+            <div className="card p-6">
+              <h2 className="text-lg">This paper is part of RuleDesk Pass</h2>
               <p className="text-muted mt-1">
                 {PAPER_TYPE_LABEL[paper.paper_type]} papers are included with the Pass.
               </p>
@@ -139,147 +168,158 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
           )}
 
           {canRead && paper.paper_type === 'objective' && (
-            <section className={panel}>
-              <div className="p-6">
-                <h2 className="font-display text-2xl font-bold">Practice test</h2>
-                {questionCount > 0 ? (
-                  <>
-                    <p className="text-muted mt-2">
-                      {questionCount} questions{paper.duration_min ? `, ${paper.duration_min} minutes` : ''}, exam
-                      conditions. After you submit you see the right answer, the explanation and the
-                      rule position for each question.
-                    </p>
-                    {user ? (
-                      <Link href={`/paper/${slug}/practice`} className="btn btn-primary mt-5 !px-6 !py-3">
-                        Start the test →
-                      </Link>
-                    ) : (
-                      <div className="mt-5">
-                        <div className="flex flex-wrap gap-2">
-                          <Link href={`/signup?next=/paper/${slug}/practice`} className="btn btn-primary !px-6 !py-3">
-                            Sign up free to start
-                          </Link>
-                          <Link href={`/login?next=/paper/${slug}/practice`} className="btn btn-ghost !py-3">
-                            Log in
-                          </Link>
-                        </div>
-                        <p className="text-sm text-muted mt-2">Free account. Your scores are saved.</p>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-muted mt-2">
-                    The questions for this paper are still being checked and will appear here soon.
+            <section className="card p-5 sm:p-6">
+              <h2 className="text-xl">Practice test</h2>
+              {questionCount > 0 ? (
+                <>
+                  <p className="text-muted mt-1.5">
+                    Take the full paper under exam conditions. When you submit you see your score,
+                    the right answers and the rule position for each question.
                   </p>
-                )}
-              </div>
-              {paper.has_answer_key && (
-                <p className="border-t border-line px-6 py-3 text-sm flex gap-2">
-                  <span className="text-ok font-mono">✓</span>
-                  Answers checked against the official key, with rule positions.
+                  <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 text-sm text-ink-2">
+                    {tick(`${questionCount} questions from the actual paper${paper.duration_min ? `, ${paper.duration_min} minutes` : ''}`)}
+                    {paper.has_answer_key && tick('Answers checked against the official key')}
+                    {tick('Rule position with the answers')}
+                    {tick('Question palette and mark for review')}
+                  </ul>
+                  {user ? (
+                    <Link href={`/paper/${slug}/practice`} className={`${big} mt-5`}>Start the test</Link>
+                  ) : (
+                    <div className="mt-5">
+                      <div className="flex flex-wrap gap-2">
+                        <Link href={`/signup?next=/paper/${slug}/practice`} className={big}>Sign up free to start</Link>
+                        <Link href={`/login?next=/paper/${slug}/practice`} className="btn btn-ghost !py-3">Log in</Link>
+                      </div>
+                      <p className="text-sm text-muted mt-2">Free account. Your scores are saved.</p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-muted mt-2">
+                  The questions for this paper are still being checked and will appear here soon.
                 </p>
               )}
             </section>
           )}
 
           {canRead && paper.paper_type === 'descriptive' && (
-            <section className={panel}>
-              <div className="p-6">
-                <h2 className="font-display text-2xl font-bold">Model answers</h2>
-                {answerCount > 0 ? (
-                  <>
-                    <p className="text-muted mt-2">
-                      {answerCount} question{answerCount === 1 ? '' : 's'} with a written model answer,
-                      the mark allocation and the rule position behind each one.
-                    </p>
-                    {user ? (
-                      <Link href={`/paper/${slug}/answers`} className="btn btn-primary mt-5 !px-6 !py-3">
-                        Read the model answers →
-                      </Link>
-                    ) : (
-                      <div className="mt-5">
-                        <div className="flex flex-wrap gap-2">
-                          <Link href={`/signup?next=/paper/${slug}/answers`} className="btn btn-primary !px-6 !py-3">
-                            Sign up free to read
-                          </Link>
-                          <Link href={`/login?next=/paper/${slug}/answers`} className="btn btn-ghost !py-3">
-                            Log in
-                          </Link>
-                        </div>
-                        <p className="text-sm text-muted mt-2">A free account is all you need.</p>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-muted mt-2">
-                    The model answers for this paper are being written and will appear here soon.
+            <section className="card p-5 sm:p-6">
+              <h2 className="text-xl">Model answers</h2>
+              {answerCount > 0 ? (
+                <>
+                  <p className="text-muted mt-1.5">
+                    {answerCount} question{answerCount === 1 ? '' : 's'} with a written model answer,
+                    the mark allocation and the rule position behind each one.
                   </p>
-                )}
-              </div>
+                  {user ? (
+                    <Link href={`/paper/${slug}/answers`} className={`${big} mt-5`}>Read the model answers</Link>
+                  ) : (
+                    <div className="mt-5">
+                      <div className="flex flex-wrap gap-2">
+                        <Link href={`/signup?next=/paper/${slug}/answers`} className={big}>Sign up free to read</Link>
+                        <Link href={`/login?next=/paper/${slug}/answers`} className="btn btn-ghost !py-3">Log in</Link>
+                      </div>
+                      <p className="text-sm text-muted mt-2">A free account is all you need.</p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-muted mt-2">
+                  The model answers for this paper are being written and will appear here soon.
+                </p>
+              )}
             </section>
           )}
 
           {canRead && paper.paper_type === 'skill_test' && (
-            <section className={`${panel} p-6`}>
-              <h2 className="font-display text-2xl font-bold">Skill test paper</h2>
-              <p className="text-muted mt-2">
+            <section className="card p-5 sm:p-6">
+              <h2 className="text-xl">Skill test paper</h2>
+              <p className="text-muted mt-1.5">
                 This is a shorthand, typing or trade test paper. Use it to practise the format and the time limit.
               </p>
             </section>
           )}
 
-          {canRead && (paper.drive_url || paper.source_url) && (
-            <section className={`${panel} divide-y divide-line text-sm`}>
+          {canRead && ((paper.drive_url && !paper.pdf_key) || paper.source_url) && (
+            <section className="card divide-y divide-line text-sm">
               {paper.drive_url && !paper.pdf_key && (
                 <a href={paper.drive_url} target="_blank" rel="noreferrer"
-                   className="flex justify-between gap-4 px-6 py-3.5 hover:bg-bg">
-                  <span>Question paper (PDF)</span>
+                   className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-bg">
+                  <span className="flex items-center gap-2.5"><Icon name="doc" className="text-brand" />Question paper (PDF)</span>
                   <span className="text-brand font-semibold">Open ↗</span>
                 </a>
               )}
               {paper.source_url && (
                 <a href={paper.source_url} target="_blank" rel="noreferrer"
-                   className="flex justify-between gap-4 px-6 py-3.5 hover:bg-bg">
-                  <span>Source: {orgName} official page</span>
+                   className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-bg">
+                  <span className="flex items-center gap-2.5"><Icon name="building" className="text-brand" />Source: {orgName} official page</span>
                   <span className="text-brand font-semibold">Visit ↗</span>
                 </a>
               )}
             </section>
           )}
+
+          {openAccess && (
+            <section className="card p-5">
+              <h2 className="text-base">Spotted a wrong answer?</h2>
+              <p className="mt-1 text-sm text-muted">
+                Tell us the question number and we&rsquo;ll check it against the rule.{' '}
+                <Link href={`/feedback?from=/paper/${slug}`} className="text-brand font-semibold hover:underline">Send feedback →</Link>
+              </p>
+            </section>
+          )}
         </div>
 
-        {openAccess && (
-          <aside className="border-l-2 border-buff pl-5 lg:sticky lg:top-24 text-sm">
-            <p className="eyebrow">Trial run</p>
-            <p className="mt-2 text-muted">
-              Every paper, answer and rule position is free while RuleDesk is in its trial run.
-              {!user && ' Practice tests and model answers need a free account.'}
-            </p>
-            <Link href={`/feedback?from=/paper/${slug}`} className="inline-block mt-3 text-brand font-semibold hover:underline">
-              Spotted a wrong answer? Tell us →
-            </Link>
-          </aside>
-        )}
-
-        {!openAccess && !isPremium && (
-          <aside className={`${panel} p-5 lg:sticky lg:top-24`}>
-            <p className="eyebrow text-warn">RuleDesk Pass</p>
-            <h2 className="font-semibold mt-2">Unlock every paper</h2>
-            <ul className="mt-2 text-sm text-muted list-disc pl-5 space-y-1">
-              <li>Descriptive and skill-test papers</li>
-              <li>Rule position on every MCQ</li>
-              <li>Similar worked examples</li>
-              <li>No limit on papers opened</li>
-            </ul>
-            {user && (
-              <p className="mt-3 text-sm">
-                <strong>{quotaLeft}</strong> of {quotaTotal} free papers left
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          {!user && (
+            <div className="card p-5 text-center">
+              <h2 className="text-base">Sign up to {paper.paper_type === 'descriptive' ? 'read the answers' : 'take this test'}</h2>
+              <p className="mt-1.5 text-sm text-muted">
+                {openAccess ? 'Free during the trial run.' : 'A free account opens your first papers.'} Your results are saved to your account.
               </p>
-            )}
-            <Link href="/pass" className="btn btn-primary w-full mt-3">See plans</Link>
-          </aside>
-        )}
+              <Link href={`/signup?next=/paper/${slug}`} className="btn btn-success w-full mt-4">Sign up free</Link>
+              <p className="mt-3 text-sm text-muted">Already registered? <Link href={`/login?next=/paper/${slug}`} className="text-brand font-semibold">Log in</Link></p>
+            </div>
+          )}
+
+          {!openAccess && !isPremium && (
+            <div className="card p-5">
+              <span className="tag tag-brand">RuleDesk Pass</span>
+              <h2 className="text-base mt-2">Unlock every paper</h2>
+              <ul className="mt-3 text-sm text-ink-2 space-y-2">
+                {['Descriptive and skill-test papers', 'Rule position on every MCQ', 'Similar worked examples', 'No limit on papers opened'].map(tick)}
+              </ul>
+              {user && (
+                <p className="mt-3 text-sm">
+                  <strong>{quotaLeft}</strong> of {quotaTotal} free papers left
+                </p>
+              )}
+              <Link href="/pass" className="btn btn-primary w-full mt-4">See plans</Link>
+            </div>
+          )}
+
+          {siblings.length > 0 && (
+            <div className="card p-5">
+              <h2 className="text-base">More from {orgName}</h2>
+              <ul className="mt-2 divide-y divide-line">
+                {siblings.map((sp) => (
+                  <li key={sp.slug}>
+                    <Link href={`/paper/${sp.slug}`} className="block py-2.5 text-sm hover:text-brand">
+                      <span className="font-medium">{sp.post}</span>
+                      <span className="block text-xs text-muted">{sp.exam_date_text ?? sp.exam_year}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {paper.organisations?.slug && (
+                <Link href={`/papers?org=${paper.organisations.slug}`} className="mt-2 inline-block text-sm font-semibold text-brand hover:underline">
+                  All {orgName} papers →
+                </Link>
+              )}
+            </div>
+          )}
+        </aside>
       </div>
-    </div>
+    </>
   );
 }

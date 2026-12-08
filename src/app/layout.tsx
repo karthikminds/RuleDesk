@@ -1,21 +1,18 @@
 import type { Metadata } from 'next';
-import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import './globals.css';
 import HeaderAuth from '@/components/HeaderAuth';
+import Icon from '@/components/Icon';
+import Logo from '@/components/Logo';
 import NavLink from '@/components/NavLink';
 import PassNavLink from '@/components/PassNavLink';
 import TopicNavLink from '@/components/TopicNavLink';
 
-const plex = IBM_Plex_Sans({
-  subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-plex',
-});
-const plexMono = IBM_Plex_Mono({
-  subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-plex-mono',
-});
-const archivo = Archivo({
-  subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-archivo',
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-jakarta',
 });
 
 export const metadata: Metadata = {
@@ -28,40 +25,26 @@ export const metadata: Metadata = {
     'Previous-year question papers for central government recruitments and competitive exams, with topic-wise MCQs, explanations and the rule position behind each answer.',
 };
 
-/** Four answer bubbles with one filled in, as on an OMR sheet. */
-function Logo() {
-  return (
-    <svg aria-hidden width="38" height="12" viewBox="0 0 38 12" className="shrink-0">
-      {[6, 15, 24, 33].map((x, i) => (
-        <circle key={x} cx={x - 0.5} cy="6" r="4.2" strokeWidth="1.4"
-          fill={i === 2 ? 'var(--brand)' : 'none'} stroke="var(--brand)" />
-      ))}
-    </svg>
-  );
-}
-
-const desk = 'py-5 border-b-2 -mb-px whitespace-nowrap transition-colors';
-const phone = 'py-2.5 border-b-2 -mb-px whitespace-nowrap';
+const desk = 'py-2 text-ink-2 hover:text-brand aria-[current=page]:text-brand aria-[current=page]:font-semibold whitespace-nowrap';
+const phone = 'chip aria-[current=page]:bg-brand-soft aria-[current=page]:border-brand-line aria-[current=page]:text-brand aria-[current=page]:font-semibold';
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${plex.variable} ${plexMono.variable} ${archivo.variable}`}>
+    <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
       <body className="min-h-screen flex flex-col">
-        <header className="relative z-40 bg-surface border-b border-line">
-          <div className="mx-auto max-w-6xl px-4 flex items-center gap-8">
-            <Link href="/" className="flex items-center gap-2.5 shrink-0 py-4" aria-label="RuleDesk.in home">
+        <header className="sticky top-0 z-40 bg-surface border-b border-line">
+          <div className="mx-auto max-w-7xl px-4 h-16 flex items-center gap-6">
+            <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="RuleDesk.in home">
               <Logo />
-              <span className="font-display text-[1.3rem] font-extrabold leading-none tracking-tight">
-                RuleDesk<span className="text-muted font-semibold">.in</span>
-              </span>
+              <span className="font-display text-[1.2rem] font-extrabold tracking-tight">RuleDesk</span>
             </Link>
 
-            <nav className="hidden md:flex items-center gap-6 text-[0.925rem]" aria-label="Main">
+            <nav className="hidden md:flex items-center gap-5 text-[0.925rem]" aria-label="Main">
               <NavLink href="/papers" className={desk}>Papers</NavLink>
               <Suspense fallback={null}>
-                <TopicNavLink className={desk} />
+                <TopicNavLink className={desk} label="Topic tests" />
               </Suspense>
               <NavLink href="/concepts" className={desk}>Concept search</NavLink>
               <Suspense fallback={null}>
@@ -69,22 +52,25 @@ export default function RootLayout({
               </Suspense>
             </nav>
 
+            <form action="/papers" className="hidden lg:flex flex-1 max-w-md items-center gap-2 rounded-lg border border-line bg-[#fafbfd] px-3 focus-within:border-brand">
+              <Icon name="search" className="text-muted" />
+              <input
+                name="q" type="search" placeholder="Search post, institute or paper code"
+                aria-label="Search papers"
+                className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted"
+              />
+            </form>
+
             <div className="ml-auto flex items-center gap-1 text-sm">
-              <Link
-                href="/contribute"
-                className="hidden lg:inline-flex px-3 py-2 text-brand font-semibold hover:underline"
-              >
-                Get free access
+              <Link href="/papers" className="lg:hidden p-2 text-muted hover:text-brand" aria-label="Search papers">
+                <Icon name="search" size={20} />
               </Link>
               <Suspense fallback={<span className="text-muted">…</span>}>
                 <HeaderAuth />
               </Suspense>
             </div>
           </div>
-          <nav
-            className="md:hidden border-t border-line px-4 flex gap-5 overflow-x-auto text-sm"
-            aria-label="Main"
-          >
+          <nav className="md:hidden border-t border-line px-4 py-2 flex gap-2 overflow-x-auto" aria-label="Main">
             <NavLink href="/papers" className={phone}>Papers</NavLink>
             <Suspense fallback={null}>
               <TopicNavLink className={phone} label="Topic tests" />
@@ -93,48 +79,50 @@ export default function RootLayout({
             <Suspense fallback={null}>
               <PassNavLink className={phone} />
             </Suspense>
-            <NavLink href="/contribute" className={`${phone} !text-brand font-semibold`}>
-              Free access
-            </NavLink>
+            <NavLink href="/contribute" className={phone}>Upload a paper</NavLink>
           </nav>
         </header>
 
         <main className="flex-1">{children}</main>
 
-        <footer className="border-t border-line mt-20">
-          <div className="mx-auto max-w-6xl px-4 py-10 grid gap-8 sm:grid-cols-[1.4fr_1fr_1fr] text-sm">
+        <footer className="bg-navy text-[#c5cfdc] mt-16">
+          <div className="mx-auto max-w-7xl px-4 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] text-sm">
             <div>
-              <p className="flex items-center gap-2 font-display text-lg font-extrabold">
-                <Logo /> RuleDesk.in
+              <p className="flex items-center gap-2 font-display text-lg font-extrabold text-white">
+                <Logo /> RuleDesk
               </p>
-              <p className="mt-2 text-muted max-w-sm">
-                Question papers are reproduced from the recruiting body&rsquo;s own
-                published material and credited to the source.
+              <p className="mt-3 max-w-xs">
+                Previous-year papers for central government recruitment, with the rule
+                behind every answer. Papers are credited to the body that published them.
               </p>
             </div>
             <div>
-              <p className="eyebrow">Practise</p>
+              <p className="font-display font-semibold text-white">Practise</p>
               <ul className="mt-3 space-y-2">
-                <li><Link href="/papers" className="hover:text-brand">Papers library</Link></li>
-                <li><Link href="/topic-tests" className="hover:text-brand">Topic-wise exams</Link></li>
-                <li><Link href="/concepts" className="hover:text-brand">Concept search</Link></li>
+                <li><Link href="/papers" className="hover:text-white">Question papers</Link></li>
+                <li><Link href="/topic-tests" className="hover:text-white">Topic-wise tests</Link></li>
+                <li><Link href="/concepts" className="hover:text-white">Concept search</Link></li>
               </ul>
             </div>
             <div>
-              <p className="eyebrow">RuleDesk</p>
+              <p className="font-display font-semibold text-white">RuleDesk</p>
               <ul className="mt-3 space-y-2">
-                <li><Link href="/contribute" className="hover:text-brand">Upload a paper</Link></li>
-                <li><Link href="/feedback" className="hover:text-brand">Feedback</Link></li>
-                <li className="flex gap-4">
-                  <Link href="/privacy" className="hover:text-brand">Privacy</Link>
-                  <Link href="/terms" className="hover:text-brand">Terms</Link>
-                  <Link href="/refunds" className="hover:text-brand">Refunds</Link>
-                </li>
+                <li><Link href="/contribute" className="hover:text-white">Upload a paper</Link></li>
+                <li><Link href="/feedback" className="hover:text-white">Feedback</Link></li>
+                <li><Link href="/pass" className="hover:text-white">RuleDesk Pass</Link></li>
               </ul>
             </div>
-            <p className="sm:col-span-3 text-xs text-muted border-t border-line pt-5">
-              © 2026 RuleDesk.in
-            </p>
+            <div>
+              <p className="font-display font-semibold text-white">Policies</p>
+              <ul className="mt-3 space-y-2">
+                <li><Link href="/privacy" className="hover:text-white">Privacy</Link></li>
+                <li><Link href="/terms" className="hover:text-white">Terms</Link></li>
+                <li><Link href="/refunds" className="hover:text-white">Refunds</Link></li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-[#23324a]">
+            <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-[#8796ab]">© 2026 RuleDesk.in</p>
           </div>
         </footer>
       </body>

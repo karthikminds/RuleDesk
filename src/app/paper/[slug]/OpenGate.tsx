@@ -18,7 +18,7 @@ export default function OpenGate({
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <div className="bg-surface border border-line rounded-2xl p-6">
+    <div className="card p-6">
       <h2 className="text-lg font-bold">Open this paper</h2>
       {countsAgainstQuota ? (
         <p className="text-muted mt-1">
@@ -57,7 +57,7 @@ export default function OpenGate({
             else setError(res.reason);
           })
         }
-        className="mt-4 rounded-xl bg-brand text-white font-semibold px-5 py-2.5 disabled:opacity-50"
+        className="btn btn-primary mt-4"
       >
         {pending ? 'Opening…' : 'Open paper'}
       </button>

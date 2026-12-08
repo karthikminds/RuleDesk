@@ -1,48 +1,62 @@
 @import "tailwindcss";
 
 /*
- * RuleDesk look: the exam hall, not a SaaS landing page.
- * White answer-sheet paper, black ink, and the deep pink "drop-out" ink of an
- * OMR sheet as the one accent: links, actions and filled answer bubbles.
- * Booklet-cover sans for headings, a mono face for codes, counts and the clock.
+ * RuleDesk Design 3: a clean exam-portal look.
+ * Light grey page, white cards, one confident blue for actions and links,
+ * green for free and correct, red for wrong, purple for "marked for review".
+ * Inter for text, Plus Jakarta Sans for headings.
  */
 :root {
-  --bg: #f6f6f4;          /* desk */
-  --surface: #ffffff;     /* sheet */
-  --ink: #131518;
-  --muted: #5a5f69;
-  --line: #dcdde1;        /* hairline rule */
-  --brand: #a3124a;       /* OMR ink: actions, links, filled bubbles */
+  --bg: #f5f7fb;          /* page */
+  --surface: #ffffff;     /* cards */
+  --ink: #0f1b2d;
+  --ink-2: #2b3a4f;
+  --muted: #5b6b80;
+  --line: #e2e8f0;
+  --brand: #2155d6;       /* actions, links, current item */
+  --brand-dark: #1946b8;
   --brand-ink: #ffffff;
-  --brand-soft: #fbeaf1;
-  --buff: #fbeaf1;        /* tinted field, as on an OMR sheet */
-  --ok: #1f7a4d;
-  --warn: #a85a00;
-  --bad: #c0261d;
+  --brand-soft: #eef3ff;
+  --brand-line: #dbe6ff;
+  --buff: #eef3ff;        /* tinted panels */
+  --ok: #12945a;
+  --ok-soft: #e7f6ee;
+  --warn: #b77400;
+  --warn-soft: #fff5e0;
+  --bad: #d23b3b;
+  --bad-soft: #fdecec;
+  --review: #6d3fd6;
+  --review-soft: #f1ecfd;
+  --navy: #0f1b2d;
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
   --color-buff: var(--buff);
   --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-review: var(--review);
+  --color-review-soft: var(--review-soft);
+  --color-navy: var(--navy);
 
-  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-archivo), var(--font-plex), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Tighter corners everywhere: documents, not bubbles. */
-  --radius-lg: 0.25rem;
-  --radius-xl: 0.3rem;
-  --radius-2xl: 0.4rem;
-  --radius-3xl: 0.5rem;
+  --shadow-card: 0 1px 2px rgba(15, 27, 45, .05), 0 2px 8px rgba(15, 27, 45, .05);
 }
 
 @layer base {
@@ -55,48 +69,120 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3 { text-wrap: balance; }
-h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.015em; }
+h1, h2, h3, h4 { text-wrap: balance; font-family: var(--font-display); letter-spacing: -0.01em; }
+h1 { font-weight: 800; }
+h2, h3 { font-weight: 700; }
 
-::selection { background: var(--buff); }
+::selection { background: var(--brand-line); }
 
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
-
 }
 
 @layer components {
 /* Small label above a figure, heading or column. */
-.eyebrow {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--muted);
+.eyebrow { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+
+/* A white card. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-card);
 }
 
-/* An OMR answer bubble. Add .on to fill it. */
-.bubble {
-  display: inline-grid; place-items: center; flex: none;
-  width: 1.6rem; height: 1.6rem; border-radius: 999px;
-  border: 1.5px solid var(--brand); color: var(--brand);
-  font: 600 0.75rem/1 var(--font-mono);
-}
-.bubble.on { background: var(--brand); color: #fff; }
-
-/* Buttons used across the redesigned pages. */
+/* Buttons. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-  border-radius: 0.3rem; padding: 0.55rem 1rem; font-weight: 600; font-size: 0.925rem;
-  border: 1px solid transparent; transition: background-color .15s, border-color .15s;
-  white-space: nowrap;
+  border-radius: 0.5rem; padding: 0.6rem 1.1rem; font-weight: 600; font-size: 0.925rem;
+  border: 1px solid transparent; transition: background-color .15s, border-color .15s, color .15s;
+  white-space: nowrap; cursor: pointer;
 }
 .btn-primary { background: var(--brand); color: #fff; }
-.btn-primary:hover { background: #870d3c; }
-.btn-ghost { border-color: var(--line); background: var(--surface); color: var(--ink); }
-.btn-ghost:hover { border-color: var(--brand); }
-.btn:disabled { opacity: .5; }
+.btn-primary:hover { background: var(--brand-dark); }
+.btn-success { background: var(--ok); color: #fff; }
+.btn-success:hover { background: #0e7a4a; }
+.btn-outline { border-color: var(--brand); color: var(--brand); background: var(--surface); }
+.btn-outline:hover { background: var(--brand-soft); }
+.btn-ghost { border-color: #cdd5e0; background: var(--surface); color: var(--ink-2); }
+.btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
+.btn-review { border-color: var(--review); color: var(--review); background: var(--surface); }
+.btn-review:hover { background: var(--review-soft); }
+.btn-sm { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
+.btn:disabled { opacity: .5; cursor: default; }
 
+/* Small coloured label: Free, Model answers, Wrong… */
+.tag {
+  display: inline-flex; align-items: center; gap: .25rem;
+  font-size: .72rem; font-weight: 600; line-height: 1.2;
+  border-radius: .3rem; padding: .2rem .45rem; white-space: nowrap;
+}
+.tag-brand { background: var(--brand-soft); color: var(--brand); }
+.tag-ok { background: var(--ok-soft); color: var(--ok); }
+.tag-warn { background: var(--warn-soft); color: var(--warn); }
+.tag-bad { background: var(--bad-soft); color: var(--bad); }
+.tag-muted { background: #eef1f5; color: var(--muted); }
+
+/* Rounded filter pill. Add .on for the selected one. */
+.chip {
+  display: inline-flex; align-items: center; gap: .3rem;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  border-radius: 999px; padding: .35rem .8rem; font-size: .85rem; white-space: nowrap;
+  transition: border-color .15s, color .15s;
+}
+.chip:hover { border-color: var(--brand); color: var(--brand); }
+.chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* Paper code. */
+.code {
+  font-family: var(--font-mono); font-size: .75rem; color: var(--muted);
+  background: #f1f4f8; border-radius: .25rem; padding: .05rem .4rem;
+}
+
+/* Answer option row with a lettered circle. */
+.opt {
+  display: flex; align-items: center; gap: .7rem;
+  border: 1px solid var(--line); border-radius: .5rem; padding: .7rem .9rem;
+  background: var(--surface); transition: border-color .15s, background-color .15s;
+}
+.opt-l {
+  display: grid; place-items: center; flex: none;
+  width: 1.6rem; height: 1.6rem; border-radius: 999px;
+  border: 1px solid #c5cfdc; color: var(--muted);
+  font-size: .75rem; font-weight: 600;
+}
+.opt.sel { border-color: var(--brand); background: var(--brand-soft); }
+.opt.sel .opt-l { background: var(--brand); border-color: var(--brand); color: #fff; }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.ok .opt-l { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .opt-l { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+/* Rule-position box under an answer. */
+.rulebox {
+  background: #f7f9fc; border: 1px solid var(--line); border-left: 3px solid var(--brand);
+  border-radius: .5rem; padding: .65rem .8rem; font-size: .875rem;
+}
+
+/* Square icon tile. */
+.icon-tile {
+  display: grid; place-items: center; flex: none;
+  width: 2.5rem; height: 2.5rem; border-radius: .6rem;
+}
+
+/* Exam palette number. */
+.pn {
+  display: grid; place-items: center;
+  width: 2rem; height: 2rem; border-radius: .4rem;
+  border: 1px solid #d3dbe6; background: var(--surface); color: var(--ink-2);
+  font-size: .78rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.pn-ans { background: var(--ok); border-color: var(--ok); color: #fff; }
+.pn-skip { background: var(--bad); border-color: var(--bad); color: #fff; }
+.pn-rev { background: var(--review); border-color: var(--review); color: #fff; border-radius: 999px; }
+.pn-cur { outline: 2px solid var(--brand); outline-offset: 1px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

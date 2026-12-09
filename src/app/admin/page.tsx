@@ -15,6 +15,7 @@ type AttemptRow = {
   id: string; user_id: string; started_at: string; submitted_at: string | null;
   score: number | null; total: number | null; papers: { code: string; title: string } | null;
   topic_sets: { title: string } | null;
+  custom_title: string | null;
 };
 type SubmissionRowData = {
   id: string; user_id: string; organisation: string; post: string; exam_year: number;
@@ -69,7 +70,7 @@ export default async function AdminPage() {
         .select('id,email,full_name,created_at', { count: 'exact' })
         .order('created_at', { ascending: false }).limit(20),
       supabase.from('attempts')
-        .select('id,user_id,started_at,submitted_at,score,total,papers(code,title),topic_sets(title)', { count: 'exact' })
+        .select('id,user_id,started_at,submitted_at,score,total,custom_title,papers(code,title),topic_sets(title)', { count: 'exact' })
         .order('started_at', { ascending: false }).limit(30),
       supabase.from('attempts')
         .select('id', { count: 'exact', head: true })
@@ -176,7 +177,7 @@ export default async function AdminPage() {
                 {attempts.map((a) => (
                   <li key={a.id} className="py-2">
                     <span className="block truncate">
-                      {a.papers ? `${a.papers.code} · ${a.papers.title}` : `Topic-wise · ${a.topic_sets?.title ?? ''}`}
+                      {a.papers ? `${a.papers.code} · ${a.papers.title}` : a.custom_title ? `Custom · ${a.custom_title}` : `Topic-wise · ${a.topic_sets?.title ?? ''}`}
                     </span>
                     <span className="text-muted text-xs">
                       {emailOf.get(a.user_id) || 'earlier user'} · {ist(a.started_at)} ·{' '}

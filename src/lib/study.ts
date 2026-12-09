@@ -5,7 +5,7 @@ export type DashboardData = {
   streak: number; best_streak: number; practised_today: boolean;
   open_wrong: number; open_skipped: number; cleared: number; saved: number;
   weak_topics: { code: string; name: string; answered: number; correct: number }[];
-  recent: { kind: 'paper' | 'topic' | 'revision'; title: string | null; href: string | null;
+  recent: { kind: 'paper' | 'topic' | 'revision' | 'custom'; title: string | null; href: string | null;
             submitted_at: string; score: number | null; total: number | null; attempted: number | null }[];
   trend: { at: string; title: string | null; pct: number }[];
   goal: { target_exam: string | null; exam_date: string | null; daily_goal: number } | null;

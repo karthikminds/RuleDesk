@@ -183,8 +183,8 @@ export default async function DashboardPage() {
               <ul className="mt-2 divide-y divide-line">
                 {d.recent.map((r) => (
                   <li key={r.submitted_at} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
-                    <span className={`tag ${r.kind === 'revision' ? 'tag-warn' : r.kind === 'topic' ? 'tag-brand' : 'tag-muted'}`}>
-                      {r.kind === 'revision' ? 'Revision' : r.kind === 'topic' ? 'Topic' : 'Paper'}
+                    <span className={`tag ${r.kind === 'revision' ? 'tag-warn' : r.kind === 'topic' || r.kind === 'custom' ? 'tag-brand' : 'tag-muted'}`}>
+                      {r.kind === 'revision' ? 'Revision' : r.kind === 'topic' ? 'Topic' : r.kind === 'custom' ? 'Custom' : 'Paper'}
                     </span>
                     {r.href ? <Link href={r.href} className="flex-1 min-w-0 truncate font-medium hover:text-brand">{r.title}</Link>
                       : <span className="flex-1 min-w-0 truncate font-medium">{r.title}</span>}

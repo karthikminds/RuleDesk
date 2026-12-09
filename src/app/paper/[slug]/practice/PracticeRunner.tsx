@@ -34,9 +34,15 @@ type TopicRow = {
 const START_ERRORS: Record<string, string> = {
   PASS_REQUIRED: 'Topic-wise exams are part of RuleDesk Pass.',
   TOPIC_TESTS_OFF: 'Topic-wise exams are not open yet.',
+  CUSTOM_TESTS_OFF: 'Custom tests are not open yet.',
+  TOO_FEW: 'Add at least 5 questions to start.',
+  TOO_MANY: 'A custom test can have up to 200 questions.',
+  NO_QUESTIONS: 'There are no questions on these topics yet.',
   NOT_SIGNED_IN: 'Your session expired. Please log in again.',
   NOTHING_TO_REVISE: 'There is nothing to revise in this mode yet. Take a test first, or pick another mode.',
 };
+
+export type CustomSpec = { title: string; counts: Record<string, number> };
 
 export type RevisionSpec = { mode: 'mistakes' | 'weak' | 'mixed' | 'saved'; count: number; topic?: string | null };
 
@@ -49,15 +55,16 @@ export type RevisionSpec = { mode: 'mistakes' | 'weak' | 'mixed' | 'saved'; coun
  */
 export default function PracticeRunner({
   paperId, paperTitle, slug, minutes, questions: givenQuestions,
-  topicSet, plannedCount, backHref, backLabel, revision,
+  topicSet, plannedCount, backHref, backLabel, revision, custom,
 }: {
   paperId?: string; paperTitle: string; slug?: string;
   minutes: number; questions: TestQuestion[];
   topicSet?: string; plannedCount?: number;
   backHref?: string; backLabel?: string;
   revision?: RevisionSpec;
+  custom?: CustomSpec;
 }) {
-  const drawn = Boolean(topicSet || revision);
+  const drawn = Boolean(topicSet || revision || custom);
   const back = backHref ?? `/paper/${slug}`;
   const backText = backLabel ?? 'Back to paper';
   const feedbackFrom = drawn ? back : `/paper/${slug}/practice`;
@@ -125,7 +132,9 @@ export default function PracticeRunner({
         ? await supabase.rpc('start_revision_test', {
             p_mode: revision.mode, p_count: revision.count, p_topic: revision.topic ?? null,
           })
-        : await supabase.rpc('start_topic_test', { p_set: topicSet });
+        : custom
+          ? await supabase.rpc('start_custom_test', { p_title: custom.title, p_counts: custom.counts })
+          : await supabase.rpc('start_topic_test', { p_set: topicSet });
       if (rpcError) {
         const code = Object.keys(START_ERRORS).find((k) => rpcError.message.includes(k));
         setStartError(code ? START_ERRORS[code] : rpcError.message);
@@ -134,7 +143,7 @@ export default function PracticeRunner({
       }
       const picked = (rows ?? []) as TopicRow[];
       if (picked.length === 0) {
-        setStartError(revision ? START_ERRORS.NOTHING_TO_REVISE : 'There are no questions on this topic yet.');
+        setStartError(revision ? START_ERRORS.NOTHING_TO_REVISE : custom ? START_ERRORS.NO_QUESTIONS : 'There are no questions on this topic yet.');
         setStarting(false);
         return;
       }
@@ -175,7 +184,7 @@ export default function PracticeRunner({
       <div className="bg-gradient-to-b from-brand-soft to-bg">
         <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
           <div className="card p-6 sm:p-8">
-            <span className="tag tag-brand">{revision ? 'Revision test' : 'Practice test'}</span>
+            <span className="tag tag-brand">{revision ? 'Revision test' : custom ? 'Custom test' : 'Practice test'}</span>
             <h1 className="mt-3 text-2xl sm:text-3xl">{paperTitle}</h1>
             <dl className="mt-6 grid grid-cols-3 gap-3 text-center">
               {[['Questions', String(count), 'questions'], ['Minutes', String(minutes), 'clock'], ['Negative marks', 'None', 'check']].map(([k, v, icon]) => (

@@ -9,6 +9,7 @@ import Logo from '@/components/Logo';
 import NavLink from '@/components/NavLink';
 import PassNavLink from '@/components/PassNavLink';
 import TopicNavLink from '@/components/TopicNavLink';
+import CustomNavLink from '@/components/CustomNavLink';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const jakarta = Plus_Jakarta_Sans({
@@ -46,6 +47,9 @@ export default function RootLayout({
               <Suspense fallback={null}>
                 <TopicNavLink className={desk} label="Topic tests" />
               </Suspense>
+              <Suspense fallback={null}>
+                <CustomNavLink className={desk} />
+              </Suspense>
               <NavLink href="/concepts" className={desk}>Concept search</NavLink>
               <Suspense fallback={null}>
                 <PassNavLink className={desk} />
@@ -75,6 +79,9 @@ export default function RootLayout({
             <Suspense fallback={null}>
               <TopicNavLink className={phone} label="Topic tests" />
             </Suspense>
+            <Suspense fallback={null}>
+              <CustomNavLink className={phone} />
+            </Suspense>
             <NavLink href="/concepts" className={phone}>Concepts</NavLink>
             <Suspense fallback={null}>
               <PassNavLink className={phone} />
@@ -101,6 +108,9 @@ export default function RootLayout({
               <ul className="mt-3 space-y-2">
                 <li><Link href="/papers" className="hover:text-white">Question papers</Link></li>
                 <li><Link href="/topic-tests" className="hover:text-white">Topic-wise tests</Link></li>
+                <Suspense fallback={null}>
+                  <li className="empty:hidden"><CustomNavLink className="hover:text-white" /></li>
+                </Suspense>
                 <li><Link href="/concepts" className="hover:text-white">Concept search</Link></li>
               </ul>
             </div>

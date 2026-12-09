@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { isOpenAccess } from '@/lib/trial';
-import PdfViewer from './PdfViewer';
+import ViewerLoader from './ViewerLoader';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -47,7 +47,7 @@ export default async function PaperViewPage({ params }: { params: Promise<{ slug
           </p>
         </div>
       </div>
-      <PdfViewer src={`/paper/${slug}/file`} />
+      <ViewerLoader src={`/paper/${slug}/file`} />
     </div>
   );
 }

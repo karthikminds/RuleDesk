@@ -63,8 +63,7 @@ export default async function PlansPage() {
           <span className="text-ok mt-0.5"><Icon name="check" size={20} /></span>
           <p>
             <strong className="text-ink">Everything is free during the trial run.</strong>{' '}
-            You don’t need a plan right now. Paid plans start after the trial, and
-            we’ll announce it on the site before they do.
+            You don’t need a plan right now. Paid plans start after the trial.
           </p>
         </div>
       )}

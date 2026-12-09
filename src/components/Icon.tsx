@@ -14,6 +14,7 @@ const paths = {
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   key: <><circle cx="8" cy="15" r="4" /><path d="M11 12l8-8M16 7l2 2" /></>,
   flame: <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.5 4-8.8.5 2 1.6 3.2 2.9 3.9.3-1.5 1-3 2.1-4.4 1.6 2.6 2 5.2 2 9.3 0 3.6-1.9 6.2-4.5 6.2z" />,
+  chat: <path d="M5 5h14v10H10l-4 4v-4H5z" />,
   target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" /></>,
 } satisfies Record<string, React.ReactNode>;
 

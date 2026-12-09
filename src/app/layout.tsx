@@ -10,6 +10,7 @@ import NavLink from '@/components/NavLink';
 import PassNavLink from '@/components/PassNavLink';
 import TopicNavLink from '@/components/TopicNavLink';
 import CustomNavLink from '@/components/CustomNavLink';
+import DiscussNavLink from '@/components/DiscussNavLink';
 import ThemeToggle from '@/components/ThemeToggle';
 import { THEME_SCRIPT } from '@/lib/theme';
 
@@ -58,6 +59,9 @@ export default function RootLayout({
               </Suspense>
               <NavLink href="/concepts" className={desk}>Concept search</NavLink>
               <Suspense fallback={null}>
+                <DiscussNavLink className={desk} />
+              </Suspense>
+              <Suspense fallback={null}>
                 <PassNavLink className={desk} />
               </Suspense>
             </nav>
@@ -91,6 +95,9 @@ export default function RootLayout({
             </Suspense>
             <NavLink href="/concepts" className={phone}>Concepts</NavLink>
             <Suspense fallback={null}>
+              <DiscussNavLink className={phone} />
+            </Suspense>
+            <Suspense fallback={null}>
               <PassNavLink className={phone} />
             </Suspense>
             <NavLink href="/contribute" className={phone}>Upload a paper</NavLink>
@@ -119,6 +126,9 @@ export default function RootLayout({
                   <li className="empty:hidden"><CustomNavLink className="hover:text-white" /></li>
                 </Suspense>
                 <li><Link href="/concepts" className="hover:text-white">Concept search</Link></li>
+                <Suspense fallback={null}>
+                  <li className="empty:hidden"><DiscussNavLink className="hover:text-white" label="Discussion board" /></li>
+                </Suspense>
               </ul>
             </div>
             <div>

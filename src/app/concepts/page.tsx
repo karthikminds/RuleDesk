@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import { navFlags } from '@/lib/navFlags';
 
 export const metadata = { title: 'Concept search' };
 
@@ -26,6 +27,7 @@ export default async function ConceptsPage({
     if (e) error = e.message;
     hits = (data ?? []) as Hit[];
   }
+  const discuss = hits.length > 0 && (await navFlags()).discussions;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -77,9 +79,14 @@ export default async function ConceptsPage({
               </div>
             )}
 
-            <Link href={`/paper/${h.paper_slug}`} className="inline-block mt-3 text-sm text-brand font-semibold">
-              From paper {h.paper_code} →
-            </Link>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+              <Link href={`/paper/${h.paper_slug}`} className="text-brand">
+                From paper {h.paper_code} →
+              </Link>
+              {discuss && (
+                <Link href={`/discuss?q=${h.question_id}`} className="text-brand">Discuss this question</Link>
+              )}
+            </div>
           </article>
         ))}
       </div>

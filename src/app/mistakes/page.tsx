@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { navFlags } from '@/lib/navFlags';
 import AutoSubmitSelect from '@/components/AutoSubmit';
 import SaveQuestionButton from '@/components/SaveQuestionButton';
 import StudentNav from '@/components/StudentNav';
@@ -38,6 +39,7 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?next=/mistakes');
+  const discuss = (await navFlags()).discussions;
 
   const validPaper = paper && /^[0-9a-f-]{36}$/i.test(paper) ? paper : null;
   const [{ data: rows }, { data: f }] = await Promise.all([
@@ -176,6 +178,12 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
                     <p className="mt-3 text-xs text-muted">
                       <span className="code">{q.paper_code}</span> Q{q.q_no} ·{' '}
                       <Link href={`/paper/${q.paper_slug}`} className="text-brand">{q.paper_title}</Link>
+                      {discuss && (
+                        <>
+                          {' · '}
+                          <Link href={`/discuss?q=${q.question_id}`} className="text-brand font-semibold">Discuss</Link>
+                        </>
+                      )}
                     </p>
                     <div className="mt-3 border-t border-line pt-3 flex flex-wrap items-start gap-2">
                       {tab.key !== 'saved' && (

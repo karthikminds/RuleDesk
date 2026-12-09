@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import ImportPanel from './ImportPanel';
 import PaperRow from './PaperRow';
 import SubmissionRow, { type SubmissionView } from './SubmissionRow';
+import ReportRow, { type ReportView } from './ReportRow';
 import type { Paper } from '@/lib/types';
 import { isOpenAccess } from '@/lib/trial';
 
@@ -54,7 +55,8 @@ export default async function AdminPage() {
   const [{ data: papers }, { count: questionCount }, { count: ruleCount }, { count: topicCount },
     openAccess, { data: feedbackRows }, { data: signupRows, count: userCount },
     { data: attemptRows, count: attemptCount }, { count: submittedCount }, { count: newThisWeek },
-    { data: pendingRows }, { data: reviewedRows }] =
+    { data: pendingRows }, { data: reviewedRows }, { data: reportRows }, { count: threadCount },
+    { count: replyCount }, discussLive] =
     await Promise.all([
       supabase.from('papers')
         .select('id,code,title,question_count,status,access')
@@ -86,7 +88,12 @@ export default async function AdminPage() {
         .select('id,user_id,organisation,post,exam_year,note,file_path,file_name,file_size,status,review_note,created_at,subscriptions(expires_at)')
         .neq('status', 'pending')
         .order('reviewed_at', { ascending: false }).limit(20),
+      supabase.rpc('discussion_open_reports'),
+      supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible'),
+      supabase.from('discussion_replies').select('id', { count: 'exact', head: true }).eq('status', 'visible'),
+      supabase.rpc('discussions_live').then((r) => Boolean(r.data)),
     ]);
+  const reports = (reportRows ?? []) as ReportView[];
   const signups = (signupRows ?? []) as Signup[];
   const attempts = (attemptRows ?? []) as unknown as AttemptRow[];
   const emailOf = new Map(signups.map((u) => [u.id, u.email ?? u.full_name ?? '']));
@@ -231,6 +238,25 @@ export default async function AdminPage() {
         ) : (
           <ul className="mt-2 divide-y divide-line">
             {subViews.map((v) => <SubmissionRow key={v.id} s={v} />)}
+          </ul>
+        )}
+      </section>
+
+      <section id="discussions" className="card p-6">
+        <h2 className="text-lg font-bold">
+          Discussion board: {discussLive ? 'open to everyone' : 'preview, only admins see it'}
+        </h2>
+        <p className="text-muted text-sm mt-1">
+          {threadCount ?? 0} discussions and {replyCount ?? 0} replies on the board. Controlled by{' '}
+          <code>app_settings.discussions_live</code>. A post that three people report is hidden until
+          you look at it. You can also hide or delete any post from its own page.
+        </p>
+        <h3 className="font-bold mt-5">Reported posts ({reports.length})</h3>
+        {reports.length === 0 ? (
+          <p className="text-muted text-sm mt-1">Nothing reported.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line">
+            {reports.map((r) => <ReportRow key={`${r.kind}-${r.id}`} r={r} />)}
           </ul>
         )}
       </section>

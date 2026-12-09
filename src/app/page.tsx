@@ -106,6 +106,9 @@ export default async function Home() {
   const [{ data: { user } }, flags] = await Promise.all([supabase.auth.getUser(), navFlags()]);
   const signedIn = Boolean(user);
   const customVisible = flags.customTests;
+  const discussionCount = flags.discussions
+    ? (await supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible')).count ?? 0
+    : null;
 
   const hit = ((sample ?? []) as Hit[]).find((h) => h.rule_citation && !h.locked && h.correct_text);
   let hitOptions: [string, string][] = [];
@@ -223,6 +226,7 @@ export default async function Home() {
             papers: paperCount, questions: questionCount, orgs: orgsWithPapers.length,
             topicSets: topicsVisible ? setTotal : null,
             examModels: customVisible ? EXAM_MODELS.length : null,
+            discussions: discussionCount,
             signedIn, openAccess,
           }} />
         {qotd && <div className="mt-6 lg:hidden">{qotd}</div>}

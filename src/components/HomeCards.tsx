@@ -7,6 +7,7 @@ export type HomeCardData = {
   orgs: number;
   topicSets: number | null; // null: topic tests hidden
   examModels: number | null; // null: custom test hidden
+  discussions: number | null; // null: discussion board hidden
   signedIn: boolean;
   openAccess: boolean;
 };
@@ -81,7 +82,19 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
       line: 'Open every paper, answer and rule position for the length of your Pass.',
       cta: 'See plans',
     },
+    ...(d.discussions !== null ? [{
+      href: '/discuss', icon: 'chat' as IconName, tone: 'bg-teal-soft text-teal',
+      title: 'Discussion board',
+      line: 'Stuck on a question or a rule? Ask other candidates, or help someone with what you know.',
+      meta: d.discussions > 0 ? `${n(d.discussions)} discussions` : 'Start the first discussion',
+      cta: 'Join the discussion',
+    }] : []),
   ];
+
+  // The last card stretches to the end of its row, so the grid never ends on a gap.
+  const slots = cards.reduce((s, c) => s + (c.wide ? 2 : 1), 0);
+  const lastSpan = ['', 'lg:col-span-4', 'lg:col-span-3', 'lg:col-span-2'][slots % 4];
+  const lastSpanPhone = slots % 2 ? 'col-span-2' : '';
 
   return (
     <section className="mt-6" aria-labelledby="home-cards">
@@ -90,9 +103,10 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
         <p className="hidden sm:block text-sm text-muted">Pick where you want to start.</p>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {cards.map((c) => (
+        {cards.map((c, i) => (
           <div key={c.href}
-            className={`card relative flex flex-col gap-2 p-3.5 sm:p-5 hover:border-brand transition-colors ${c.wide ? 'col-span-2' : ''}`}>
+            className={`card relative flex flex-col gap-2 p-3.5 sm:p-5 hover:border-brand transition-colors ${c.wide ? 'col-span-2' : ''} ${
+              i === cards.length - 1 && !c.wide ? `${lastSpanPhone} ${lastSpan}` : ''}`}>
             <div className="flex items-center gap-3">
               <span className={`icon-tile ${c.tone}`}><Icon name={c.icon} size={20} /></span>
               <h3 className="text-[0.95rem] sm:text-base leading-tight">

@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import Icon, { type IconName } from '@/components/Icon';
 import PaperCard from '@/components/PaperCard';
+import HomeCards from '@/components/HomeCards';
+import { EXAM_MODELS } from '@/lib/customTests';
+import { navFlags } from '@/lib/navFlags';
 import { createClient } from '@/lib/supabase/server';
 import { isOpenAccess } from '@/lib/trial';
 import { topicSetCounts, topicSettings, topicTestsVisible, type TopicSet } from '@/lib/topicTests';
@@ -33,7 +36,11 @@ const FEATURED_SETS = ['TW-02', 'TW-01', 'TW-03', 'TW-06', 'TW-09', 'TW-10'];
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-IN');
 const initials = (s: string) => s.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: { searchParams: Promise<{ preview?: string }> }) {
+  // The card layout is a preview at /?preview=cards until it is switched on for everyone.
+  const cardsLayout = (await searchParams).preview === 'cards';
   const supabase = await createClient();
   const day = Math.floor(Date.now() / 86_400_000);
   const term = SAMPLE_TERMS[day % SAMPLE_TERMS.length];
@@ -98,6 +105,14 @@ export default async function Home() {
       .filter((s): s is TopicSet => Boolean(s))
       .map((s) => ({ ...s, questions: counts.get(s.code) ?? 0 }))
       .filter((s) => s.questions > 0);
+  }
+
+  let signedIn = false;
+  let customVisible = false;
+  if (cardsLayout) {
+    const [{ data: { user } }, flags] = await Promise.all([supabase.auth.getUser(), navFlags()]);
+    signedIn = Boolean(user);
+    customVisible = flags.customTests;
   }
 
   const hit = ((sample ?? []) as Hit[]).find((h) => h.rule_citation && !h.locked && h.correct_text);
@@ -218,6 +233,14 @@ export default async function Home() {
           )}
         </div>
 
+        {cardsLayout ? (
+          <HomeCards d={{
+            papers: paperCount, questions: questionCount, orgs: orgsWithPapers.length,
+            topicSets: topicsVisible ? setTotal : null,
+            examModels: customVisible ? EXAM_MODELS.length : null,
+            signedIn, openAccess,
+          }} />
+        ) : (
         <dl className="card mt-4 grid grid-cols-2 lg:grid-cols-4">
           {stats.map(([icon, label, value, tone], i) => (
             <div key={label} className={`flex items-center gap-3 px-4 py-4 sm:px-5 ${i % 2 ? 'border-l' : ''} ${i >= 2 ? 'border-t lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''} border-line`}>
@@ -229,6 +252,7 @@ export default async function Home() {
             </div>
           ))}
         </dl>
+        )}
       </section>
 
       {posts.length > 0 && (

@@ -244,3 +244,9 @@ h2, h3 { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Question papers are view-only: printing the viewer page prints a note instead. */
+@media print {
+  .pdf-viewer { display: none !important; }
+  .pdf-print-note { display: block !important; }
+}

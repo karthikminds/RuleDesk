@@ -139,6 +139,47 @@ export default async function Home({
       : ['book', 'Rule positions', 'Every answer', 'bg-review-soft text-review'],
   ];
 
+  const qotd = hit ? (
+            <figure className="card !rounded-2xl overflow-hidden shadow-[0_12px_30px_rgba(33,85,214,.12)]">
+              <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                <span className="tag tag-brand">Question of the day</span>
+                <Link href={`/paper/${hit.paper_slug}`} className="code hover:text-brand">{hit.paper_code}</Link>
+              </div>
+              <div className="p-4">
+                <p className="font-semibold leading-snug">{hit.question}</p>
+                {hitOptions.length >= 2 ? (
+                  <ul className="mt-3 space-y-2 text-[0.95rem]">
+                    {hitOptions.map(([l, t]) => {
+                      const right = t === hit.correct_text;
+                      return (
+                        <li key={l} className={`opt ${right ? 'ok' : ''}`}>
+                          <span className="opt-l" aria-hidden>{l}</span>
+                          <span className="flex-1">{optText(l, t)}</span>
+                          {right && <span className="text-xs font-semibold text-ok">Answer</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="opt ok mt-3 text-[0.95rem]">
+                    <span className="opt-l" aria-hidden>✓</span>
+                    <span><span className="sr-only">Answer: </span>{hit.correct_text}</span>
+                  </p>
+                )}
+                <div className="rulebox mt-3">
+                  <p className="text-xs font-semibold text-brand">Rule position</p>
+                  <p className="mt-0.5">{hit.rule_citation}</p>
+                </div>
+                <figcaption className="mt-3 flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted">One of {n(questionCount)} questions</span>
+                  <Link href={`/concepts?q=${encodeURIComponent(term)}`} className="text-brand font-semibold hover:underline">
+                    More on {term} →
+                  </Link>
+                </figcaption>
+              </div>
+            </figure>
+  ) : null;
+
   return (
     <>
       {openAccess && (
@@ -191,46 +232,7 @@ export default async function Home({
             )}
           </div>
 
-          {hit && (
-            <figure className="card !rounded-2xl overflow-hidden shadow-[0_12px_30px_rgba(33,85,214,.12)]">
-              <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <span className="tag tag-brand">Question of the day</span>
-                <Link href={`/paper/${hit.paper_slug}`} className="code hover:text-brand">{hit.paper_code}</Link>
-              </div>
-              <div className="p-4">
-                <p className="font-semibold leading-snug">{hit.question}</p>
-                {hitOptions.length >= 2 ? (
-                  <ul className="mt-3 space-y-2 text-[0.95rem]">
-                    {hitOptions.map(([l, t]) => {
-                      const right = t === hit.correct_text;
-                      return (
-                        <li key={l} className={`opt ${right ? 'ok' : ''}`}>
-                          <span className="opt-l" aria-hidden>{l}</span>
-                          <span className="flex-1">{optText(l, t)}</span>
-                          {right && <span className="text-xs font-semibold text-ok">Answer</span>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p className="opt ok mt-3 text-[0.95rem]">
-                    <span className="opt-l" aria-hidden>✓</span>
-                    <span><span className="sr-only">Answer: </span>{hit.correct_text}</span>
-                  </p>
-                )}
-                <div className="rulebox mt-3">
-                  <p className="text-xs font-semibold text-brand">Rule position</p>
-                  <p className="mt-0.5">{hit.rule_citation}</p>
-                </div>
-                <figcaption className="mt-3 flex items-center justify-between gap-3 text-sm">
-                  <span className="text-muted">One of {n(questionCount)} questions</span>
-                  <Link href={`/concepts?q=${encodeURIComponent(term)}`} className="text-brand font-semibold hover:underline">
-                    More on {term} →
-                  </Link>
-                </figcaption>
-              </div>
-            </figure>
-          )}
+          {hit && (cardsLayout ? <div className="hidden lg:block">{qotd}</div> : qotd)}
         </div>
 
         {cardsLayout ? (
@@ -240,7 +242,9 @@ export default async function Home({
             examModels: customVisible ? EXAM_MODELS.length : null,
             signedIn, openAccess,
           }} />
-        ) : (
+        ) : null}
+        {cardsLayout && qotd && <div className="mt-6 lg:hidden">{qotd}</div>}
+        {cardsLayout ? null : (
         <dl className="card mt-4 grid grid-cols-2 lg:grid-cols-4">
           {stats.map(([icon, label, value, tone], i) => (
             <div key={label} className={`flex items-center gap-3 px-4 py-4 sm:px-5 ${i % 2 ? 'border-l' : ''} ${i >= 2 ? 'border-t lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''} border-line`}>

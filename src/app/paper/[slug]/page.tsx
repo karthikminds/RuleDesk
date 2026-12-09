@@ -20,7 +20,9 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
 
   const { data: paperRow } = await supabase
     .from('papers')
-    .select('*,organisations(slug,name,ministry,category)')
+    // Never select('*') here: drive_url is not readable by visitors. The paper
+    // file is served by /paper/<slug>/file to the in-site viewer instead.
+    .select('id,code,slug,org_id,title,post,exam_year,exam_date_text,paper_type,focus,access,language,has_answer_key,has_pdf,source_url,duration_min,question_count,status,organisations(slug,name,ministry,category)')
     .eq('slug', slug)
     .maybeSingle();
 
@@ -240,14 +242,14 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
             </section>
           )}
 
-          {canRead && ((paper.drive_url && !paper.pdf_key) || paper.source_url) && (
+          {canRead && (paper.has_pdf || paper.source_url) && (
             <section className="card divide-y divide-line text-sm">
-              {paper.drive_url && !paper.pdf_key && (
-                <a href={paper.drive_url} target="_blank" rel="noreferrer"
+              {paper.has_pdf && (
+                <Link href={`/paper/${slug}/view`}
                    className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-bg">
-                  <span className="flex items-center gap-2.5"><Icon name="doc" className="text-brand" />Question paper (PDF)</span>
-                  <span className="text-brand font-semibold">Open ↗</span>
-                </a>
+                  <span className="flex items-center gap-2.5"><Icon name="doc" className="text-brand" />Question paper</span>
+                  <span className="text-brand font-semibold">View →</span>
+                </Link>
               )}
               {paper.source_url && (
                 <a href={paper.source_url} target="_blank" rel="noreferrer"

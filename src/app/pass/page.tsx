@@ -1,11 +1,16 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { isOpenAccess } from '@/lib/trial';
+import { rpcFlag } from '@/lib/rpcFlag';
 
 export const metadata = { title: 'RuleDesk Pass' };
 
 export default async function PassPage() {
   const supabase = await createClient();
+
+  // The Plans tab replaces this page once it is visible.
+  if (await rpcFlag(supabase, 'plans_visible')) redirect('/plans');
 
   if (await isOpenAccess(supabase)) {
     return (

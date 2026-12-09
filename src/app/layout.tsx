@@ -11,6 +11,8 @@ import PassNavLink from '@/components/PassNavLink';
 import TopicNavLink from '@/components/TopicNavLink';
 import CustomNavLink from '@/components/CustomNavLink';
 import DiscussNavLink from '@/components/DiscussNavLink';
+import PlansNavLink from '@/components/PlansNavLink';
+import FooterPlansLink from '@/components/FooterPlansLink';
 import ThemeToggle from '@/components/ThemeToggle';
 import { THEME_SCRIPT } from '@/lib/theme';
 
@@ -62,6 +64,9 @@ export default function RootLayout({
                 <DiscussNavLink className={desk} />
               </Suspense>
               <Suspense fallback={null}>
+                <PlansNavLink className={desk} />
+              </Suspense>
+              <Suspense fallback={null}>
                 <PassNavLink className={desk} />
               </Suspense>
             </nav>
@@ -96,6 +101,9 @@ export default function RootLayout({
             <NavLink href="/concepts" className={phone}>Concepts</NavLink>
             <Suspense fallback={null}>
               <DiscussNavLink className={phone} />
+            </Suspense>
+            <Suspense fallback={null}>
+              <PlansNavLink className={phone} />
             </Suspense>
             <Suspense fallback={null}>
               <PassNavLink className={phone} />
@@ -136,7 +144,9 @@ export default function RootLayout({
               <ul className="mt-3 space-y-2">
                 <li><Link href="/contribute" className="hover:text-white">Upload a paper</Link></li>
                 <li><Link href="/feedback" className="hover:text-white">Feedback</Link></li>
-                <li><Link href="/pass" className="hover:text-white">RuleDesk Pass</Link></li>
+                <Suspense fallback={null}>
+                  <li><FooterPlansLink className="hover:text-white" /></li>
+                </Suspense>
               </ul>
             </div>
             <div>

@@ -107,6 +107,9 @@ export default async function Home() {
   const signedIn = Boolean(user);
   const customVisible = flags.customTests;
   // Signed-out visitors can't read the board, so they get no count.
+  const plansFrom = !flags.plans ? null
+    : ((await supabase.from('plans').select('price_paise').eq('is_active', true).gt('price_paise', 0)
+        .order('price_paise').limit(1)).data?.[0]?.price_paise ?? null);
   const discussionCount = !flags.discussions ? null : !signedIn ? 0
     : (await supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible')).count ?? 0;
 
@@ -227,6 +230,7 @@ export default async function Home() {
             topicSets: topicsVisible ? setTotal : null,
             examModels: customVisible ? EXAM_MODELS.length : null,
             discussions: discussionCount,
+            plansFrom: plansFrom === null ? null : plansFrom / 100,
             signedIn, openAccess,
           }} />
         {qotd && <div className="mt-6 lg:hidden">{qotd}</div>}

@@ -8,6 +8,7 @@ export type HomeCardData = {
   topicSets: number | null; // null: topic tests hidden
   examModels: number | null; // null: custom test hidden
   discussions: number | null; // null: discussion board hidden
+  plansFrom: number | null; // lowest plan price in rupees; null: Plans tab hidden
   signedIn: boolean;
   openAccess: boolean;
 };
@@ -25,7 +26,7 @@ const n = (v: number) => v.toLocaleString('en-IN');
  * sit in a strip under the hero now sit on the cards they belong to.
  */
 export default function HomeCards({ d }: { d: HomeCardData }) {
-  const cards: Card[] = [
+  const all: Card[] = [
     {
       href: '/papers', icon: 'doc', tone: 'bg-brand-soft text-brand', wide: true,
       title: 'Question papers',
@@ -71,6 +72,14 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
         : 'Upload a paper we don’t have. Once it’s checked, you get a week of full access.',
       cta: 'Upload',
     },
+    ...(d.plansFrom !== null ? [{
+      href: '/plans', icon: 'key' as IconName, tone: 'bg-review-soft text-review',
+      title: 'Plans',
+      line: d.openAccess
+        ? 'See the plans for full access. Everything is free while the trial run is on.'
+        : 'Full access to every paper, answer and rule position, for 15 days up to a year.',
+      meta: `From ₹${n(d.plansFrom)}`, cta: 'See plans',
+    }] : []),
     d.openAccess ? {
       href: '/feedback', icon: 'check', tone: 'bg-ok-soft text-ok',
       title: 'Feedback',
@@ -90,6 +99,8 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
       cta: 'Join the discussion',
     }] : []),
   ];
+  // Once the Plans tab is visible, its card replaces the old Pass card.
+  const cards = all.filter((c) => c.href !== '/pass' || d.plansFrom === null);
 
   // The last card stretches to the end of its row, so the grid never ends on a gap.
   const slots = cards.reduce((s, c) => s + (c.wide ? 2 : 1), 0);

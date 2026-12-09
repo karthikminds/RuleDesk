@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { rpcFlag } from './rpcFlag';
 
 /**
  * Exam models for Custom tests. These are RuleDesk practice patterns, worked
@@ -80,16 +81,12 @@ export const MIN_TOTAL = 5;
 
 /** True when the Custom test tab is live, or when an admin is looking (preview). */
 export async function customTestsVisible(supabase: SupabaseClient): Promise<boolean> {
-  const { data, error } = await supabase.rpc('custom_tests_visible');
-  if (error) return false;
-  return Boolean(data);
+  return rpcFlag(supabase, 'custom_tests_visible');
 }
 
 /** True only when the tab is switched on for everyone. */
 export async function customTestsLive(supabase: SupabaseClient): Promise<boolean> {
-  const { data, error } = await supabase.rpc('custom_tests_live');
-  if (error) return false;
-  return Boolean(data);
+  return rpcFlag(supabase, 'custom_tests_live');
 }
 
 /** "TW-08:25,TW-07:25" <-> { 'TW-08': 25, 'TW-07': 25 } for the start link. */

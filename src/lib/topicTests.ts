@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { rpcFlag } from './rpcFlag';
 
 export type TopicSet = {
   code: string; slug: string; title: string;
@@ -7,9 +8,7 @@ export type TopicSet = {
 
 /** True when the topic-wise exams are live, or when an admin is looking (preview). */
 export async function topicTestsVisible(supabase: SupabaseClient): Promise<boolean> {
-  const { data, error } = await supabase.rpc('topic_tests_visible');
-  if (error) return false;
-  return Boolean(data);
+  return rpcFlag(supabase, 'topic_tests_visible');
 }
 
 type Config = { live: boolean; questions: number; minutes: number };

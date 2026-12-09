@@ -1,5 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
-import { customTestsVisible } from '@/lib/customTests';
+import { navFlags } from '@/lib/navFlags';
 import NavLink from './NavLink';
 
 /**
@@ -7,7 +6,6 @@ import NavLink from './NavLink';
  * is 'true'; until then only admins see it, as a preview.
  */
 export default async function CustomNavLink({ className, label = 'Custom test' }: { className: string; label?: string }) {
-  const supabase = await createClient();
-  if (!(await customTestsVisible(supabase))) return null;
+  if (!(await navFlags()).customTests) return null;
   return <NavLink href="/custom-test" className={className}>{label}</NavLink>;
 }

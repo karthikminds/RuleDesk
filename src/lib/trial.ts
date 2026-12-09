@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { rpcFlag } from './rpcFlag';
 
 /**
  * True while the trial run is on (`app_settings.open_access = 'true'`).
@@ -8,7 +9,5 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * switch off brings back the free quota and the Pass with no code change.
  */
 export async function isOpenAccess(supabase: SupabaseClient): Promise<boolean> {
-  const { data, error } = await supabase.rpc('open_access');
-  if (error) return false;
-  return Boolean(data);
+  return rpcFlag(supabase, 'open_access');
 }

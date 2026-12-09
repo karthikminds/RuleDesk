@@ -1,41 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
 /**
  * "Continue with Google" for the log-in and sign-up pages.
  *
- * The button only appears once the Google provider is switched on in
- * Supabase Auth: it asks Supabase's public auth settings on load and stays
- * hidden until `external.google` is true. So the code can go live before the
- * Google Cloud and Supabase setup is done, and turns itself on afterwards.
+ * Rendered straight away with the rest of the form. It used to wait for a
+ * call to Supabase's public auth settings before showing, which made it pop
+ * in a second or two after the page. Google is switched on in Supabase now;
+ * if it is ever switched off, a click shows the error message below.
  *
  * New Google users get the same profile row as an email sign-up: the
  * `on_auth_user_created` trigger copies their email and Google name.
  */
 export default function GoogleButton({ next, label }: { next: string; label: string }) {
-  const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) return;
-    let cancelled = false;
-    fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s) => {
-        if (!cancelled && s?.external?.google === true) setEnabled(true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (!enabled) return null;
 
   async function go() {
     setError(null);

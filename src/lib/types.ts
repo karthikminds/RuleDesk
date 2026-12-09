@@ -28,9 +28,12 @@ export type Paper = {
   pdf_key: string | null;
   source_url: string | null;
   source_note: string | null;
-  drive_url: string | null;
-  // Link to the solved/answer PDF. Premium: never render this to the public —
-  // it is a shareable Drive URL. Use has_answer_key for display instead.
+  // Not readable by visitors (column not granted to anon/authenticated).
+  // Pages use has_pdf; the file itself comes from /paper/<slug>/file.
+  drive_url?: string | null;
+  // True when a question paper file is stored (Drive or R2).
+  has_pdf?: boolean;
+  // Link to the solved/answer PDF. Not readable by visitors either.
   answer_drive_url?: string | null;
   duration_min: number | null;
   question_count: number;

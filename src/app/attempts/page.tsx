@@ -11,6 +11,7 @@ type Row = {
   papers: { slug: string; title: string } | null;
   topic_sets: { slug: string; title: string } | null;
   custom_title: string | null;
+  mode: string | null;
 };
 
 export default async function AttemptsPage() {
@@ -20,7 +21,7 @@ export default async function AttemptsPage() {
 
   const { data } = await supabase
     .from('attempts')
-    .select('id,started_at,submitted_at,score,total,attempted,seconds_taken,custom_title,papers(slug,title),topic_sets(slug,title)')
+    .select('id,started_at,submitted_at,score,total,attempted,seconds_taken,custom_title,mode,papers(slug,title),topic_sets(slug,title)')
     .order('started_at', { ascending: false })
     .limit(100);
 
@@ -51,6 +52,7 @@ export default async function AttemptsPage() {
               <li key={r.id} className="card p-5">
                 <div className="flex flex-wrap gap-3 items-baseline">
                   <span className="font-semibold">{r.papers?.title ?? (r.topic_sets ? `Topic-wise: ${r.topic_sets.title}` : r.custom_title ? `Custom: ${r.custom_title}` : 'Paper')}</span>
+                  {r.mode === 'practice' && <span className="tag tag-muted">Practice mode</span>}
                   <span className="text-sm text-muted">
                     {new Date(r.submitted_at!).toLocaleDateString('en-IN', {
                       day: 'numeric', month: 'short', year: 'numeric',

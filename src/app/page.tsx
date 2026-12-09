@@ -108,8 +108,7 @@ export default async function Home() {
   const customVisible = flags.customTests;
   // Signed-out visitors can't read the board, so they get no count.
   const discussionCount = !flags.discussions ? null : !signedIn ? 0
-    : (await supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible')).count ?? 0
-    : null;
+    : (await supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible')).count ?? 0;
 
   const hit = ((sample ?? []) as Hit[]).find((h) => h.rule_citation && !h.locked && h.correct_text);
   let hitOptions: [string, string][] = [];

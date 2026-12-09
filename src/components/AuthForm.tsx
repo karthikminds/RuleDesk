@@ -117,6 +117,11 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             {mode === 'signup' && (
               <span className="text-xs text-muted">At least 8 characters.</span>
             )}
+            {mode === 'login' && (
+              <Link href="/forgot-password" className="text-xs text-brand font-semibold inline-block mt-1">
+                Forgot password?
+              </Link>
+            )}
           </label>
 
           {error && (

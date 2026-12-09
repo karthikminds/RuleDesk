@@ -36,11 +36,7 @@ const FEATURED_SETS = ['TW-02', 'TW-01', 'TW-03', 'TW-06', 'TW-09', 'TW-10'];
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-IN');
 const initials = (s: string) => s.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
 
-export default async function Home({
-  searchParams,
-}: { searchParams: Promise<{ preview?: string }> }) {
-  // The card layout is a preview at /?preview=cards until it is switched on for everyone.
-  const cardsLayout = (await searchParams).preview === 'cards';
+export default async function Home() {
   const supabase = await createClient();
   const day = Math.floor(Date.now() / 86_400_000);
   const term = SAMPLE_TERMS[day % SAMPLE_TERMS.length];
@@ -107,13 +103,9 @@ export default async function Home({
       .filter((s) => s.questions > 0);
   }
 
-  let signedIn = false;
-  let customVisible = false;
-  if (cardsLayout) {
-    const [{ data: { user } }, flags] = await Promise.all([supabase.auth.getUser(), navFlags()]);
-    signedIn = Boolean(user);
-    customVisible = flags.customTests;
-  }
+  const [{ data: { user } }, flags] = await Promise.all([supabase.auth.getUser(), navFlags()]);
+  const signedIn = Boolean(user);
+  const customVisible = flags.customTests;
 
   const hit = ((sample ?? []) as Hit[]).find((h) => h.rule_citation && !h.locked && h.correct_text);
   let hitOptions: [string, string][] = [];
@@ -130,14 +122,6 @@ export default async function Home({
   const optText = (l: string, t: string) => t.replace(new RegExp(`^\\s*\\(?${l}\\s*[).:]\\s*`, 'i'), '');
   const recent = (latest ?? []) as unknown as Paper[];
 
-  const stats: [IconName, string, string, string][] = [
-    ['doc', 'Question papers', n(paperCount), 'bg-brand-soft text-brand'],
-    ['questions', 'Questions with answers', n(questionCount), 'bg-ok-soft text-ok'],
-    ['building', 'Organisations', n(orgsWithPapers.length), 'bg-warn-soft text-warn'],
-    topicsVisible
-      ? ['layers', 'Topic-wise tests', n(setTotal), 'bg-review-soft text-review']
-      : ['book', 'Rule positions', 'Every answer', 'bg-review-soft text-review'],
-  ];
 
   const qotd = hit ? (
             <figure className="card !rounded-2xl overflow-hidden shadow-[0_12px_30px_rgba(33,85,214,.12)]">
@@ -232,31 +216,16 @@ export default async function Home({
             )}
           </div>
 
-          {hit && (cardsLayout ? <div className="hidden lg:block">{qotd}</div> : qotd)}
+          {qotd && <div className="hidden lg:block">{qotd}</div>}
         </div>
 
-        {cardsLayout ? (
-          <HomeCards d={{
+        <HomeCards d={{
             papers: paperCount, questions: questionCount, orgs: orgsWithPapers.length,
             topicSets: topicsVisible ? setTotal : null,
             examModels: customVisible ? EXAM_MODELS.length : null,
             signedIn, openAccess,
           }} />
-        ) : null}
-        {cardsLayout && qotd && <div className="mt-6 lg:hidden">{qotd}</div>}
-        {cardsLayout ? null : (
-        <dl className="card mt-4 grid grid-cols-2 lg:grid-cols-4">
-          {stats.map(([icon, label, value, tone], i) => (
-            <div key={label} className={`flex items-center gap-3 px-4 py-4 sm:px-5 ${i % 2 ? 'border-l' : ''} ${i >= 2 ? 'border-t lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''} border-line`}>
-              <span className={`icon-tile ${tone}`}><Icon name={icon} size={20} /></span>
-              <span>
-                <dt className="text-xs sm:text-sm text-muted">{label}</dt>
-                <dd className="font-display text-lg sm:text-xl font-bold">{value}</dd>
-              </span>
-            </div>
-          ))}
-        </dl>
-        )}
+        {qotd && <div className="mt-6 lg:hidden">{qotd}</div>}
       </section>
 
       {posts.length > 0 && (

@@ -114,15 +114,15 @@ export default function PdfViewer({ src }: { src: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    let loaded: PDFDocumentProxy | null = null;
-    setStatus('loading');
-    setProgress(0);
+    let task: { destroy: () => Promise<void> } | null = null;
     (async () => {
       try {
         const [pdfjs, data] = await Promise.all([loadPdfJs(), fetchPaper(src, (p) => !cancelled && setProgress(p))]);
         if (cancelled) return;
-        loaded = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
-        if (cancelled) { loaded.destroy(); return; }
+        const loading = pdfjs.getDocument({ data });
+        task = loading;
+        const loaded = await loading.promise;
+        if (cancelled) return;
         setDoc(loaded);
         setStatus('ready');
       } catch (e) {
@@ -130,7 +130,7 @@ export default function PdfViewer({ src }: { src: string }) {
         if (!cancelled) setStatus('error');
       }
     })();
-    return () => { cancelled = true; loaded?.destroy(); };
+    return () => { cancelled = true; task?.destroy(); };
   }, [src, attempt]);
 
   // Fit pages to the width of the reading area, and follow resizes and rotation.
@@ -189,7 +189,7 @@ export default function PdfViewer({ src }: { src: string }) {
         {status === 'error' && (
           <div className="py-20 px-4 text-center">
             <p className="text-ink">This question paper couldn&rsquo;t be opened right now.</p>
-            <button type="button" className="btn btn-primary btn-sm mt-3" onClick={() => setAttempt((a) => a + 1)}>Try again</button>
+            <button type="button" className="btn btn-primary btn-sm mt-3" onClick={() => { setStatus('loading'); setProgress(0); setAttempt((a) => a + 1); }}>Try again</button>
           </div>
         )}
         {status === 'ready' && doc && boxWidth > 0 && (

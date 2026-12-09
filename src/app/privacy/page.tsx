@@ -52,6 +52,11 @@ export default function PrivacyPage() {
             are kept in private storage that only you and our reviewers can open.
           </li>
           <li>
+            <strong className="text-ink">Discussion posts.</strong> What you post or
+            report on the discussion board, shown to other logged-in users with your
+            first name and last initial (never your email).
+          </li>
+          <li>
             <strong className="text-ink">Feedback.</strong> Your message, the page you
             sent it from, any contact detail you choose to add and, if you are signed
             in, your account.

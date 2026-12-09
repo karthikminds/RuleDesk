@@ -102,6 +102,10 @@ export default function TermsPage() {
           <li>upload or send anything unlawful, abusive, misleading or harmful; or</li>
           <li>use the site in a way that breaks Indian law.</li>
         </List>
+        <p>
+          You are responsible for what you post on the discussion board, and we may hide
+          or remove any post and stop an account from posting.
+        </p>
         <p>We may suspend or close an account that breaks these rules.</p>
       </Section>
 

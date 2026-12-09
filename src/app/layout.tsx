@@ -10,6 +10,8 @@ import NavLink from '@/components/NavLink';
 import PassNavLink from '@/components/PassNavLink';
 import TopicNavLink from '@/components/TopicNavLink';
 import CustomNavLink from '@/components/CustomNavLink';
+import ThemeToggle from '@/components/ThemeToggle';
+import { THEME_SCRIPT } from '@/lib/theme';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const jakarta = Plus_Jakarta_Sans({
@@ -33,13 +35,17 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
+    <html lang="en" className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Sets night mode before the page paints, so there is no white flash. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-screen flex flex-col">
         <header className="sticky top-0 z-40 bg-surface border-b border-line">
-          <div className="mx-auto max-w-7xl px-4 h-16 flex items-center gap-6">
+          <div className="mx-auto max-w-7xl px-4 h-16 flex items-center gap-3 sm:gap-6">
             <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="RuleDesk.in home">
               <Logo />
-              <span className="font-display text-[1.2rem] font-extrabold tracking-tight">RuleDesk</span>
+              <span className="font-display text-[1.2rem] font-extrabold tracking-tight max-[379px]:hidden">RuleDesk</span>
             </Link>
 
             <nav className="hidden md:flex items-center gap-5 text-[0.925rem]" aria-label="Main">
@@ -56,7 +62,7 @@ export default function RootLayout({
               </Suspense>
             </nav>
 
-            <form action="/papers" className="hidden lg:flex flex-1 max-w-md items-center gap-2 rounded-lg border border-line bg-[#fafbfd] px-3 focus-within:border-brand">
+            <form action="/papers" className="hidden lg:flex flex-1 max-w-md items-center gap-2 rounded-lg border border-line bg-input px-3 focus-within:border-brand">
               <Icon name="search" className="text-muted" />
               <input
                 name="q" type="search" placeholder="Search post, institute or paper code"
@@ -65,13 +71,14 @@ export default function RootLayout({
               />
             </form>
 
-            <div className="ml-auto flex items-center gap-1 text-sm">
+            <div className="ml-auto flex items-center gap-0.5 sm:gap-1 text-sm">
               <Link href="/papers" className="lg:hidden p-2 text-muted hover:text-brand" aria-label="Search papers">
                 <Icon name="search" size={20} />
               </Link>
               <Suspense fallback={<span className="text-muted">…</span>}>
                 <HeaderAuth />
               </Suspense>
+              <ThemeToggle />
             </div>
           </div>
           <nav className="md:hidden border-t border-line px-4 py-2 flex gap-2 overflow-x-auto" aria-label="Main">

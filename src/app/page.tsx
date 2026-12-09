@@ -22,7 +22,7 @@ const POSTS: [string, string][] = [
   ['Junior Assistant', 'bg-warn-soft text-warn'],
   ['Assistant Registrar', 'bg-review-soft text-review'],
   ['Section Officer', 'bg-bad-soft text-bad'],
-  ['Technical Assistant', 'bg-[#e6f6f8] text-[#0d7d8c]'],
+  ['Technical Assistant', 'bg-teal-soft text-teal'],
   ['Junior Secretariat Assistant', 'bg-brand-soft text-brand'],
   ['Stenographer', 'bg-ok-soft text-ok'],
 ];
@@ -124,7 +124,7 @@ export default async function Home() {
       )}
 
       <section className="mx-auto max-w-7xl px-4 pt-6">
-        <div className="rounded-2xl border border-brand-line bg-gradient-to-b from-brand-soft to-[#f6f9ff] px-5 py-8 sm:px-10 sm:py-11 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] items-center">
+        <div className="rounded-2xl border border-brand-line bg-gradient-to-b from-brand-soft to-hero-end px-5 py-8 sm:px-10 sm:py-11 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] items-center">
           <div>
             <h1 className="text-[1.7rem] sm:text-[2.35rem] leading-[1.18]">
               Previous-year papers for central government jobs, with the rule behind every answer
@@ -142,7 +142,7 @@ export default async function Home() {
               timed tests and see the FR, GFR, CCS or CSMOP provision each answer rests on.
             </p>
 
-            <form action="/papers" className="mt-6 flex max-w-xl rounded-xl border border-[#cdd8ee] bg-surface p-1.5 shadow-card focus-within:border-brand">
+            <form action="/papers" className="mt-6 flex max-w-xl rounded-xl border border-brand-line bg-surface p-1.5 shadow-card focus-within:border-brand">
               <span className="pl-2.5 grid place-items-center text-muted"><Icon name="search" size={18} /></span>
               <input
                 name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…"

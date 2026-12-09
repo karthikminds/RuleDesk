@@ -28,7 +28,56 @@
   --review: #6d3fd6;
   --review-soft: #f1ecfd;
   --navy: #0f1b2d;
+  --line-strong: #cdd5e0; /* input and checkbox edges */
+  --muted-soft: #eef1f5;  /* grey tag */
+  --code-bg: #f1f4f8;
+  --rule-bg: #f7f9fc;
+  --input-bg: #fafbfd;
+  --hero-end: #f6f9ff;
+  --teal: #0d7d8c;
+  --teal-soft: #e6f6f8;
+  color-scheme: light;
 }
+
+/*
+ * Night mode. The toggle in the header (ThemeToggle) puts .dark on <html>;
+ * a small script in <head> sets it before the page paints, from the saved
+ * choice or the visitor's system setting. Colours stay bright enough to read
+ * on the dark page and to carry white text on buttons and answer states.
+ */
+:root.dark {
+  --bg: #0d1420;
+  --surface: #151e2c;
+  --ink: #e6ecf5;
+  --ink-2: #c3cddb;
+  --muted: #94a3b8;
+  --line: #273449;
+  --brand: #4d7cff;
+  --brand-dark: #3a69ec;
+  --brand-soft: #172447;
+  --brand-line: #2b3f73;
+  --buff: #172447;
+  --ok: #22a568;
+  --ok-soft: #0f2e20;
+  --warn: #e0a030;
+  --warn-soft: #33260e;
+  --bad: #e5484d;
+  --bad-soft: #3a171a;
+  --review: #8b63f0;
+  --review-soft: #241b44;
+  --navy: #070c14;
+  --line-strong: #3a4a62;
+  --muted-soft: #1e2939;
+  --code-bg: #1e2939;
+  --rule-bg: #111a27;
+  --input-bg: #111a27;
+  --hero-end: #101a2c;
+  --teal: #4cc3d0;
+  --teal-soft: #0f2d33;
+  color-scheme: dark;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-bg: var(--bg);
@@ -51,6 +100,12 @@
   --color-review: var(--review);
   --color-review-soft: var(--review-soft);
   --color-navy: var(--navy);
+  --color-line-strong: var(--line-strong);
+  --color-muted-soft: var(--muted-soft);
+  --color-input: var(--input-bg);
+  --color-hero-end: var(--hero-end);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -64,6 +119,7 @@ html { scroll-padding-top: 5rem; }
 
 body {
   background: var(--bg);
+  transition: background-color .2s;
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -103,10 +159,10 @@ h2, h3 { font-weight: 700; }
 .btn-primary { background: var(--brand); color: #fff; }
 .btn-primary:hover { background: var(--brand-dark); }
 .btn-success { background: var(--ok); color: #fff; }
-.btn-success:hover { background: #0e7a4a; }
+.btn-success:hover { filter: brightness(.9); }
 .btn-outline { border-color: var(--brand); color: var(--brand); background: var(--surface); }
 .btn-outline:hover { background: var(--brand-soft); }
-.btn-ghost { border-color: #cdd5e0; background: var(--surface); color: var(--ink-2); }
+.btn-ghost { border-color: var(--line-strong); background: var(--surface); color: var(--ink-2); }
 .btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
 .btn-review { border-color: var(--review); color: var(--review); background: var(--surface); }
 .btn-review:hover { background: var(--review-soft); }
@@ -123,7 +179,7 @@ h2, h3 { font-weight: 700; }
 .tag-ok { background: var(--ok-soft); color: var(--ok); }
 .tag-warn { background: var(--warn-soft); color: var(--warn); }
 .tag-bad { background: var(--bad-soft); color: var(--bad); }
-.tag-muted { background: #eef1f5; color: var(--muted); }
+.tag-muted { background: var(--muted-soft); color: var(--muted); }
 
 /* Rounded filter pill. Add .on for the selected one. */
 .chip {
@@ -138,7 +194,7 @@ h2, h3 { font-weight: 700; }
 /* Paper code. */
 .code {
   font-family: var(--font-mono); font-size: .75rem; color: var(--muted);
-  background: #f1f4f8; border-radius: .25rem; padding: .05rem .4rem;
+  background: var(--code-bg); border-radius: .25rem; padding: .05rem .4rem;
 }
 
 /* Answer option row with a lettered circle. */
@@ -150,7 +206,7 @@ h2, h3 { font-weight: 700; }
 .opt-l {
   display: grid; place-items: center; flex: none;
   width: 1.6rem; height: 1.6rem; border-radius: 999px;
-  border: 1px solid #c5cfdc; color: var(--muted);
+  border: 1px solid var(--line-strong); color: var(--muted);
   font-size: .75rem; font-weight: 600;
 }
 .opt.sel { border-color: var(--brand); background: var(--brand-soft); }
@@ -162,7 +218,7 @@ h2, h3 { font-weight: 700; }
 
 /* Rule-position box under an answer. */
 .rulebox {
-  background: #f7f9fc; border: 1px solid var(--line); border-left: 3px solid var(--brand);
+  background: var(--rule-bg); border: 1px solid var(--line); border-left: 3px solid var(--brand);
   border-radius: .5rem; padding: .65rem .8rem; font-size: .875rem;
 }
 
@@ -176,7 +232,7 @@ h2, h3 { font-weight: 700; }
 .pn {
   display: grid; place-items: center;
   width: 2rem; height: 2rem; border-radius: .4rem;
-  border: 1px solid #d3dbe6; background: var(--surface); color: var(--ink-2);
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
   font-size: .78rem; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .pn-ans { background: var(--ok); border-color: var(--ok); color: #fff; }

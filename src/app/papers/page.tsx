@@ -96,7 +96,7 @@ export default async function PapersPage({
         aria-current={on ? 'true' : undefined}
         className="flex items-center gap-2.5 py-1.5 text-sm text-ink-2 hover:text-brand"
       >
-        <span aria-hidden className={`grid place-items-center size-4 rounded border-[1.5px] ${on ? 'bg-brand border-brand text-white' : 'border-[#b9c4d3]'}`}>
+        <span aria-hidden className={`grid place-items-center size-4 rounded border-[1.5px] ${on ? 'bg-brand border-brand text-white' : 'border-line-strong'}`}>
           {on && <Icon name="check" size={11} />}
         </span>
         {label}
@@ -128,9 +128,9 @@ export default async function PapersPage({
           <h1 className="mt-3 text-2xl sm:text-3xl">Previous-year question papers</h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-2">
             <strong>{fmt(allRows.length)} papers</strong>
-            <span aria-hidden className="h-4 w-px bg-[#c9d3e2]" />
+            <span aria-hidden className="h-4 w-px bg-line-strong" />
             <span>{fmt(libraryQuestions)} questions</span>
-            <span aria-hidden className="h-4 w-px bg-[#c9d3e2]" />
+            <span aria-hidden className="h-4 w-px bg-line-strong" />
             <span>{fmt((orgs ?? []).length)} organisations</span>
             {openAccess && <span className="tag tag-ok">All free in the trial</span>}
           </p>

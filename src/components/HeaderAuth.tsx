@@ -10,11 +10,11 @@ export default async function HeaderAuth() {
   if (!user) {
     return (
       <>
-        <Link href="/login" className="px-3 py-2 font-medium text-ink-2 hover:text-brand">
+        <Link href="/login" className="px-2 sm:px-3 py-2 font-medium text-ink-2 hover:text-brand whitespace-nowrap">
           Log in
         </Link>
         <Link href="/signup" className="btn btn-primary btn-sm">
-          Sign up free
+          Sign up<span className="hidden sm:inline">&nbsp;free</span>
         </Link>
       </>
     );

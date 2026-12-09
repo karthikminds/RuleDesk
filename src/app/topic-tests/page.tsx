@@ -45,8 +45,9 @@ export default async function TopicTestsPage() {
           <h1 className="mt-3 text-2xl sm:text-3xl">Topic-wise tests</h1>
           <p className="text-muted mt-2 max-w-2xl">
             Practise one subject at a time. Each test draws <strong className="text-ink">{settings.questions} random
-            questions</strong> on the topic from published papers, with <strong className="text-ink">{settings.minutes} minutes</strong> on
-            the clock. Start again for a new set.
+            questions</strong> on the topic from published papers. Choose <strong className="text-ink">Practice mode</strong> to
+            see each answer and its explanation as you go, or <strong className="text-ink">Exam mode</strong> for{' '}
+            {settings.minutes} minutes on the clock. Start again for a new set.
           </p>
           <nav className="mt-4 flex flex-wrap gap-2" aria-label="Groups">
             {groups.filter(([, , list]) => list.length > 0).map(([title]) => (

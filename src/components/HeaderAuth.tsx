@@ -14,7 +14,7 @@ export default async function HeaderAuth() {
           Log in
         </Link>
         <Link href="/signup" className="btn btn-primary btn-sm">
-          Sign up<span className="hidden sm:inline">&nbsp;free</span>
+          <span className="sm:hidden">Sign up</span><span className="hidden sm:inline">Sign up free</span>
         </Link>
       </>
     );

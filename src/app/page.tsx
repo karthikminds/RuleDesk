@@ -101,6 +101,18 @@ export default async function Home() {
   }
 
   const hit = ((sample ?? []) as Hit[]).find((h) => h.rule_citation && !h.locked && h.correct_text);
+  let hitOptions: [string, string][] = [];
+  if (hit) {
+    const { data: opt } = await supabase.rpc('question_options', { p_question: hit.question_id });
+    const o = (Array.isArray(opt) ? opt[0] : opt) as Record<string, string | null> | null;
+    if (o) {
+      hitOptions = (['A', 'B', 'C', 'D'] as const)
+        .map((l) => [l, o[`option_${l.toLowerCase()}`] ?? ''] as [string, string])
+        .filter(([, t]) => t.trim() !== '');
+    }
+  }
+  // Some papers print the letter inside the option ("b) ..."); the card shows its own letters.
+  const optText = (l: string, t: string) => t.replace(new RegExp(`^\\s*\\(?${l}\\s*[).:]\\s*`, 'i'), '');
   const recent = (latest ?? []) as unknown as Paper[];
 
   const stats: [IconName, string, string, string][] = [
@@ -172,10 +184,25 @@ export default async function Home() {
               </div>
               <div className="p-4">
                 <p className="font-semibold leading-snug">{hit.question}</p>
-                <p className="opt ok mt-3 text-[0.95rem]">
-                  <span className="opt-l" aria-hidden>✓</span>
-                  <span><span className="sr-only">Answer: </span>{hit.correct_text}</span>
-                </p>
+                {hitOptions.length >= 2 ? (
+                  <ul className="mt-3 space-y-2 text-[0.95rem]">
+                    {hitOptions.map(([l, t]) => {
+                      const right = t === hit.correct_text;
+                      return (
+                        <li key={l} className={`opt ${right ? 'ok' : ''}`}>
+                          <span className="opt-l" aria-hidden>{l}</span>
+                          <span className="flex-1">{optText(l, t)}</span>
+                          {right && <span className="text-xs font-semibold text-ok">Answer</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="opt ok mt-3 text-[0.95rem]">
+                    <span className="opt-l" aria-hidden>✓</span>
+                    <span><span className="sr-only">Answer: </span>{hit.correct_text}</span>
+                  </p>
+                )}
                 <div className="rulebox mt-3">
                   <p className="text-xs font-semibold text-brand">Rule position</p>
                   <p className="mt-0.5">{hit.rule_citation}</p>
@@ -310,7 +337,11 @@ export default async function Home() {
         <div className="rounded-2xl bg-brand text-white px-6 py-7 sm:px-9 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
             <h2 className="text-xl sm:text-2xl">Have a question paper we don&rsquo;t?</h2>
-            <p className="mt-1 text-white/85">Upload it. Once it&rsquo;s checked, you get a week of full access.</p>
+            <p className="mt-1 text-white/85">
+              {openAccess
+                ? 'Upload it and help other candidates prepare.'
+                : <>Upload it. Once it&rsquo;s checked, you get a week of full access.</>}
+            </p>
           </div>
           <Link href="/contribute" className="btn bg-white text-brand hover:bg-brand-soft">
             <Icon name="upload" /> Upload a paper

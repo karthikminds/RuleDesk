@@ -237,7 +237,7 @@ export default async function PapersPage({
               <p className="mt-1 text-sm text-muted">
                 Try a shorter search, or{' '}
                 <Link href="/papers" className="text-brand font-semibold">clear all filters</Link>.
-                {' '}Have this paper? <Link href="/contribute" className="text-brand font-semibold">Upload it</Link> for a week of free access.
+                {' '}Have this paper? <Link href="/contribute" className="text-brand font-semibold">Upload it</Link>{openAccess ? ' to help other candidates.' : ' for a week of free access.'}
               </p>
             </div>
           )}
@@ -260,7 +260,11 @@ export default async function PapersPage({
           )}
           <div className="card p-5">
             <h2 className="text-base">Have a paper we don&rsquo;t?</h2>
-            <p className="mt-1.5 text-sm text-muted">Upload it and get a week of full access once it&rsquo;s checked.</p>
+            <p className="mt-1.5 text-sm text-muted">
+              {openAccess
+                ? 'Upload it and help other candidates prepare.'
+                : <>Upload it and get a week of full access once it&rsquo;s checked.</>}
+            </p>
             <Link href="/contribute" className="mt-3 inline-block text-sm font-semibold text-brand hover:underline">Upload a paper →</Link>
           </div>
         </aside>

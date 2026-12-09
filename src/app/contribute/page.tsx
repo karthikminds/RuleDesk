@@ -39,25 +39,33 @@ export default async function ContributePage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
-      <h1 className="text-2xl sm:text-3xl">Get free access: upload a question paper</h1>
-      <p className="text-muted mt-2">
-        Have a question paper from a central government organisation&rsquo;s
-        recruitment? Upload it here. Once we check it, you get{' '}
-        <strong className="text-ink">one week of free access to every exam</strong>{' '}
-        on RuleDesk. Each approved paper adds another week.
-      </p>
+      <h1 className="text-2xl sm:text-3xl">
+        {openAccess ? 'Upload a question paper' : 'Get free access: upload a question paper'}
+      </h1>
+      {openAccess ? (
+        <p className="text-muted mt-2">
+          Have a question paper from a central government organisation&rsquo;s
+          recruitment? Upload it here. Every paper you send helps other candidates prepare.
+        </p>
+      ) : (
+        <p className="text-muted mt-2">
+          Have a question paper from a central government organisation&rsquo;s
+          recruitment? Upload it here. Once we check it, you get{' '}
+          <strong className="text-ink">one week of free access to every exam</strong>{' '}
+          on RuleDesk. Each approved paper adds another week.
+        </p>
+      )}
 
       <ul className="mt-4 text-sm text-muted list-disc pl-5 space-y-1">
         <li>PDF, JPG, PNG or WebP, up to 15 MB per file.</li>
         <li>The whole paper, clearly readable. Upload a separate file for each paper.</li>
-        <li>Your week starts on the day your paper is approved.</li>
+        {!openAccess && <li>Your week starts on the day your paper is approved.</li>}
       </ul>
 
       {openAccess && (
         <p className="mt-4 rounded-lg border border-brand-line bg-brand-soft px-4 py-3 text-sm">
-          RuleDesk is in its trial run, so every exam is already free for everyone.
-          Your upload still helps the archive grow, and your free week is added to
-          your account when we approve it.
+          RuleDesk is free for everyone during the trial run. When paid access
+          starts, each approved paper will earn you a week of full access.
         </p>
       )}
 
@@ -67,7 +75,9 @@ export default async function ContributePage() {
         <div className="mt-6 card p-6">
           <h2 className="text-lg font-bold">Sign in to upload</h2>
           <p className="text-muted mt-1 text-sm">
-            We need an account to add your free week to. It takes a minute.
+            {openAccess
+              ? 'We need an account to know who sent the paper. It takes a minute.'
+              : 'We need an account to add your free week to. It takes a minute.'}
           </p>
           <div className="mt-4 flex gap-2">
             <Link href="/login?next=/contribute" className="btn btn-primary">

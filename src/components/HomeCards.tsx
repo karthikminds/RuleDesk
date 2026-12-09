@@ -86,7 +86,7 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
       href: '/discuss', icon: 'chat' as IconName, tone: 'bg-teal-soft text-teal',
       title: 'Discussion board',
       line: 'Stuck on a question or a rule? Ask other candidates, or help someone with what you know.',
-      meta: d.discussions > 0 ? `${n(d.discussions)} discussions` : 'Start the first discussion',
+      meta: !d.signedIn ? 'Log in to join' : d.discussions > 0 ? `${n(d.discussions)} discussions` : 'Start the first discussion',
       cta: 'Join the discussion',
     }] : []),
   ];

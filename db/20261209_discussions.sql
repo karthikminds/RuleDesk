@@ -1,5 +1,5 @@
 -- Discussion board (/discuss): aspirants start a discussion on a subject or on
--- one question, and others reply. Reading is open to everyone; posting needs an
+-- one question, and others reply. Reading and posting both need an
 -- account. Hidden from the public menu until app_settings.discussions_live =
 -- 'true'; until then only admins see it, as a preview.
 --
@@ -409,3 +409,15 @@ grant execute on function public.discussion_create_thread(text, text, text, uuid
 grant execute on function public.discussion_question_ref(uuid) to anon, authenticated;
 revoke execute on function private.discussion_author_name(uuid), private.discussion_can_post(uuid),
   private.discussion_refresh_thread(uuid) from public, anon, authenticated;
+
+-- Dec 9: Karthik asked that the board work only for signed-in candidates,
+-- reading included. Signed-out visitors can't select posts at all.
+drop policy if exists p_dthreads_read on public.discussion_threads;
+create policy p_dthreads_read on public.discussion_threads for select to authenticated
+  using ((auth.uid() is not null and status = 'visible' and public.discussions_visible()) or public.is_admin());
+drop policy if exists p_dreplies_read on public.discussion_replies;
+create policy p_dreplies_read on public.discussion_replies for select to authenticated
+  using ((auth.uid() is not null and status = 'visible' and public.discussions_visible()) or public.is_admin());
+revoke select on public.discussion_threads, public.discussion_replies from anon;
+revoke execute on function public.discussion_question_ref(uuid) from public, anon;
+grant execute on function public.discussion_question_ref(uuid) to authenticated;

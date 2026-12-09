@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import PostText from '@/components/PostText';
@@ -39,12 +39,14 @@ export default async function DiscussionPage({ params }: Params) {
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
   if (!(await discussionsVisible(supabase))) notFound();
+  // Only signed-in candidates may read the board (the database enforces this too).
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/discuss/${id}`)}`);
 
-  const [{ data: t }, { data: replyRows }, { data: { user } }, live, topics] = await Promise.all([
+  const [{ data: t }, { data: replyRows }, live, topics] = await Promise.all([
     supabase.from('discussion_threads').select(THREAD_COLUMNS).eq('id', id).maybeSingle(),
     supabase.from('discussion_replies').select(REPLY_COLUMNS).eq('thread_id', id)
       .neq('status', 'deleted').order('created_at').limit(500),
-    supabase.auth.getUser(),
     discussionsLive(supabase),
     discussionTopics(supabase),
   ]);
@@ -52,11 +54,8 @@ export default async function DiscussionPage({ params }: Params) {
   if (!thread || thread.status === 'deleted') notFound();
   const replies = (replyRows ?? []) as Reply[];
 
-  let admin = false;
-  if (user) {
-    const { data: p } = await supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
-    admin = Boolean(p?.is_admin);
-  }
+  const { data: prof } = await supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
+  const admin = Boolean(prof?.is_admin);
   const loginHref = `/login?next=${encodeURIComponent(`/discuss/${id}`)}`;
   const topicTitle = topics.find((x) => x.code === thread.topic)?.title ?? 'General';
 
@@ -82,8 +81,8 @@ export default async function DiscussionPage({ params }: Params) {
         )}
         <PostText text={thread.body} className="mt-4 text-[0.95rem] leading-relaxed" />
         <div className="mt-4 border-t border-line pt-3">
-          <PostActions kind="thread" id={thread.id} status={thread.status} mine={user?.id === thread.user_id}
-            admin={admin} signedIn={Boolean(user)} loginHref={loginHref} afterDelete="/discuss" />
+          <PostActions kind="thread" id={thread.id} status={thread.status} mine={user.id === thread.user_id}
+            admin={admin} signedIn loginHref={loginHref} afterDelete="/discuss" />
         </div>
       </article>
 
@@ -97,8 +96,8 @@ export default async function DiscussionPage({ params }: Params) {
               <Byline name={r.author_name} team={r.author_is_team} at={r.created_at} status={r.status} />
               <PostText text={r.body} className="mt-2 text-[0.95rem] leading-relaxed" />
               <div className="mt-3">
-                <PostActions kind="reply" id={r.id} status={r.status} mine={user?.id === r.user_id}
-                  admin={admin} signedIn={Boolean(user)} loginHref={loginHref} />
+                <PostActions kind="reply" id={r.id} status={r.status} mine={user.id === r.user_id}
+                  admin={admin} signedIn loginHref={loginHref} />
               </div>
             </li>
           ))}
@@ -108,13 +107,8 @@ export default async function DiscussionPage({ params }: Params) {
       <div className="mt-5">
         {thread.status !== 'visible' ? (
           <p className="text-sm text-muted">This discussion is hidden, so it takes no new replies.</p>
-        ) : user ? (
-          <ReplyForm threadId={thread.id} />
         ) : (
-          <div className="card p-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm">Log in to reply or start your own discussion.</p>
-            <Link href={loginHref} className="btn btn-primary btn-sm">Log in to reply</Link>
-          </div>
+          <ReplyForm threadId={thread.id} />
         )}
       </div>
     </div>

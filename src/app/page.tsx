@@ -106,8 +106,9 @@ export default async function Home() {
   const [{ data: { user } }, flags] = await Promise.all([supabase.auth.getUser(), navFlags()]);
   const signedIn = Boolean(user);
   const customVisible = flags.customTests;
-  const discussionCount = flags.discussions
-    ? (await supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible')).count ?? 0
+  // Signed-out visitors can't read the board, so they get no count.
+  const discussionCount = !flags.discussions ? null : !signedIn ? 0
+    : (await supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible')).count ?? 0
     : null;
 
   const hit = ((sample ?? []) as Hit[]).find((h) => h.rule_citation && !h.locked && h.correct_text);

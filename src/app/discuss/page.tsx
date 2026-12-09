@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import Icon from '@/components/Icon';
 import {
@@ -26,6 +26,17 @@ export default async function DiscussPage({ searchParams }: { searchParams: Prom
   const text = (one(sp.s) ?? '').trim().slice(0, 100);
   const page = Math.max(1, Number(one(sp.page)) || 1);
 
+  // Only signed-in candidates may read the board (the database enforces this too).
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    const back = new URLSearchParams();
+    if (topic) back.set('topic', topic);
+    if (question) back.set('q', question);
+    if (text) back.set('s', text);
+    const qs = back.toString();
+    redirect(`/login?next=${encodeURIComponent(qs ? `/discuss?${qs}` : '/discuss')}`);
+  }
+
   let query = supabase.from('discussion_threads').select(THREAD_COLUMNS, { count: 'exact' })
     .neq('status', 'deleted')
     .order('last_activity_at', { ascending: false })
@@ -38,8 +49,8 @@ export default async function DiscussPage({ searchParams }: { searchParams: Prom
     query = query.or(`title.ilike.${like},body.ilike.${like}`);
   }
 
-  const [{ data, count }, topics, live, { data: { user } }] = await Promise.all([
-    query, discussionTopics(supabase), discussionsLive(supabase), supabase.auth.getUser(),
+  const [{ data, count }, topics, live] = await Promise.all([
+    query, discussionTopics(supabase), discussionsLive(supabase),
   ]);
   const threads = (data ?? []) as Thread[];
   const topicTitle = new Map(topics.map((t) => [t.code, t.title]));
@@ -77,7 +88,7 @@ export default async function DiscussPage({ searchParams }: { searchParams: Prom
                 Ask about a question, a rule or an exam, and help other candidates with what you know.
               </p>
             </div>
-            <Link href={user ? startHref : `/login?next=${encodeURIComponent(startHref)}`} className="btn btn-primary">
+            <Link href={startHref} className="btn btn-primary">
               Start a discussion
             </Link>
           </div>
@@ -114,7 +125,7 @@ export default async function DiscussPage({ searchParams }: { searchParams: Prom
               {question ? 'No one has started a discussion on this question yet.'
                 : text || topic ? 'No discussions match.' : 'No discussions yet.'}
             </p>
-            <Link href={user ? startHref : `/login?next=${encodeURIComponent(startHref)}`} className="btn btn-primary btn-sm mt-3">
+            <Link href={startHref} className="btn btn-primary btn-sm mt-3">
               Start the first one
             </Link>
           </div>

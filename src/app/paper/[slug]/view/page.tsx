@@ -14,11 +14,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 /**
  * The question paper itself, shown page by page inside RuleDesk.
- * Who may open it is the same as on the paper page; anyone else goes back there.
+ * Signed-in visitors only; beyond that, who may open it is the same as on the
+ * paper page, and anyone else goes back there.
  */
 export default async function PaperViewPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const supabase = await createClient();
+
+  // Question papers are for signed-in visitors only, even during the trial.
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?next=/paper/${slug}/view`);
 
   const { data: paper } = await supabase
     .from('papers')

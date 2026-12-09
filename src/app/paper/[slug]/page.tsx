@@ -248,10 +248,10 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
           {canRead && (showPaper || paper.source_url) && (
             <section className="card divide-y divide-line text-sm">
               {showPaper && (
-                <Link href={`/paper/${slug}/view`}
+                <Link href={user ? `/paper/${slug}/view` : `/login?next=/paper/${slug}/view`}
                    className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-bg">
                   <span className="flex items-center gap-2.5"><Icon name="doc" className="text-brand" />Question paper</span>
-                  <span className="text-brand font-semibold">View →</span>
+                  <span className="text-brand font-semibold">{user ? 'View →' : 'Log in to view →'}</span>
                 </Link>
               )}
               {paper.source_url && (

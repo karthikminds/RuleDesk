@@ -24,6 +24,9 @@ export async function GET(
 
   const { slug } = await params;
   const supabase = await createClient();
+  // Signed-in visitors only (paper_pdf_file checks this again in the database).
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return new Response('Log in to view this paper', { status: 401 });
   const { data: fileId, error } = await supabase.rpc('paper_pdf_file', { p_slug: slug });
   if (error || typeof fileId !== 'string' || !fileId) {
     return new Response('Not available', { status: 403 });

@@ -23,7 +23,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
     .from('papers')
     // Never select('*') here: drive_url is not readable by visitors. The paper
     // file is served by /paper/<slug>/file to the in-site viewer instead.
-    .select('id,code,slug,org_id,title,post,exam_year,exam_date_text,paper_type,focus,access,language,has_answer_key,has_pdf,source_url,duration_min,question_count,status,organisations(slug,name,ministry,category)')
+    .select('id,code,slug,org_id,title,post,exam_year,exam_date_text,paper_type,focus,access,language,has_answer_key,has_pdf,has_answer_pdf,source_url,duration_min,question_count,status,organisations(slug,name,ministry,category)')
     .eq('slug', slug)
     .maybeSingle();
 
@@ -73,6 +73,8 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   const orgName = paper.organisations?.name;
   // The View button shows only once the site can read the Drive files.
   const showPaper = Boolean(paper.has_pdf) && driveConfigured();
+  // The answer / solution paper sits right below the question paper.
+  const showAnswerPaper = Boolean(paper.has_answer_pdf) && driveConfigured();
 
   // Other papers from the same organisation, for the side panel.
   const { data: siblingRows } = await supabase
@@ -245,12 +247,19 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
             </section>
           )}
 
-          {canRead && (showPaper || paper.source_url) && (
+          {canRead && (showPaper || showAnswerPaper || paper.source_url) && (
             <section className="card divide-y divide-line text-sm">
               {showPaper && (
                 <Link href={user ? `/paper/${slug}/view` : `/login?next=/paper/${slug}/view`}
                    className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-bg">
                   <span className="flex items-center gap-2.5"><Icon name="doc" className="text-brand" />Question paper</span>
+                  <span className="text-brand font-semibold">{user ? 'View →' : 'Log in to view →'}</span>
+                </Link>
+              )}
+              {showAnswerPaper && (
+                <Link href={user ? `/paper/${slug}/answer-paper` : `/login?next=/paper/${slug}/answer-paper`}
+                   className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-bg">
+                  <span className="flex items-center gap-2.5"><Icon name="check" className="text-brand" />Answer / solution paper</span>
                   <span className="text-brand font-semibold">{user ? 'View →' : 'Log in to view →'}</span>
                 </Link>
               )}

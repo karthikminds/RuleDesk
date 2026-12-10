@@ -102,7 +102,8 @@ function Page({ doc, n, width, onVisible }: {
   );
 }
 
-export default function PdfViewer({ src }: { src: string }) {
+export default function PdfViewer({ src, label = 'question paper' }: { src: string; label?: string }) {
+  const Label = label.charAt(0).toUpperCase() + label.slice(1);
   const [status, setStatus] = useState<Status>('loading');
   const [progress, setProgress] = useState(0);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
@@ -160,7 +161,7 @@ export default function PdfViewer({ src }: { src: string }) {
     <div className="mt-4">
       <div className="card flex items-center justify-between gap-2 px-3 py-2 text-sm">
         <span className="text-muted">
-          {status === 'ready' && doc ? <>Page <strong className="text-ink">{current}</strong> of {doc.numPages}</> : 'Question paper'}
+          {status === 'ready' && doc ? <>Page <strong className="text-ink">{current}</strong> of {doc.numPages}</> : Label}
         </span>
         <div className="flex items-center gap-1.5">
           <button type="button" className="btn btn-ghost btn-sm !px-3" aria-label="Zoom out"
@@ -180,7 +181,7 @@ export default function PdfViewer({ src }: { src: string }) {
       >
         {status === 'loading' && (
           <div className="py-24 text-center text-muted">
-            <p>Opening the question paper…</p>
+            <p>Opening the {label}…</p>
             <div className="mx-auto mt-3 h-1.5 w-48 rounded-full bg-line overflow-hidden">
               <div className="h-full bg-brand transition-[width]" style={{ width: `${Math.round((progress || 0.08) * 100)}%` }} />
             </div>
@@ -188,7 +189,7 @@ export default function PdfViewer({ src }: { src: string }) {
         )}
         {status === 'error' && (
           <div className="py-20 px-4 text-center">
-            <p className="text-ink">This question paper couldn&rsquo;t be opened right now.</p>
+            <p className="text-ink">This {label} couldn&rsquo;t be opened right now.</p>
             <button type="button" className="btn btn-primary btn-sm mt-3" onClick={() => { setStatus('loading'); setProgress(0); setAttempt((a) => a + 1); }}>Try again</button>
           </div>
         )}
@@ -200,7 +201,7 @@ export default function PdfViewer({ src }: { src: string }) {
           </div>
         )}
       </div>
-      <p className="pdf-print-note hidden">Printing is not available for question papers on RuleDesk.</p>
+      <p className="pdf-print-note hidden">Printing is not available for papers on RuleDesk.</p>
     </div>
   );
 }

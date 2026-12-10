@@ -35,6 +35,9 @@ export type Paper = {
   has_pdf?: boolean;
   // Link to the solved/answer PDF. Not readable by visitors either.
   answer_drive_url?: string | null;
+  // True when an answer / solution paper file is stored; shown from
+  // /paper/<slug>/answer-paper.
+  has_answer_pdf?: boolean;
   duration_min: number | null;
   question_count: number;
   status: PaperStatus;

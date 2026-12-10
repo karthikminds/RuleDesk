@@ -74,7 +74,7 @@ export default function RootLayout({
             <form action="/papers" className="hidden lg:flex flex-1 max-w-md items-center gap-2 rounded-lg border border-line bg-input px-3 focus-within:border-brand">
               <Icon name="search" className="text-muted" />
               <input
-                name="q" type="search" placeholder="Search exam, post or code"
+                name="q" type="search" placeholder="Search papers"
                 aria-label="Search papers"
                 className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted"
               />

@@ -1,11 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
-
 /**
  * Sun/moon button in the header that switches between day and night mode.
  * The choice is saved in localStorage ('theme'); with no saved choice the
- * site follows the visitor's system setting. THEME_SCRIPT (lib/theme.ts)
+ * site opens in day mode. THEME_SCRIPT (lib/theme.ts)
  * applies it before the first paint, so the page never flashes white.
  * Both icons are rendered and CSS shows the right one, so the server HTML
  * and the first client render always match.
@@ -16,17 +14,6 @@ function apply(dark: boolean) {
 }
 
 export default function ThemeToggle({ className = '' }: { className?: string }) {
-  // Follow the system setting live until the visitor picks one themselves.
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e: MediaQueryListEvent) => {
-      try { if (localStorage.getItem('theme')) return; } catch { /* ignore */ }
-      apply(e.matches);
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
   function toggle() {
     const dark = !document.documentElement.classList.contains('dark');
     apply(dark);

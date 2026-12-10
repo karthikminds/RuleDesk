@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import './globals.css';
 import HeaderAuth from '@/components/HeaderAuth';
+import Icon from '@/components/Icon';
 import Logo from '@/components/Logo';
 import MobileMenu from '@/components/MobileMenu';
-import NavDropdown from '@/components/NavDropdown';
 import NavLink from '@/components/NavLink';
 import PassNavLink from '@/components/PassNavLink';
 import TopicNavLink from '@/components/TopicNavLink';
@@ -33,10 +33,8 @@ export const metadata: Metadata = {
     'Previous-year question papers for central government recruitments and competitive exams, with topic-wise MCQs, explanations and the rule position behind each answer.',
 };
 
-// Menu link styles: in the top bar and its drop-downs on desktop, and in the menu panel below desktop width.
+// Menu link styles: in the top bar on desktop, and in the menu panel below desktop width.
 const desk = 'py-1.5 whitespace-nowrap text-ink-2 hover:text-brand aria-[current=page]:text-brand aria-[current=page]:font-semibold';
-const dd = 'block rounded-lg px-3 py-2 whitespace-nowrap text-ink-2 hover:bg-brand-soft hover:text-brand aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand aria-[current=page]:font-semibold';
-const head = 'col-span-full px-3 pt-2 pb-0.5 text-xs font-semibold uppercase tracking-wide text-muted';
 const item = 'flex items-center gap-2 rounded-lg px-3 py-2.5 text-ink-2 hover:bg-brand-soft hover:text-brand aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand aria-[current=page]:font-semibold';
 
 export default function RootLayout({
@@ -59,28 +57,23 @@ export default function RootLayout({
               </span>
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-6 text-[0.925rem]" aria-label="Main">
-              <NavDropdown label="Practise" hrefs={['/papers', '/topic-tests', '/custom-test', '/concepts']}>
-                <NavLink href="/papers" className={dd}>Question papers</NavLink>
-                <Suspense fallback={null}>
-                  <TopicNavLink className={dd} label="Topic tests" />
-                </Suspense>
-                <Suspense fallback={null}>
-                  <CustomNavLink className={dd} />
-                </Suspense>
-                <NavLink href="/concepts" className={dd}>Concept search</NavLink>
-              </NavDropdown>
-              <NavDropdown label="Community" hrefs={['/discuss', '/contribute', '/feedback', '/pass']}>
-                <Suspense fallback={null}>
-                  <DiscussNavLink className={dd} />
-                </Suspense>
-                <NavLink href="/contribute" className={dd}>Upload a paper</NavLink>
-                <Suspense fallback={null}>
-                  <PassNavLink className={dd} />
-                </Suspense>
-              </NavDropdown>
+            <nav className="hidden xl:flex items-center gap-5 text-[0.925rem]" aria-label="Main">
+              <NavLink href="/papers" className={desk}>Papers</NavLink>
+              <Suspense fallback={null}>
+                <TopicNavLink className={desk} label="Topic tests" />
+              </Suspense>
+              <Suspense fallback={null}>
+                <CustomNavLink className={desk} />
+              </Suspense>
+              <NavLink href="/concepts" className={desk}>Concept search</NavLink>
+              <Suspense fallback={null}>
+                <DiscussNavLink className={desk} />
+              </Suspense>
               <Suspense fallback={null}>
                 <PlansNavLink className={desk} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <PassNavLink className={desk} />
               </Suspense>
             </nav>
 
@@ -89,10 +82,9 @@ export default function RootLayout({
                 <HeaderAuth />
               </Suspense>
               <ThemeToggle />
-              <div className="lg:hidden">
+              <div className="xl:hidden">
                 <MobileMenu>
-                  <p className={head}>Practise</p>
-                  <NavLink href="/papers" className={item}>Question papers</NavLink>
+                  <NavLink href="/papers" className={item}>Papers</NavLink>
                   <Suspense fallback={null}>
                     <TopicNavLink className={item} label="Topic tests" />
                   </Suspense>
@@ -100,17 +92,18 @@ export default function RootLayout({
                     <CustomNavLink className={item} />
                   </Suspense>
                   <NavLink href="/concepts" className={item}>Concept search</NavLink>
-                  <p className={head}>Community</p>
                   <Suspense fallback={null}>
                     <DiscussNavLink className={item} />
                   </Suspense>
-                  <NavLink href="/contribute" className={item}>Upload a paper</NavLink>
+                  <Suspense fallback={null}>
+                    <PlansNavLink className={item} />
+                  </Suspense>
                   <Suspense fallback={null}>
                     <PassNavLink className={item} />
                   </Suspense>
-                  <Suspense fallback={null}>
-                    <PlansNavLink className={`${item} col-span-full mt-1`} />
-                  </Suspense>
+                  <NavLink href="/contribute" className={item}>
+                    <Icon name="upload" size={16} /> Upload a paper
+                  </NavLink>
                 </MobileMenu>
               </div>
             </div>

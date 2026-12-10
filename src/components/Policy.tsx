@@ -1,12 +1,14 @@
 import Link from 'next/link';
+import { OWNER } from '@/lib/siteInfo';
 
 /**
  * Shared layout and contact block for the Privacy and Terms pages.
  *
  * CONTACT holds the person and address shown for privacy and grievance
- * requests. While either is empty, the pages point to the feedback form.
+ * requests. Fill them in src/lib/siteInfo.ts. While either is empty, the
+ * pages point to the feedback form.
  */
-export const CONTACT: { name: string; email: string } = { name: '', email: '' };
+export const CONTACT: { name: string; email: string } = { name: OWNER.name, email: OWNER.email };
 
 export const POLICY_UPDATED = '9 December 2026';
 
@@ -56,5 +58,34 @@ export function ContactLine() {
       or give the email address on your RuleDesk account, so we can confirm the
       request is yours. We reply within 7 days and settle complaints within 30 days.
     </p>
+  );
+}
+
+/**
+ * A detail still to be filled in (see src/lib/siteInfo.ts). Admins see a
+ * marked blank in the preview; the pages never go live while one is empty.
+ */
+export function Blank({ value, label }: { value: string; label: string }) {
+  if (value) return <>{value}</>;
+  return (
+    <span className="rounded border border-dashed border-warn bg-warn-soft px-1.5 py-0.5 text-warn font-semibold">
+      [{label}]
+    </span>
+  );
+}
+
+/** Banner on a page that only admins can see yet. */
+export function PreviewBanner({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="mx-auto max-w-3xl px-4 pt-8">
+      <div className="rounded-xl border border-warn bg-warn-soft p-4 text-sm text-ink-2 space-y-1">
+        <p>
+          <strong className="text-ink">Preview, only admins can see this page.</strong>{' '}
+          Visitors get &ldquo;page not found&rdquo; until the marked details are
+          filled in and the pages are published.
+        </p>
+        {children}
+      </div>
+    </div>
   );
 }

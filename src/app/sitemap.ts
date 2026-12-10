@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { createClient } from '@/lib/supabase/server';
+import { infoPagesPublished } from '@/lib/siteInfo';
 
 const BASE = 'https://ruledesk.in';
 
@@ -19,6 +20,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/privacy`, changeFrequency: 'yearly', priority: 0.1 },
     { url: `${BASE}/terms`, changeFrequency: 'yearly', priority: 0.1 },
   ];
+  if (infoPagesPublished()) {
+    pages.push(
+      { url: `${BASE}/about`, changeFrequency: 'yearly', priority: 0.2 },
+      { url: `${BASE}/contact`, changeFrequency: 'yearly', priority: 0.2 },
+      { url: `${BASE}/refunds`, changeFrequency: 'yearly', priority: 0.1 },
+    );
+  }
 
   try {
     const supabase = await createClient();

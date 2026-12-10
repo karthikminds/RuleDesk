@@ -15,6 +15,7 @@ import PlansNavLink from '@/components/PlansNavLink';
 import FooterPlansLink from '@/components/FooterPlansLink';
 import ThemeToggle from '@/components/ThemeToggle';
 import { THEME_SCRIPT } from '@/lib/theme';
+import { infoPagesPublished } from '@/lib/siteInfo';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const jakarta = Plus_Jakarta_Sans({
@@ -154,7 +155,14 @@ export default function RootLayout({
               <ul className="mt-3 space-y-2">
                 <li><Link href="/privacy" className="hover:text-white">Privacy</Link></li>
                 <li><Link href="/terms" className="hover:text-white">Terms</Link></li>
-                <li><Link href="/refunds" className="hover:text-white">Refunds</Link></li>
+                {/* About, Contact and Refunds show once published (src/lib/siteInfo.ts). */}
+                {infoPagesPublished() && (
+                  <>
+                    <li><Link href="/refunds" className="hover:text-white">Refunds</Link></li>
+                    <li><Link href="/about" className="hover:text-white">About us</Link></li>
+                    <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
+                  </>
+                )}
               </ul>
             </div>
           </div>

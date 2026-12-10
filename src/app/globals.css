@@ -36,6 +36,8 @@
   --hero-end: #f6f9ff;
   --teal: #0d7d8c;
   --teal-soft: #e6f6f8;
+  --gold: #ffc43d;        /* ".in" and Sign up on the dark RuleDesk.in banner */
+  --masthead-muted: #b8c4d6; /* tagline and icons on the banner */
   color-scheme: light;
 }
 
@@ -74,6 +76,8 @@
   --hero-end: #101a2c;
   --teal: #4cc3d0;
   --teal-soft: #0f2d33;
+  --gold: #ffc43d;
+  --masthead-muted: #a3b1c6;
   color-scheme: dark;
 }
 
@@ -106,6 +110,8 @@
   --color-hero-end: var(--hero-end);
   --color-teal: var(--teal);
   --color-teal-soft: var(--teal-soft);
+  --color-gold: var(--gold);
+  --color-masthead-muted: var(--masthead-muted);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -239,6 +245,12 @@ h2, h3 { font-weight: 700; }
 .pn-skip { background: var(--bad); border-color: var(--bad); color: #fff; }
 .pn-rev { background: var(--review); border-color: var(--review); color: #fff; border-radius: 999px; }
 .pn-cur { outline: 2px solid var(--brand); outline-offset: 1px; }
+}
+
+/* A row that scrolls sideways without showing a scrollbar (header menu on phones). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

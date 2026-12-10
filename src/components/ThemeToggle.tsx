@@ -13,7 +13,14 @@ function apply(dark: boolean) {
   document.documentElement.classList.toggle('dark', dark);
 }
 
-export default function ThemeToggle({ className = '' }: { className?: string }) {
+export default function ThemeToggle({ className = '', tone = 'light' }: {
+  className?: string;
+  /** 'dark' when the button sits on the dark RuleDesk.in banner. */
+  tone?: 'light' | 'dark';
+}) {
+  const colours = tone === 'dark'
+    ? 'text-masthead-muted hover:text-white hover:bg-white/10'
+    : 'text-muted hover:text-brand hover:bg-brand-soft';
   function toggle() {
     const dark = !document.documentElement.classList.contains('dark');
     apply(dark);
@@ -24,7 +31,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
     <button
       type="button"
       onClick={toggle}
-      className={`grid place-items-center size-9 rounded-lg text-muted hover:text-brand hover:bg-brand-soft cursor-pointer ${className}`}
+      className={`grid place-items-center size-9 sm:size-10 rounded-lg cursor-pointer ${colours} ${className}`}
       aria-label="Switch between day and night mode"
       title="Day / night mode"
     >

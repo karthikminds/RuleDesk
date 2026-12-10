@@ -158,51 +158,6 @@ export default async function Home() {
 
   return (
     <>
-      <section aria-label="RuleDesk.in" className="banner-lines bg-navy text-white text-center px-4 pt-10 pb-9 sm:pt-14 sm:pb-12">
-        <div className="mx-auto max-w-3xl">
-          <p className="text-[0.7rem] sm:text-[0.8rem] font-semibold uppercase tracking-[0.14em] text-gold">
-            Central government recruitment papers
-          </p>
-          <h1 className="mt-3 font-display text-[3.1rem] sm:text-[4.5rem] lg:text-[5.25rem] leading-none tracking-[-0.035em] text-white">
-            RuleDesk<span className="text-gold">.in</span>
-          </h1>
-          <p className="mt-4 text-base sm:text-[1.15rem] leading-relaxed text-masthead-muted">
-            Previous-year papers for central government jobs, with the rule behind every answer.
-          </p>
-
-          <form action="/papers" className="mt-7 mx-auto flex max-w-[620px] items-center gap-2 rounded-xl sm:rounded-2xl bg-surface text-ink p-1.5 pl-3.5 text-left">
-            <Icon name="search" size={18} className="shrink-0 text-muted" />
-            <input
-              name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…"
-              aria-label="Search papers"
-              className="flex-1 min-w-0 py-2 bg-transparent outline-none placeholder:text-muted"
-            />
-            <button className="btn btn-primary">Search<span className="hidden sm:inline"> papers</span></button>
-          </form>
-
-          {posts.length > 0 && (
-            <div className="mt-4 flex flex-wrap justify-center items-center gap-2 text-sm">
-              <span className="text-masthead-muted">Popular:</span>
-              {posts.slice(0, 5).map((p) => (
-                <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`}
-                  className="rounded-full border border-white/20 px-3 py-1 text-[0.8rem] text-white/85 hover:border-gold hover:text-white">
-                  {p.name}
-                </Link>
-              ))}
-            </div>
-          )}
-
-          <p className="mt-6 flex justify-center gap-5 sm:gap-9 text-[0.8rem] sm:text-[0.95rem] text-masthead-muted">
-            <span><strong className="text-white text-base sm:text-lg">{n(paperCount)}</strong> papers</span>
-            <span><strong className="text-white text-base sm:text-lg">{n(questionCount)}</strong> questions</span>
-            <span>
-              <strong className="text-white text-base sm:text-lg">{n(orgsWithPapers.length)}</strong>
-              <span className="sm:hidden"> orgs</span><span className="max-sm:hidden"> organisations</span>
-            </span>
-          </p>
-        </div>
-      </section>
-
       {openAccess && (
         <div className="bg-ok text-white text-sm">
           <div className="mx-auto max-w-7xl px-4 py-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-center">
@@ -212,19 +167,12 @@ export default async function Home() {
         </div>
       )}
 
-      <section className="mx-auto max-w-7xl px-4 pt-2">
-        <HomeCards d={{
-            papers: paperCount, questions: questionCount, orgs: orgsWithPapers.length,
-            topicSets: topicsVisible ? setTotal : null,
-            examModels: customVisible ? EXAM_MODELS.length : null,
-            discussions: discussionCount,
-            plansFrom: plansFrom === null ? null : plansFrom / 100,
-            signedIn, openAccess,
-          }} />
-
-        <div className="mt-10 sm:mt-12 grid gap-6 lg:gap-10 lg:grid-cols-[1.1fr_0.9fr] items-center">
+      <section className="mx-auto max-w-7xl px-4 pt-6">
+        <div className="rounded-2xl border border-brand-line bg-gradient-to-b from-brand-soft to-hero-end px-5 py-8 sm:px-10 sm:py-11 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] items-center">
           <div>
-            <h2 className="text-xl sm:text-[1.6rem] leading-snug">Real papers, with the rule behind every answer</h2>
+            <h1 className="text-[1.7rem] sm:text-[2.35rem] leading-[1.18]">
+              Previous-year papers for central government jobs, with the rule behind every answer
+            </h1>
             <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-ink-2">
               {['Practise', 'Check the rule', 'Improve', 'Get selected'].map((s, i, a) => (
                 <span key={s} className="inline-flex items-center gap-2.5">
@@ -237,9 +185,41 @@ export default async function Home() {
               Real papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take them as
               timed tests and see the FR, GFR, CCS or CSMOP provision each answer rests on.
             </p>
+
+            <form action="/papers" className="mt-6 flex max-w-xl rounded-xl border border-brand-line bg-surface p-1.5 shadow-card focus-within:border-brand">
+              <span className="pl-2.5 grid place-items-center text-muted"><Icon name="search" size={18} /></span>
+              <input
+                name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…"
+                aria-label="Search papers"
+                className="flex-1 min-w-0 px-2.5 py-2 bg-transparent outline-none"
+              />
+              <button className="btn btn-primary">Search<span className="hidden sm:inline"> papers</span></button>
+            </form>
+
+            {posts.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-muted">Popular:</span>
+                {posts.slice(0, 5).map((p) => (
+                  <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`} className="chip !text-[0.8rem] !py-1">
+                    {p.name}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
-          {qotd}
+
+          {qotd && <div className="hidden lg:block">{qotd}</div>}
         </div>
+
+        <HomeCards d={{
+            papers: paperCount, questions: questionCount, orgs: orgsWithPapers.length,
+            topicSets: topicsVisible ? setTotal : null,
+            examModels: customVisible ? EXAM_MODELS.length : null,
+            discussions: discussionCount,
+            plansFrom: plansFrom === null ? null : plansFrom / 100,
+            signedIn, openAccess,
+          }} />
+        {qotd && <div className="mt-6 lg:hidden">{qotd}</div>}
       </section>
 
       {posts.length > 0 && (

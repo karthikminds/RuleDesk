@@ -6,7 +6,6 @@ import './globals.css';
 import HeaderAuth from '@/components/HeaderAuth';
 import Icon from '@/components/Icon';
 import Logo from '@/components/Logo';
-import MobileMenu from '@/components/MobileMenu';
 import NavLink from '@/components/NavLink';
 import PassNavLink from '@/components/PassNavLink';
 import TopicNavLink from '@/components/TopicNavLink';
@@ -33,9 +32,10 @@ export const metadata: Metadata = {
     'Previous-year question papers for central government recruitments and competitive exams, with topic-wise MCQs, explanations and the rule position behind each answer.',
 };
 
-// Menu link styles: in the top bar on desktop, and in the menu panel below desktop width.
-const desk = 'py-1.5 whitespace-nowrap text-ink-2 hover:text-brand aria-[current=page]:text-brand aria-[current=page]:font-semibold';
-const item = 'flex items-center gap-2 rounded-lg px-3 py-2.5 text-ink-2 hover:bg-brand-soft hover:text-brand aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand aria-[current=page]:font-semibold';
+// Menu row link: the page you are on gets blue text and a blue line underneath.
+const tabBase = 'flex items-center shrink-0 whitespace-nowrap aria-[current=page]:font-semibold aria-[current=page]:shadow-[inset_0_-3px_0_var(--brand)]';
+const tab = `${tabBase} text-ink-2 hover:text-brand aria-[current=page]:text-brand`;
+const uploadTab = `${tabBase} lg:ml-auto gap-1.5 font-semibold text-brand hover:text-brand-dark`;
 
 export default function RootLayout({
   children,
@@ -47,68 +47,73 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-screen flex flex-col">
-        {/* Compact top bar; the big RuleDesk.in banner sits at the top of the home page. */}
-        <header className="sticky top-0 z-40 bg-surface border-b border-line">
-          <div className="relative mx-auto max-w-7xl pl-3.5 pr-2 sm:px-4 h-14 sm:h-[58px] flex items-center gap-6 xl:gap-7">
-            <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="RuleDesk.in home">
-              <Logo size={30} />
-              <span className="font-display text-[1.1rem] sm:text-[1.2rem] font-extrabold tracking-tight">
-                RuleDesk<span className="text-brand">.in</span>
+        {/* RuleDesk.in banner: scrolls away with the page; the menu row under it stays. */}
+        <header className="bg-navy text-white">
+          <div className="mx-auto max-w-7xl px-3 sm:px-4 h-16 sm:h-[84px] flex items-center gap-3 lg:gap-7">
+            <Link href="/" className="flex items-center gap-2.5 sm:gap-3.5 min-w-0" aria-label="RuleDesk.in home">
+              <Logo size={46} className="max-sm:hidden" />
+              <Logo size={34} className="sm:hidden" />
+              <span className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-display font-extrabold tracking-tight leading-none text-[1.3rem] sm:text-[1.875rem]">
+                  RuleDesk<span className="text-gold">.in</span>
+                </span>
+                <span className="text-[0.7rem] sm:text-[0.8rem] text-masthead-muted truncate">
+                  <span className="max-sm:hidden">Previous-year papers · </span>The rule behind every answer
+                </span>
               </span>
             </Link>
 
-            <nav className="hidden xl:flex items-center gap-5 text-[0.925rem]" aria-label="Main">
-              <NavLink href="/papers" className={desk}>Papers</NavLink>
-              <Suspense fallback={null}>
-                <TopicNavLink className={desk} label="Topic tests" />
-              </Suspense>
-              <Suspense fallback={null}>
-                <CustomNavLink className={desk} />
-              </Suspense>
-              <NavLink href="/concepts" className={desk}>Concept search</NavLink>
-              <Suspense fallback={null}>
-                <DiscussNavLink className={desk} />
-              </Suspense>
-              <Suspense fallback={null}>
-                <PlansNavLink className={desk} />
-              </Suspense>
-              <Suspense fallback={null}>
-                <PassNavLink className={desk} />
-              </Suspense>
-            </nav>
+            <form action="/papers" className="hidden lg:flex flex-1 max-w-[340px] ml-auto h-[42px] items-center gap-2.5 rounded-[10px] border border-white/15 bg-white/10 px-3.5 focus-within:border-gold">
+              <Icon name="search" size={18} className="text-masthead-muted" />
+              <input
+                name="q" type="search" placeholder="Search papers, posts, RD codes"
+                aria-label="Search papers"
+                className="w-full bg-transparent text-sm text-white outline-none placeholder:text-masthead-muted"
+              />
+            </form>
 
-            <div className="ml-auto flex items-center gap-0.5 sm:gap-1 text-sm">
-              <Suspense fallback={<span className="text-muted">…</span>}>
-                <HeaderAuth />
+            <div className="ml-auto lg:ml-0 flex items-center gap-0.5 sm:gap-1.5 text-sm shrink-0">
+              <Link href="/papers" className="lg:hidden max-sm:hidden p-2 text-masthead-muted hover:text-white" aria-label="Search papers">
+                <Icon name="search" size={20} />
+              </Link>
+              <Suspense fallback={<span className="text-masthead-muted">…</span>}>
+                <HeaderAuth tone="dark" />
               </Suspense>
-              <ThemeToggle />
-              <div className="xl:hidden">
-                <MobileMenu>
-                  <NavLink href="/papers" className={item}>Papers</NavLink>
-                  <Suspense fallback={null}>
-                    <TopicNavLink className={item} label="Topic tests" />
-                  </Suspense>
-                  <Suspense fallback={null}>
-                    <CustomNavLink className={item} />
-                  </Suspense>
-                  <NavLink href="/concepts" className={item}>Concept search</NavLink>
-                  <Suspense fallback={null}>
-                    <DiscussNavLink className={item} />
-                  </Suspense>
-                  <Suspense fallback={null}>
-                    <PlansNavLink className={item} />
-                  </Suspense>
-                  <Suspense fallback={null}>
-                    <PassNavLink className={item} />
-                  </Suspense>
-                  <NavLink href="/contribute" className={item}>
-                    <Icon name="upload" size={16} /> Upload a paper
-                  </NavLink>
-                </MobileMenu>
-              </div>
+              <ThemeToggle tone="dark" />
             </div>
           </div>
         </header>
+
+        {/* Main menu: one row on every screen; on phones it scrolls sideways with no scrollbar. */}
+        <nav className="sticky top-0 z-40 bg-surface border-b border-line" aria-label="Main">
+          <div className="relative mx-auto max-w-7xl">
+            <div className="no-scrollbar overflow-x-auto pl-4 pr-10 lg:pr-4 h-12 sm:h-[52px] flex items-stretch gap-6 lg:gap-8 text-[0.925rem] sm:text-[0.95rem]">
+              <NavLink href="/papers" className={tab}>Papers</NavLink>
+              <Suspense fallback={null}>
+                <TopicNavLink className={tab} label="Topic tests" />
+              </Suspense>
+              <Suspense fallback={null}>
+                <CustomNavLink className={tab} />
+              </Suspense>
+              <NavLink href="/concepts" className={tab}>Concept search</NavLink>
+              <Suspense fallback={null}>
+                <DiscussNavLink className={tab} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <PlansNavLink className={tab} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <PassNavLink className={tab} />
+              </Suspense>
+              <NavLink href="/contribute" className={uploadTab}>
+                <Icon name="upload" size={16} />
+                Upload a paper
+              </NavLink>
+            </div>
+            {/* Fade at the right edge on phones, so it is clear the row scrolls. */}
+            <span aria-hidden className="pointer-events-none absolute right-0 inset-y-0 w-10 bg-linear-to-l from-surface to-transparent lg:hidden" />
+          </div>
+        </nav>
 
         <main className="flex-1">{children}</main>
 

@@ -48,11 +48,11 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col">
         {/* RuleDesk.in banner: scrolls away with the page; the menu row under it stays. */}
-        <header className="bg-navy text-white">
+        <header className="bg-masthead text-white">
           <div className="mx-auto max-w-7xl px-3 sm:px-4 h-16 sm:h-[84px] flex items-center gap-3 lg:gap-7">
             <Link href="/" className="flex items-center gap-2.5 sm:gap-3.5 min-w-0" aria-label="RuleDesk.in home">
-              <Logo size={46} className="max-sm:hidden" />
-              <Logo size={34} className="sm:hidden" />
+              <Logo size={46} className="max-sm:hidden" inverse />
+              <Logo size={34} className="sm:hidden" inverse />
               <span className="flex flex-col gap-0.5 min-w-0">
                 <span className="font-display font-extrabold tracking-tight leading-none text-[1.3rem] sm:text-[1.875rem]">
                   RuleDesk<span className="text-gold">.in</span>

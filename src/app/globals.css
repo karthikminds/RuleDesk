@@ -37,7 +37,8 @@
   --teal: #0d7d8c;
   --teal-soft: #e6f6f8;
   --gold: #ffc43d;        /* ".in" and Sign up on the dark RuleDesk.in banner */
-  --masthead-muted: #b8c4d6; /* tagline and icons on the banner */
+  --masthead: #1c3f9c;    /* royal blue RuleDesk.in banner */
+  --masthead-muted: #c9d6f5; /* tagline and icons on the banner */
   color-scheme: light;
 }
 
@@ -77,7 +78,8 @@
   --teal: #4cc3d0;
   --teal-soft: #0f2d33;
   --gold: #ffc43d;
-  --masthead-muted: #a3b1c6;
+  --masthead: #19347c;
+  --masthead-muted: #bccaea;
   color-scheme: dark;
 }
 
@@ -111,6 +113,7 @@
   --color-teal: var(--teal);
   --color-teal-soft: var(--teal-soft);
   --color-gold: var(--gold);
+  --color-masthead: var(--masthead);
   --color-masthead-muted: var(--masthead-muted);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;

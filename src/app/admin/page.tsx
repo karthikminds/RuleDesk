@@ -184,7 +184,7 @@ export default async function AdminPage() {
                 {attempts.map((a) => (
                   <li key={a.id} className="py-2">
                     <span className="block truncate">
-                      {a.papers ? `${a.papers.code} · ${a.papers.title}` : a.custom_title ? `Custom · ${a.custom_title}` : `Topic-wise · ${a.topic_sets?.title ?? ''}`}
+                      {a.papers ? `${a.papers.code} · ${a.papers.title}` : a.custom_title ? `Mock · ${a.custom_title}` : `Topic-wise · ${a.topic_sets?.title ?? ''}`}
                     </span>
                     <span className="text-muted text-xs">
                       {emailOf.get(a.user_id) || 'earlier user'} · {ist(a.started_at)} ·{' '}

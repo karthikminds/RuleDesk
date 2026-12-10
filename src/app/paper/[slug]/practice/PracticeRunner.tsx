@@ -68,9 +68,9 @@ type TopicRow = {
 const START_ERRORS: Record<string, string> = {
   PASS_REQUIRED: 'Topic-wise exams are part of RuleDesk Pass.',
   TOPIC_TESTS_OFF: 'Topic-wise exams are not open yet.',
-  CUSTOM_TESTS_OFF: 'Custom tests are not open yet.',
+  CUSTOM_TESTS_OFF: 'Mock tests are not open yet.',
   TOO_FEW: 'Add at least 5 questions to start.',
-  TOO_MANY: 'A custom test can have up to 200 questions.',
+  TOO_MANY: 'A mock test can have up to 200 questions.',
   NO_QUESTIONS: 'There are no questions on these topics yet.',
   NOT_SIGNED_IN: 'Your session expired. Please log in again.',
   NOTHING_TO_REVISE: 'There is nothing to revise in this mode yet. Take a test first, or pick another mode.',
@@ -249,7 +249,7 @@ export default function PracticeRunner({
       <div className="bg-gradient-to-b from-brand-soft to-bg">
         <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
           <div className="card p-6 sm:p-8">
-            <span className="tag tag-brand">{revision ? 'Revision test' : custom ? 'Custom test' : topicSet ? 'Topic-wise test' : 'Practice test'}</span>
+            <span className="tag tag-brand">{revision ? 'Revision test' : custom ? 'Mock test' : topicSet ? 'Topic-wise test' : 'Practice test'}</span>
             <h1 className="mt-3 text-2xl sm:text-3xl">{paperTitle}</h1>
             <dl className="mt-6 grid grid-cols-3 gap-3 text-center">
               {[['Questions', String(count), 'questions'], [canPractise ? 'Exam minutes' : 'Minutes', String(minutes), 'clock'], ['Negative marks', 'None', 'check']].map(([k, v, icon]) => (

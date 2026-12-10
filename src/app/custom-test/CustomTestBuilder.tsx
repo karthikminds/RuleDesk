@@ -61,7 +61,7 @@ export default function CustomTestBuilder({
   }
 
   const unused = topics.filter((t) => t.available > 0 && !rows.some((r) => r.set === t.code));
-  const title = current ? (changed ? `${current.title} (my mix)` : current.title) : 'My custom test';
+  const title = current ? (changed ? `${current.title} (my mix)` : current.title) : 'My mock test';
 
   let problem: string | null = null;
   if (total < MIN_TOTAL) problem = `Add at least ${MIN_TOTAL} questions to start.`;

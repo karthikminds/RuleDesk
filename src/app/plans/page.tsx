@@ -13,7 +13,7 @@ const INCLUDED = [
   'Every question paper, including descriptive and skill tests',
   'Rule position and explanation on every MCQ',
   'Model answers for written papers',
-  'Unlimited practice, topic-wise and custom tests',
+  'Unlimited practice, topic-wise and mock tests',
   'Mistake notebook, revision and progress tracking',
 ];
 

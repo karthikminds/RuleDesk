@@ -42,7 +42,7 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
     }] : []),
     ...(d.examModels !== null ? [{
       href: '/custom-test', icon: 'target' as IconName, tone: 'bg-warn-soft text-warn',
-      title: 'Custom test',
+      title: 'Mock tests',
       line: 'Build your own exam: choose an exam pattern and how many questions from each topic.',
       meta: `${d.examModels} exam patterns`, cta: 'Build a test',
     }] : []),

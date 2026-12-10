@@ -51,7 +51,7 @@ export default async function AttemptsPage() {
             return (
               <li key={r.id} className="card p-5">
                 <div className="flex flex-wrap gap-3 items-baseline">
-                  <span className="font-semibold">{r.papers?.title ?? (r.topic_sets ? `Topic-wise: ${r.topic_sets.title}` : r.custom_title ? `Custom: ${r.custom_title}` : 'Paper')}</span>
+                  <span className="font-semibold">{r.papers?.title ?? (r.topic_sets ? `Topic-wise: ${r.topic_sets.title}` : r.custom_title ? `Mock: ${r.custom_title}` : 'Paper')}</span>
                   {r.mode === 'practice' && <span className="tag tag-muted">Practice mode</span>}
                   <span className="text-sm text-muted">
                     {new Date(r.submitted_at!).toLocaleDateString('en-IN', {
@@ -70,7 +70,7 @@ export default async function AttemptsPage() {
                 )}
                 {r.custom_title && (
                   <Link href="/custom-test" className="inline-block mt-2 text-sm text-brand font-semibold">
-                    Build another custom test →
+                    Build another mock test →
                   </Link>
                 )}
                 {r.topic_sets?.slug && (

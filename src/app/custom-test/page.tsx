@@ -5,7 +5,7 @@ import { topicSetCounts } from '@/lib/topicTests';
 import { customTestsLive, customTestsVisible, EXAM_MODELS } from '@/lib/customTests';
 import CustomTestBuilder, { type BuilderTopic } from './CustomTestBuilder';
 
-export const metadata = { title: 'Custom test' };
+export const metadata = { title: 'Mock tests' };
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -39,7 +39,7 @@ export default async function CustomTestPage({ searchParams }: { searchParams: P
           )}
           <nav className="text-sm text-muted flex gap-2" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-brand">Home</Link><span aria-hidden>›</span>
-            <span className="text-brand">Custom test</span>
+            <span className="text-brand">Mock tests</span>
           </nav>
           <h1 className="mt-3 text-2xl sm:text-3xl">Build your own test</h1>
           <p className="text-muted mt-2 max-w-2xl">

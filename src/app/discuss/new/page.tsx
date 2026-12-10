@@ -30,7 +30,7 @@ export default async function NewDiscussionPage({ searchParams }: { searchParams
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
       <Link href={question ? `/discuss?q=${question}` : '/discuss'} className="text-sm text-brand font-semibold">
-        ← Discussion board
+        ← Discussion Desk
       </Link>
       <h1 className="mt-3 text-2xl sm:text-3xl">Start a discussion</h1>
       {question && <div className="mt-4"><QuestionBox supabase={supabase} questionId={question} /></div>}

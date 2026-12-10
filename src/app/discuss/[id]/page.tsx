@@ -63,11 +63,11 @@ export default async function DiscussionPage({ params }: Params) {
     <div className="mx-auto max-w-3xl px-4 py-6">
       {!live && (
         <p className="mb-4 rounded-lg border border-brand-line bg-surface px-4 py-3 text-sm">
-          Preview: only admins can see the discussion board.
+          Preview: only admins can see the Discussion Desk.
         </p>
       )}
       <nav className="text-sm text-muted flex flex-wrap gap-2" aria-label="Breadcrumb">
-        <Link href="/discuss" className="hover:text-brand">Discussion board</Link><span aria-hidden>›</span>
+        <Link href="/discuss" className="hover:text-brand">Discussion Desk</Link><span aria-hidden>›</span>
         <Link href={`/discuss?topic=${thread.topic}`} className="hover:text-brand">{topicTitle}</Link>
       </nav>
 

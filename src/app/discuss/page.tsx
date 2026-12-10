@@ -8,7 +8,7 @@ import {
 import QuestionBox from './QuestionBox';
 
 export const metadata = {
-  title: 'Discussion board',
+  title: 'Discussion Desk',
   description: 'Ask about a question or a rule and discuss it with other candidates preparing for central government recruitment exams.',
 };
 
@@ -73,17 +73,17 @@ export default async function DiscussPage({ searchParams }: { searchParams: Prom
         <div className="mx-auto max-w-5xl px-4 pt-5 pb-6">
           {!live && (
             <p className="mb-4 rounded-lg border border-brand-line bg-surface px-4 py-3 text-sm">
-              Preview: only admins can see the discussion board. It opens for everyone once
+              Preview: only admins can see the Discussion Desk. It opens for everyone once
               <code className="mx-1">discussions_live</code> is set to true.
             </p>
           )}
           <nav className="text-sm text-muted flex gap-2" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-brand">Home</Link><span aria-hidden>›</span>
-            <span className="text-brand">Discussion board</span>
+            <span className="text-brand">Discussion Desk</span>
           </nav>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl">Discussion board</h1>
+              <h1 className="text-2xl sm:text-3xl">Discussion Desk</h1>
               <p className="text-muted mt-2 max-w-2xl">
                 Ask about a question, a rule or an exam, and help other candidates with what you know.
               </p>

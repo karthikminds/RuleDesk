@@ -135,7 +135,7 @@ export default function RootLayout({
                 </Suspense>
                 <li><Link href="/concepts" className="hover:text-white">Concept search</Link></li>
                 <Suspense fallback={null}>
-                  <li className="empty:hidden"><DiscussNavLink className="hover:text-white" label="Discussion board" /></li>
+                  <li className="empty:hidden"><DiscussNavLink className="hover:text-white" label="Discussion Desk" /></li>
                 </Suspense>
               </ul>
             </div>

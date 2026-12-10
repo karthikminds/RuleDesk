@@ -53,7 +53,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="text-ink">Discussion posts.</strong> What you post or
-            report on the discussion board, shown to other logged-in users with your
+            report on the Discussion Desk, shown to other logged-in users with your
             first name and last initial (never your email).
           </li>
           <li>

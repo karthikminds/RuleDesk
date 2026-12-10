@@ -244,7 +244,7 @@ export default async function AdminPage() {
 
       <section id="discussions" className="card p-6">
         <h2 className="text-lg font-bold">
-          Discussion board: {discussLive ? 'open to everyone' : 'preview, only admins see it'}
+          Discussion Desk: {discussLive ? 'open to everyone' : 'preview, only admins see it'}
         </h2>
         <p className="text-muted text-sm mt-1">
           {threadCount ?? 0} discussions and {replyCount ?? 0} replies on the board. Controlled by{' '}

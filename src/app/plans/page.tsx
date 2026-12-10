@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { isOpenAccess } from '@/lib/trial';
 import { rpcFlag } from '@/lib/rpcFlag';
 import Icon from '@/components/Icon';
+import PlanBuyButton from '@/components/PlanBuyButton';
+import { isLiveKey, razorpayConfig } from '@/lib/razorpay';
 
 export const metadata = { title: 'Plans' };
 
@@ -27,22 +29,43 @@ const dayPrice = (v: number) =>
 const length = (days: number) =>
   days >= 365 ? `${Math.round(days / 365)} year${days >= 730 ? 's' : ''}` : `${days} days`;
 
+const date = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
 /**
- * The Plans tab. Prices come from public.plans. Payments are not connected
- * yet, so the buttons don't take money: during the trial everything is free,
- * and after it the buttons say payments are coming. Hidden from visitors
- * (admins see a preview) until app_settings.plans_live is 'true'.
+ * The Plans tab. Prices come from public.plans. Hidden from visitors (admins
+ * see a preview) until app_settings.plans_live is 'true'.
+ *
+ * Buy buttons (Razorpay) show only when the Razorpay secrets are set on the
+ * Worker and payments_visible() is true: admins always, everyone else once
+ * app_settings.payments_live is 'true'. Otherwise the buttons take no money.
  */
 export default async function PlansPage() {
   const supabase = await createClient();
   if (!(await rpcFlag(supabase, 'plans_visible'))) notFound();
 
-  const [openAccess, { data }] = await Promise.all([
+  const rzp = razorpayConfig();
+  const [openAccess, { data }, canPay, { data: { user } }] = await Promise.all([
     isOpenAccess(supabase),
     supabase.from('plans').select('code, name, price_paise, days')
       .eq('is_active', true).gt('price_paise', 0).order('sort_order'),
+    rzp ? rpcFlag(supabase, 'payments_visible') : Promise.resolve(false),
+    supabase.auth.getUser(),
   ]);
   const plans = (data ?? []) as Plan[];
+  const paymentsOn = Boolean(rzp && canPay);
+
+  // Admin preview banner, and the signed-in user's current paid access.
+  const [paymentsLive, { data: sub }] = await Promise.all([
+    paymentsOn ? rpcFlag(supabase, 'payments_live') : Promise.resolve(false),
+    user
+      ? supabase.from('subscriptions').select('expires_at')
+          .eq('user_id', user.id).eq('status', 'active')
+          .gt('expires_at', new Date().toISOString())
+          .order('expires_at', { ascending: false }).limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const accessUntil = (sub as { expires_at: string } | null)?.expires_at ?? null;
 
   // The plan with the lowest price per day is marked as the best value.
   const perDay = (p: Plan) => p.price_paise / 100 / p.days;
@@ -57,6 +80,23 @@ export default async function PlansPage() {
         One plan opens all of RuleDesk for as long as you choose. Pick the length
         that matches your exam date.
       </p>
+
+      {paymentsOn && !paymentsLive && (
+        <div className="mt-6 rounded-xl border border-warn bg-warn-soft p-4 text-sm text-ink-2">
+          <strong className="text-ink">Admin preview.</strong>{' '}
+          Only admins see these buy buttons.{' '}
+          {rzp && isLiveKey(rzp.keyId)
+            ? 'Live keys are set: a payment here takes real money.'
+            : 'Test mode: use Razorpay test cards or UPI; no real money moves.'}
+        </div>
+      )}
+
+      {accessUntil && (
+        <div className="mt-6 rounded-xl border border-brand-line bg-brand-soft p-4 text-sm text-ink-2">
+          Your plan is active until <strong className="text-ink">{date(accessUntil)}</strong>.
+          {paymentsOn && ' Buying another plan adds its days after that date.'}
+        </div>
+      )}
 
       {openAccess && (
         <div className="mt-6 rounded-xl border border-ok bg-ok-soft p-4 text-sm text-ink-2 flex gap-3 items-start">
@@ -92,10 +132,15 @@ export default async function PlansPage() {
                   </li>
                 ))}
               </ul>
-              <button type="button" disabled
-                className={`btn w-full mt-6 cursor-not-allowed opacity-60 ${isBest ? 'btn-primary' : 'btn-outline'}`}>
-                {openAccess ? 'Free during the trial' : 'Payments open soon'}
-              </button>
+              {paymentsOn ? (
+                <PlanBuyButton planCode={plan.code} signedIn={Boolean(user)} primary={isBest}
+                  label={user ? `Buy ${length(plan.days)}` : 'Log in to buy'} />
+              ) : (
+                <button type="button" disabled
+                  className={`btn w-full mt-6 cursor-not-allowed opacity-60 ${isBest ? 'btn-primary' : 'btn-outline'}`}>
+                  {openAccess ? 'Free during the trial' : 'Payments open soon'}
+                </button>
+              )}
             </div>
           );
         })}
@@ -107,8 +152,9 @@ export default async function PlansPage() {
       </div>
 
       <p className="text-sm text-muted mt-6">
-        Payments aren’t open yet, so nothing can be bought on this page and no
-        payment details are collected.
+        {paymentsOn
+          ? 'Payments are handled by Razorpay. RuleDesk never sees your card, UPI or bank details. A plan is a one-time payment and does not renew on its own.'
+          : 'Payments aren’t open yet, so nothing can be bought on this page and no payment details are collected.'}
       </p>
     </div>
   );

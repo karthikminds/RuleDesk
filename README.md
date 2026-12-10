@@ -9,7 +9,8 @@ behind each answer.
 - Next.js 16 (App Router) + TypeScript + Tailwind
 - Supabase (Postgres, Auth, row level security)
 - Cloudflare for hosting, Cloudflare R2 for paper PDFs (not wired up yet)
-- Razorpay for RuleDesk Pass (not wired up yet)
+- Razorpay for paid plans (checkout on /plans, webhook at /api/razorpay/webhook;
+  admin-only until app_settings.payments_live = 'true')
 
 ## Running it
 

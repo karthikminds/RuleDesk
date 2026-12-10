@@ -24,6 +24,12 @@ type SubmissionRowData = {
   status: 'pending' | 'approved' | 'rejected'; review_note: string | null; created_at: string;
   subscriptions: { expires_at: string | null } | null;
 };
+type PaymentRow = {
+  id: string; user_id: string; plan_code: string; amount_paise: number;
+  status: 'created' | 'paid' | 'failed'; razorpay_order_id: string;
+  razorpay_payment_id: string | null; live_mode: boolean; error: string | null;
+  created_at: string; paid_at: string | null;
+};
 type Feedback = { id: string; created_at: string; page: string | null; message: string; contact: string | null };
 
 export const metadata = { title: 'Admin' };
@@ -121,6 +127,22 @@ export default async function AdminPage() {
   });
   const pendingSubs = (pendingRows ?? []).length;
   const subViews = subRows.map(toView);
+
+  // Razorpay payments (newest first) and who made them.
+  const [{ data: paymentRows }, paymentsLive] = await Promise.all([
+    supabase.from('payments')
+      .select('id,user_id,plan_code,amount_paise,status,razorpay_order_id,razorpay_payment_id,live_mode,error,created_at,paid_at')
+      .order('created_at', { ascending: false }).limit(30),
+    supabase.rpc('payments_live').then((r) => Boolean(r.data)),
+  ]);
+  const payments = (paymentRows ?? []) as PaymentRow[];
+  const payerIds = [...new Set(payments.map((p) => p.user_id))];
+  const { data: payers } = payerIds.length
+    ? await supabase.from('profiles').select('id,email').in('id', payerIds)
+    : { data: [] as { id: string; email: string | null }[] };
+  const payerEmail = new Map((payers ?? []).map((u) => [u.id, u.email ?? '']));
+  const paidTotal = payments.filter((p) => p.status === 'paid' && p.live_mode)
+    .reduce((sum, p) => sum + p.amount_paise, 0);
 
   const rows = (papers ?? []) as unknown as Paper[];
   const published = rows.filter((p) => p.status === 'published').length;
@@ -239,6 +261,52 @@ export default async function AdminPage() {
           <ul className="mt-2 divide-y divide-line">
             {subViews.map((v) => <SubmissionRow key={v.id} s={v} />)}
           </ul>
+        )}
+      </section>
+
+      <section id="payments" className="card p-6">
+        <h2 className="text-lg font-bold">
+          Payments: {paymentsLive ? 'open to everyone' : 'preview, only admins can buy'}
+        </h2>
+        <p className="text-muted text-sm mt-1">
+          Razorpay orders from the Plans page, newest 30. Controlled by{' '}
+          <code>app_settings.payments_live</code>. A paid order starts the plan at once; test-mode
+          orders are marked Test. Live money received in this list: ₹{(paidTotal / 100).toLocaleString('en-IN')}.
+        </p>
+        {payments.length === 0 ? (
+          <p className="text-muted text-sm mt-3">No payments yet.</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr>
+                  <th className="py-2 pr-3">When</th><th className="py-2 pr-3">Who</th>
+                  <th className="py-2 pr-3">Plan</th><th className="py-2 pr-3">Amount</th>
+                  <th className="py-2 pr-3">Status</th><th className="py-2">Razorpay IDs</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {payments.map((p) => (
+                  <tr key={p.id} className="align-top">
+                    <td className="py-2 pr-3 whitespace-nowrap">{ist(p.created_at)}</td>
+                    <td className="py-2 pr-3">{payerEmail.get(p.user_id) || p.user_id.slice(0, 8)}</td>
+                    <td className="py-2 pr-3">{p.plan_code}</td>
+                    <td className="py-2 pr-3">₹{(p.amount_paise / 100).toLocaleString('en-IN')}</td>
+                    <td className="py-2 pr-3">
+                      <span className={p.status === 'paid' ? 'text-ok' : p.status === 'failed' ? 'text-bad' : 'text-muted'}>
+                        {p.status}
+                      </span>
+                      {!p.live_mode && <span className="ml-1 text-xs text-warn">Test</span>}
+                      {p.error && <span className="block text-xs text-bad">{p.error}</span>}
+                    </td>
+                    <td className="py-2 text-xs text-muted break-all">
+                      {p.razorpay_order_id}{p.razorpay_payment_id ? <><br />{p.razorpay_payment_id}</> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 

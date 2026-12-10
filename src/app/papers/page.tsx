@@ -6,7 +6,7 @@ import AutoSubmitSelect from '@/components/AutoSubmit';
 import Icon from '@/components/Icon';
 import PaperCard from '@/components/PaperCard';
 
-export const metadata = { title: 'Papers library' };
+export const metadata = { title: 'Papers library', alternates: { canonical: '/papers' } };
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -29,10 +29,10 @@ export default async function PapersPage({
   const [
     { data: orgs }, { data: yearRows }, openAccess, { data: { user } },
     { count: nObjective }, { count: nDescriptive }, { count: nSkill },
-    { count: nOffice }, { count: nTechnical },
+    { count: nOffice }, { count: nTechnical }, { count: nGeneral },
   ] = await Promise.all([
     supabase.from('organisations').select('id,slug,name').order('name'),
-    supabase.from('papers').select('exam_year,question_count,paper_type').range(0, 9999),
+    supabase.from('papers').select('org_id,exam_year,question_count,paper_type').range(0, 9999),
     isOpenAccess(supabase),
     supabase.auth.getUser(),
     supabase.from('papers').select('id', head).eq('paper_type', 'objective'),
@@ -40,9 +40,13 @@ export default async function PapersPage({
     supabase.from('papers').select('id', head).eq('paper_type', 'skill_test'),
     supabase.from('papers').select('id', head).eq('focus', 'office'),
     supabase.from('papers').select('id', head).eq('focus', 'technical'),
+    supabase.from('papers').select('id', head).eq('focus', 'general'),
   ]);
+  const allRows = (yearRows ?? []) as { org_id: string; exam_year: number; question_count: number; paper_type: string }[];
+  // Only organisations with at least one paper a visitor can see, so the count matches the home page.
+  const withPapers = new Set(allRows.map((r) => r.org_id));
+  const orgList = (orgs ?? []).filter((o) => withPapers.has(o.id));
   const orgRow = (orgs ?? []).find((o) => o.slug === org);
-  const allRows = (yearRows ?? []) as { exam_year: number; question_count: number; paper_type: string }[];
   const allYears = [...new Set(allRows.map((r) => r.exam_year))].sort((a, b) => b - a);
   const libraryQuestions = allRows
     .filter((r) => r.paper_type === 'objective')
@@ -131,7 +135,7 @@ export default async function PapersPage({
             <span aria-hidden className="h-4 w-px bg-line-strong" />
             <span>{fmt(libraryQuestions)} questions</span>
             <span aria-hidden className="h-4 w-px bg-line-strong" />
-            <span>{fmt((orgs ?? []).length)} organisations</span>
+            <span>{fmt(orgList.length)} organisations</span>
             {openAccess && <span className="tag tag-ok">All free in the trial</span>}
           </p>
         </div>
@@ -166,13 +170,14 @@ export default async function PapersPage({
                 <p className="text-sm font-semibold mb-1">Post category</p>
                 {option('focus', 'office', 'Office and clerical', nOffice)}
                 {option('focus', 'technical', 'Technical and domain', nTechnical)}
+                {option('focus', 'general', 'General (all posts)', nGeneral)}
               </div>
               <form>
                 <label className="block text-sm font-semibold" htmlFor="org-f">Organisation</label>
                 <AutoSubmitSelect id="org-f" name="org" defaultValue={org}
                   className="mt-2 w-full rounded-lg border border-line px-2.5 py-2 bg-surface text-sm">
                   <option value="">All organisations</option>
-                  {(orgs ?? []).map((o) => <option key={o.slug} value={o.slug}>{o.name}</option>)}
+                  {orgList.map((o) => <option key={o.slug} value={o.slug}>{o.name}</option>)}
                 </AutoSubmitSelect>
                 {q && <input type="hidden" name="q" value={q} />}
                 {type && <input type="hidden" name="type" value={type} />}

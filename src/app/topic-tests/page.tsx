@@ -6,17 +6,18 @@ import {
   topicSetCounts, topicSettings, topicTestsLive, topicTestsVisible, type TopicSet,
 } from '@/lib/topicTests';
 
-export const metadata = { title: 'Topic-wise exams' };
+export const metadata = { title: 'Topic-wise exams', alternates: { canonical: '/topic-tests' } };
 
 export default async function TopicTestsPage() {
   const supabase = await createClient();
   if (!(await topicTestsVisible(supabase))) notFound();
 
-  const [{ data }, counts, live, settings] = await Promise.all([
+  const [{ data }, counts, live, settings, { data: { user } }] = await Promise.all([
     supabase.from('topic_sets').select('code,slug,title,description,sort_order').order('sort_order'),
     topicSetCounts(supabase),
     topicTestsLive(supabase),
     topicSettings(supabase),
+    supabase.auth.getUser(),
   ]);
   const sets = (data ?? []) as TopicSet[];
 
@@ -79,7 +80,7 @@ export default async function TopicTestsPage() {
                     </p>
                     <div className="mt-auto pt-3 border-t border-line flex items-center justify-between">
                       <span className="code">{s.code}</span>
-                      {n > 0 && <Link href={`/topic-tests/${s.slug}`} className="btn btn-primary btn-sm">Start now</Link>}
+                      {n > 0 && <Link href={`/topic-tests/${s.slug}`} className="btn btn-primary btn-sm">{user ? 'Start now' : 'Log in to start'}</Link>}
                     </div>
                   </div>
                 );

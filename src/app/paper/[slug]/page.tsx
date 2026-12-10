@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const supabase = await createClient();
   const { data } = await supabase.from('papers').select('title').eq('slug', slug).maybeSingle();
-  return { title: data?.title ?? 'Paper' };
+  return { title: data?.title ?? 'Paper', alternates: { canonical: `/paper/${slug}` } };
 }
 
 export default async function PaperPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -276,17 +276,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-24">
-          {!user && (
-            <div className="card p-5 text-center">
-              <h2 className="text-base">Sign up to {paper.paper_type === 'descriptive' ? 'read the answers' : 'take this test'}</h2>
-              <p className="mt-1.5 text-sm text-muted">
-                {openAccess ? 'Free during the trial run.' : 'A free account opens your first papers.'} Your results are saved to your account.
-              </p>
-              <Link href={`/signup?next=/paper/${slug}`} className="btn btn-success w-full mt-4">Sign up free</Link>
-              <p className="mt-3 text-sm text-muted">Already registered? <Link href={`/login?next=/paper/${slug}`} className="text-brand font-semibold">Log in</Link></p>
-            </div>
-          )}
-
+          {/* Guests already get Sign up and Log in in the main card, so the side panel doesn't repeat them. */}
           {!openAccess && !isPremium && (
             <div className="card p-5">
               <span className="tag tag-brand">RuleDesk Pass</span>

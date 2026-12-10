@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { navFlags } from '@/lib/navFlags';
 
-export const metadata = { title: 'Concept search' };
+export const metadata = { title: 'Concept search', alternates: { canonical: '/concepts' } };
+
+// Starting points shown before anything is typed.
+const SUGGESTIONS = ['FR 56', 'GFR 2017', 'Article 21A', 'Noting', 'CCS leave', 'LTC', 'RTI', 'Casual leave'];
 
 type Hit = {
   question_id: string; paper_code: string; paper_slug: string;
@@ -44,6 +47,17 @@ export default async function ConceptsPage({
         />
         <button className="btn btn-primary">Search</button>
       </form>
+
+      {!q && (
+        <div className="mt-5">
+          <p className="text-sm text-muted">Try one of these:</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {SUGGESTIONS.map((s) => (
+              <Link key={s} href={`/concepts?q=${encodeURIComponent(s)}`} className="chip !text-sm">{s}</Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {error && <p className="mt-6 text-sm text-bad">{error}</p>}
 

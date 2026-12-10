@@ -2,12 +2,15 @@ import Link from 'next/link';
 import Icon, { type IconName } from '@/components/Icon';
 import PaperCard from '@/components/PaperCard';
 import HomeCards from '@/components/HomeCards';
+import HomeQuestion from '@/components/HomeQuestion';
 import { EXAM_MODELS } from '@/lib/customTests';
 import { navFlags } from '@/lib/navFlags';
 import { createClient } from '@/lib/supabase/server';
 import { isOpenAccess } from '@/lib/trial';
 import { topicSetCounts, topicSettings, topicTestsVisible, type TopicSet } from '@/lib/topicTests';
 import type { Paper } from '@/lib/types';
+
+export const metadata = { alternates: { canonical: '/' } };
 
 type Hit = {
   question_id: string; paper_code: string; paper_slug: string;
@@ -137,29 +140,12 @@ export default async function Home() {
               </div>
               <div className="p-4">
                 <p className="font-semibold leading-snug">{hit.question}</p>
-                {hitOptions.length >= 2 ? (
-                  <ul className="mt-3 space-y-2 text-[0.95rem]">
-                    {hitOptions.map(([l, t]) => {
-                      const right = t === hit.correct_text;
-                      return (
-                        <li key={l} className={`opt ${right ? 'ok' : ''}`}>
-                          <span className="opt-l" aria-hidden>{l}</span>
-                          <span className="flex-1">{optText(l, t)}</span>
-                          {right && <span className="text-xs font-semibold text-ok">Answer</span>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p className="opt ok mt-3 text-[0.95rem]">
-                    <span className="opt-l" aria-hidden>✓</span>
-                    <span><span className="sr-only">Answer: </span>{hit.correct_text}</span>
-                  </p>
-                )}
-                <div className="rulebox mt-3">
-                  <p className="text-xs font-semibold text-brand">Rule position</p>
-                  <p className="mt-0.5">{hit.rule_citation}</p>
-                </div>
+                <HomeQuestion
+                  options={hitOptions.map(([l, t]) => [l, optText(l, t)] as [string, string])}
+                  answer={hitOptions.find(([, t]) => t === hit.correct_text)?.[0] ?? ''}
+                  answerText={hit.correct_text ?? ''}
+                  rule={hit.rule_citation ?? ''}
+                />
                 <figcaption className="mt-3 flex items-center justify-between gap-3 text-sm">
                   <span className="text-muted">One of {n(questionCount)} questions</span>
                   <Link href={`/concepts?q=${encodeURIComponent(term)}`} className="text-brand font-semibold hover:underline">
@@ -271,7 +257,7 @@ export default async function Home() {
                 </p>
                 <div className="mt-auto pt-3 border-t border-line flex items-center justify-between">
                   <span className="code">{s.code}</span>
-                  <Link href={`/topic-tests/${s.slug}`} className="btn btn-primary btn-sm">Start now</Link>
+                  <Link href={`/topic-tests/${s.slug}`} className="btn btn-primary btn-sm">{signedIn ? 'Start now' : 'Log in to start'}</Link>
                 </div>
               </div>
             ))}
@@ -286,7 +272,7 @@ export default async function Home() {
       </Section>
 
       {topOrgs.length > 0 && (
-        <Section title="Papers by organisation" more={['/papers', `All ${orgsWithPapers.length}`]}>
+        <Section title="Papers by organisation">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {topOrgs.map((o) => {
               const c = byOrg.get(o.id)!;
@@ -306,7 +292,7 @@ export default async function Home() {
           </div>
           <details className="mt-4 group">
             <summary className="cursor-pointer text-sm font-semibold text-brand list-none">
-              Show all organisations
+              Show all {orgsWithPapers.length} organisations
             </summary>
             <ul className="mt-3 card p-4 columns-1 sm:columns-2 lg:columns-3 gap-8 text-sm">
               {orgsWithPapers.map((o) => (

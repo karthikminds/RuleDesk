@@ -1,5 +1,5 @@
 export type PaperType = 'objective' | 'descriptive' | 'skill_test';
-export type PaperFocus = 'office' | 'technical';
+export type PaperFocus = 'office' | 'technical' | 'general';
 export type AccessLevel = 'free_sample' | 'free_quota' | 'premium';
 export type PaperStatus = 'draft' | 'published' | 'hidden';
 
@@ -86,4 +86,5 @@ export const PAPER_TYPE_LABEL: Record<PaperType, string> = {
 export const FOCUS_LABEL: Record<PaperFocus, string> = {
   office: 'Office and clerical',
   technical: 'Technical and domain',
+  general: 'General (all posts)',
 };

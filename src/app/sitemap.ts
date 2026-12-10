@@ -1,0 +1,43 @@
+import type { MetadataRoute } from 'next';
+import { createClient } from '@/lib/supabase/server';
+
+const BASE = 'https://ruledesk.in';
+
+// Built on each request from the published papers, so new papers appear at once.
+export const dynamic = 'force-dynamic';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const pages: MetadataRoute.Sitemap = [
+    { url: `${BASE}/`, changeFrequency: 'daily', priority: 1 },
+    { url: `${BASE}/papers`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${BASE}/topic-tests`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE}/custom-test`, changeFrequency: 'weekly', priority: 0.6 },
+    { url: `${BASE}/concepts`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE}/plans`, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${BASE}/contribute`, changeFrequency: 'monthly', priority: 0.3 },
+    { url: `${BASE}/feedback`, changeFrequency: 'monthly', priority: 0.2 },
+    { url: `${BASE}/privacy`, changeFrequency: 'yearly', priority: 0.1 },
+    { url: `${BASE}/terms`, changeFrequency: 'yearly', priority: 0.1 },
+  ];
+
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from('papers')
+      .select('slug,updated_at')
+      .eq('status', 'published')
+      .order('code')
+      .range(0, 9999);
+    for (const p of (data ?? []) as { slug: string; updated_at: string | null }[]) {
+      pages.push({
+        url: `${BASE}/paper/${p.slug}`,
+        lastModified: p.updated_at ?? undefined,
+        changeFrequency: 'monthly',
+        priority: 0.8,
+      });
+    }
+  } catch {
+    // If the database can't be reached, the fixed pages still go out.
+  }
+  return pages;
+}

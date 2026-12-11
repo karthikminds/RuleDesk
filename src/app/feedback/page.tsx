@@ -14,8 +14,8 @@ export default async function FeedbackPage({
     <div className="mx-auto max-w-xl px-4 py-12">
       <h1 className="text-2xl sm:text-3xl">Send feedback</h1>
       <p className="text-muted mt-2">
-        RuleDesk is in its trial run and everything is free. Tell us what helped,
-        what was wrong or missing, and which papers you want added.
+        Tell us what helped, what was wrong or missing, and which papers you
+        want added.
       </p>
       <FeedbackForm from={from} />
     </div>

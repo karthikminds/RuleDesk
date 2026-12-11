@@ -76,14 +76,14 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
       href: '/plans', icon: 'key' as IconName, tone: 'bg-review-soft text-review',
       title: 'Plans',
       line: d.openAccess
-        ? 'See the plans for full access. Everything is free while the trial run is on.'
+        ? 'See the plans for full access. Everything is free right now.'
         : 'Full access to every paper, answer and rule position, for 15 days up to a year.',
       meta: `From ₹${n(d.plansFrom)}`, cta: 'See plans',
     }] : []),
     ...(d.openAccess ? [{
       href: '/feedback', icon: 'check' as IconName, tone: 'bg-ok-soft text-ok',
       title: 'Feedback',
-      line: 'Tell us what to fix or add while everything is free in the trial run.',
+      line: 'Tell us what helped, what was wrong or missing, and which papers to add next.',
       cta: 'Send feedback',
     }] : []),
     ...(d.discussions !== null ? [{

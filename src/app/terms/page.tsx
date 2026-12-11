@@ -3,7 +3,7 @@ import { ContactLine, List, PolicyShell, Section } from '@/components/Policy';
 
 export const metadata = {
   title: 'Terms of use',
-  description: 'The rules for using RuleDesk.in: accounts, question papers and uploads, the free trial and paid plans, and our limits of responsibility.',
+  description: 'The rules for using RuleDesk.in: accounts, question papers and uploads, free access and paid plans, and our limits of responsibility.',
 };
 
 export default function TermsPage() {
@@ -109,11 +109,11 @@ export default function TermsPage() {
         <p>We may suspend or close an account that breaks these rules.</p>
       </Section>
 
-      <Section title="7. Free trial and paid plans">
+      <Section title="7. Free access and paid plans">
         <p>
-          RuleDesk is in a free trial run, and every paper is open to everyone. We may
-          end the trial at any time. After that, some papers and features will need a
-          paid plan (the RuleDesk Pass). Before you pay, we will show the price, what
+          Right now every paper on RuleDesk is open to everyone free of charge. We may
+          end free access at any time. After that, some papers and features will need a
+          paid plan. Before you pay, we will show the price, what
           the plan includes and how long it lasts. Payments will be handled by a
           payment provider, and refunds will follow the refund policy published on the
           site at that time.

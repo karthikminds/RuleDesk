@@ -136,7 +136,7 @@ export default async function PapersPage({
             <span>{fmt(libraryQuestions)} questions</span>
             <span aria-hidden className="h-4 w-px bg-line-strong" />
             <span>{fmt(orgList.length)} organisations</span>
-            {openAccess && <span className="tag tag-ok">All free in the trial</span>}
+            {openAccess && <span className="tag tag-ok">All free</span>}
           </p>
         </div>
       </div>

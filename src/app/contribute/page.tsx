@@ -64,7 +64,7 @@ export default async function ContributePage() {
 
       {openAccess && (
         <p className="mt-4 rounded-lg border border-brand-line bg-brand-soft px-4 py-3 text-sm">
-          RuleDesk is free for everyone during the trial run. When paid access
+          RuleDesk is free for everyone right now. When paid access
           starts, each approved paper will earn you a week of full access.
         </p>
       )}

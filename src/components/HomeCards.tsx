@@ -80,17 +80,12 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
         : 'Full access to every paper, answer and rule position, for 15 days up to a year.',
       meta: `From ₹${n(d.plansFrom)}`, cta: 'See plans',
     }] : []),
-    d.openAccess ? {
-      href: '/feedback', icon: 'check', tone: 'bg-ok-soft text-ok',
+    ...(d.openAccess ? [{
+      href: '/feedback', icon: 'check' as IconName, tone: 'bg-ok-soft text-ok',
       title: 'Feedback',
       line: 'Tell us what to fix or add while everything is free in the trial run.',
       cta: 'Send feedback',
-    } : {
-      href: '/pass', icon: 'key', tone: 'bg-review-soft text-review',
-      title: 'RuleDesk Pass',
-      line: 'Open every paper, answer and rule position for the length of your Pass.',
-      cta: 'See plans',
-    },
+    }] : []),
     ...(d.discussions !== null ? [{
       href: '/discuss', icon: 'chat' as IconName, tone: 'bg-teal-soft text-teal',
       title: 'Discussion Desk',
@@ -99,8 +94,8 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
       cta: 'Join the discussion',
     }] : []),
   ];
-  // Once the Plans tab is visible, its card replaces the old Pass card.
-  const cards = all.filter((c) => c.href !== '/pass' || d.plansFrom === null);
+  // Paid access shows only as the Plans card, which follows the Plans switch.
+  const cards = all;
 
   // The last card stretches to the end of its row, so the grid never ends on a gap.
   const slots = cards.reduce((s, c) => s + (c.wide ? 2 : 1), 0);

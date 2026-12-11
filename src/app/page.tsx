@@ -158,15 +158,6 @@ export default async function Home() {
 
   return (
     <>
-      {openAccess && (
-        <div className="bg-ok text-white text-sm">
-          <div className="mx-auto max-w-7xl px-4 py-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-center">
-            <span><strong>Trial run:</strong> every paper, answer and rule position is free right now.</span>
-            <Link href="/feedback" className="underline underline-offset-2 font-medium">Tell us what to fix</Link>
-          </div>
-        </div>
-      )}
-
       <section className="mx-auto max-w-7xl px-4 pt-6">
         <div className="rounded-2xl border border-brand-line bg-gradient-to-b from-brand-soft to-hero-end px-5 py-8 sm:px-10 sm:py-11 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] items-center">
           <div>

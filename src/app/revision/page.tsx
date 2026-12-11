@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import Icon from '@/components/Icon';
 import StudentNav from '@/components/StudentNav';
+import { navFlags } from '@/lib/navFlags';
 import { pct, revisionHref } from '@/lib/study';
 
 export const metadata = { title: 'Revision' };
@@ -22,6 +23,8 @@ export default async function RevisionPage() {
   const { data } = await supabase.rpc('revision_options');
   const o = (data ?? { open_wrong: 0, open_skipped: 0, saved: 0, premium: false, weak_topics: [] }) as Options;
   const mistakes = o.open_wrong + o.open_skipped;
+  // The upsell line shows only while the Plans tab is visible.
+  const plansVisible = (await navFlags()).plans;
   const hasWeak = o.weak_topics.length > 0;
 
   const modes = [
@@ -117,9 +120,9 @@ export default async function RevisionPage() {
           </section>
         )}
 
-        {!o.premium && (
+        {!o.premium && plansVisible && (
           <p className="mt-8 rounded-lg border border-dashed border-brand-line bg-brand-soft px-4 py-3 text-sm text-ink-2">
-            Revision uses questions from papers you can open. With <Link href="/pass" className="text-brand font-semibold">RuleDesk Pass</Link> it
+            Revision uses questions from papers you can open. With <Link href="/plans" className="text-brand font-semibold">a plan</Link> it
             draws on the whole question bank and shows the rule position for every answer.
           </p>
         )}

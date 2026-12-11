@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { navFlags } from '@/lib/navFlags';
 
-/** Footer link: Plans once the Plans tab is visible, else the old Pass page. */
+/**
+ * Footer link to Plans, shown only while the Plans tab is visible
+ * (app_settings.plans_live = 'true', or an admin). Otherwise nothing.
+ */
 export default async function FooterPlansLink({ className }: { className: string }) {
   return (await navFlags()).plans
     ? <Link href="/plans" className={className}>Plans</Link>
-    : <Link href="/pass" className={className}>RuleDesk Pass</Link>;
+    : null;
 }

@@ -79,12 +79,12 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   // Other papers from the same organisation, for the side panel.
   const { data: siblingRows } = await supabase
     .from('papers')
-    .select('slug,post,exam_date_text,exam_year')
+    .select('slug,title,post,exam_date_text,exam_year')
     .eq('org_id', paper.org_id)
     .neq('id', paper.id)
     .order('exam_year', { ascending: false })
     .limit(4);
-  const siblings = (siblingRows ?? []) as { slug: string; post: string; exam_date_text: string | null; exam_year: number }[];
+  const siblings = (siblingRows ?? []) as { slug: string; title: string; post: string; exam_date_text: string | null; exam_year: number }[];
 
   const count = paper.paper_type === 'objective' ? questionCount : answerCount;
   const facts: [string, string][] = [
@@ -120,7 +120,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
               <Icon name="building" size={26} />
             </span>
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl leading-tight">{paper.post}</h1>
+              <h1 className="text-2xl sm:text-3xl leading-tight">{paper.title || paper.post}</h1>
               <p className="mt-1 text-muted text-sm sm:text-base">
                 {orgName}
                 {paper.organisations?.ministry && <> · {paper.organisations.ministry}</>}
@@ -309,7 +309,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
                 {siblings.map((sp) => (
                   <li key={sp.slug}>
                     <Link href={`/paper/${sp.slug}`} className="block py-2.5 text-sm hover:text-brand">
-                      <span className="font-medium">{sp.post}</span>
+                      <span className="font-medium">{sp.title || sp.post}</span>
                       <span className="block text-xs text-muted">{sp.exam_date_text ?? sp.exam_year}</span>
                     </Link>
                   </li>

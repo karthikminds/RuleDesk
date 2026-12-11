@@ -54,7 +54,7 @@ export default async function Home() {
     supabase.from('papers').select('org_id,paper_type,question_count').range(0, 9999),
     supabase.from('organisations').select('id,slug,name').order('name'),
     supabase.from('papers')
-      .select('id,code,slug,post,exam_year,exam_date_text,paper_type,access,question_count,duration_min,has_answer_key,organisations(name)')
+      .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,access,question_count,duration_min,has_answer_key,organisations(name)')
       .order('created_at', { ascending: false }).limit(5),
     supabase.rpc('search_concepts', { p_query: term, p_limit: 5 }),
     isOpenAccess(supabase),

@@ -27,7 +27,7 @@ export default async function PaperViewPage({ params }: { params: Promise<{ slug
 
   const { data: paper } = await supabase
     .from('papers')
-    .select('id,code,slug,post,access,has_pdf,organisations(name)')
+    .select('id,code,slug,title,post,access,has_pdf,organisations(name)')
     .eq('slug', slug)
     .maybeSingle();
   if (!paper) notFound();
@@ -47,7 +47,7 @@ export default async function PaperViewPage({ params }: { params: Promise<{ slug
       <div className="flex items-center gap-3 flex-wrap">
         <Link href={`/paper/${slug}`} className="btn btn-ghost btn-sm">← Back to paper</Link>
         <div className="min-w-0">
-          <h1 className="text-base sm:text-lg leading-tight">{paper.post}</h1>
+          <h1 className="text-base sm:text-lg leading-tight">{paper.title || paper.post}</h1>
           <p className="text-xs sm:text-sm text-muted">
             {org}{org && ' · '}<span className="code">{paper.code}</span> · Question paper
           </p>

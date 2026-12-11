@@ -24,7 +24,7 @@ export default function PaperCard({ p, openAccess, compact = false }: {
     >
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold group-hover:text-brand">{p.post}</span>
+          <span className="font-semibold group-hover:text-brand">{p.title || p.post}</span>
           {tag}
         </span>
         <span className="block text-sm text-muted mt-0.5 truncate">

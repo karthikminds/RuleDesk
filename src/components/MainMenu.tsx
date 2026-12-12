@@ -6,7 +6,6 @@ import PhoneTabs from './PhoneTabs';
 import { menuItems, type MenuItem } from './menuItems';
 
 const STATIC: MenuItem[] = [
-  { href: '/', label: 'Home', icon: 'home', tone: 'home' },
   { href: '/papers', label: 'Papers', icon: 'doc', tone: 'papers' },
   { href: '/concepts', label: 'Concept search', icon: 'search', tone: 'concept' },
 ];
@@ -17,12 +16,8 @@ function Row({ items }: { items: MenuItem[] }) {
     <div className="relative mx-auto max-w-7xl">
       <div className="no-scrollbar overflow-x-auto px-4 h-[60px] flex items-center gap-1">
         {items.map((item) => <MenuLink key={item.href} item={item} />)}
-        <Link href="/papers" title="Search papers"
-          className="ml-auto flex shrink-0 items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-ink-2 hover:border-brand hover:text-brand">
-          <Icon name="search" size={17} /><span className="max-xl:hidden">Search</span>
-        </Link>
         <Link href="/contribute"
-          className="flex shrink-0 items-center gap-1.5 rounded-xl bg-ok px-3.5 py-2 text-sm font-semibold text-white hover:brightness-95">
+          className="ml-auto flex shrink-0 items-center gap-1.5 rounded-xl border-[1.5px] border-ok px-3.5 py-2 text-sm font-semibold text-ok hover:bg-ok-soft">
           <Icon name="upload" size={17} />Upload a paper
         </Link>
       </div>

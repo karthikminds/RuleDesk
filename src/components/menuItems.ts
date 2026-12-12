@@ -10,7 +10,6 @@ type Flags = { topicTests: boolean; customTests: boolean; openAccess: boolean; d
 /** The main menu's sections, in order, following the site's switches. */
 export function menuItems(f: Flags): MenuItem[] {
   const items: (MenuItem | false)[] = [
-    { href: '/', label: 'Home', icon: 'home', tone: 'home' },
     { href: '/papers', label: 'Papers', icon: 'doc', tone: 'papers' },
     f.topicTests && { href: '/topic-tests', label: 'Topic tests', icon: 'layers', tone: 'topic' },
     f.customTests && { href: '/custom-test', label: 'Mock tests', icon: 'target', tone: 'mock' },

@@ -9,9 +9,18 @@ import { isActive, type MenuItem } from './menuItems';
 // Test screens have their own bar at the bottom, so the tab bar steps aside there.
 const TEST_SCREEN = /^\/(paper\/[^/]+\/practice|revision\/test|custom-test\/start|topic-tests\/[^/]+)/;
 
+const NOTES: Record<string, string> = {
+  '/topic-tests': '25 questions on one subject',
+  '/custom-test': 'Exam patterns, 100 questions each',
+  '/concepts': 'Look up a rule like casual leave or LTC',
+  '/discuss': 'Ask other candidates about a question',
+  '/feedback': 'Tell us what to fix or add',
+  '/contribute': 'Share a paper we don\'t have',
+};
+
 /**
  * Phones only: Home, Papers, Tests, Discuss and More, fixed at the bottom
- * of the screen. More opens the rest of the menu as a sheet of tiles.
+ * of the screen. More opens the rest of the menu as a list.
  */
 export default function PhoneTabs({ items }: { items: MenuItem[] }) {
   const path = usePathname() ?? '/';
@@ -31,7 +40,8 @@ export default function PhoneTabs({ items }: { items: MenuItem[] }) {
   const find = (href: string) => items.find((i) => i.href === href);
   const tests = find('/topic-tests') ?? find('/custom-test');
   const discuss = find('/discuss') ?? find('/concepts');
-  const tabs = [find('/'), find('/papers'), tests && { ...tests, label: 'Tests' }, discuss && { ...discuss, label: discuss.href === '/discuss' ? 'Discuss' : 'Concepts' }]
+  const home: MenuItem = { href: '/', label: 'Home', icon: 'home', tone: 'home' };
+  const tabs = [home, find('/papers'), tests && { ...tests, label: 'Tests' }, discuss && { ...discuss, label: discuss.href === '/discuss' ? 'Discuss' : 'Concepts' }]
     .filter((t): t is MenuItem => Boolean(t));
   const onTabs = new Set(tabs.map((t) => t.href));
   if (tests?.href === '/topic-tests') onTabs.add('/topic-tests');
@@ -54,12 +64,15 @@ export default function PhoneTabs({ items }: { items: MenuItem[] }) {
           <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-surface px-4 pt-2.5 pb-[calc(84px+env(safe-area-inset-bottom))]">
             <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-line-strong" />
             <p className="mb-2.5 font-display font-bold text-ink">More on RuleDesk</p>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div>
               {more.map((i) => (
                 <Link key={i.href} href={i.href}
-                  className={`tone-${i.tone} flex flex-col items-start gap-2 rounded-2xl bg-(--tint) p-3 font-semibold text-ink`}>
+                  className={`tone-${i.tone} flex items-center gap-3 border-t border-line px-1 py-2.5 font-semibold text-ink`}>
                   <span className="grid h-9 w-9 place-items-center rounded-xl bg-(--c) text-white"><Icon name={i.icon} size={18} /></span>
-                  {i.label}
+                  <span className="flex flex-col">
+                    {i.label}
+                    {NOTES[i.href] && <span className="text-xs font-normal text-muted">{NOTES[i.href]}</span>}
+                  </span>
                 </Link>
               ))}
             </div>

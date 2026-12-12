@@ -19,7 +19,7 @@ export default async function AboutPage() {
   const access = await infoPageAccess(supabase);
   if (access === 'hidden') notFound();
 
-  const { data } = await supabase.from('papers').select('org_id,paper_type,question_count').range(0, 9999);
+  const { data } = await supabase.from('papers').select('org_id,paper_type,question_count').eq('status', 'published').range(0, 9999);
   const rows = (data ?? []) as { org_id: string; paper_type: string; question_count: number | null }[];
   const papers = rows.length;
   const questions = rows.filter((r) => r.paper_type === 'objective').reduce((s, r) => s + (r.question_count ?? 0), 0);

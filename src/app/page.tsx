@@ -51,15 +51,16 @@ export default async function Home() {
     { data: paperRows }, { data: orgs }, { data: latest }, { data: sample },
     openAccess, topicsVisible, postCounts,
   ] = await Promise.all([
-    supabase.from('papers').select('org_id,paper_type,question_count').range(0, 9999),
+    supabase.from('papers').select('org_id,paper_type,question_count').eq('status', 'published').range(0, 9999),
     supabase.from('organisations').select('id,slug,name').order('name'),
     supabase.from('papers')
       .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,access,question_count,duration_min,has_answer_key,organisations(name)')
+      .eq('status', 'published')
       .order('created_at', { ascending: false }).limit(5),
     supabase.rpc('search_concepts', { p_query: term, p_limit: 5 }),
     isOpenAccess(supabase),
     topicTestsVisible(supabase),
-    Promise.all(POSTS.map(([p]) => supabase.from('papers').select('id', head).or(postFilter(p)))),
+    Promise.all(POSTS.map(([p]) => supabase.from('papers').select('id', head).eq('status', 'published').or(postFilter(p)))),
   ]);
 
   const rows = (paperRows ?? []) as { org_id: string; paper_type: string; question_count: number }[];

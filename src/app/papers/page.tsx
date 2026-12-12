@@ -32,15 +32,15 @@ export default async function PapersPage({
     { count: nOffice }, { count: nTechnical }, { count: nGeneral },
   ] = await Promise.all([
     supabase.from('organisations').select('id,slug,name').order('name'),
-    supabase.from('papers').select('org_id,exam_year,question_count,paper_type').range(0, 9999),
+    supabase.from('papers').select('org_id,exam_year,question_count,paper_type').eq('status', 'published').range(0, 9999),
     isOpenAccess(supabase),
     supabase.auth.getUser(),
-    supabase.from('papers').select('id', head).eq('paper_type', 'objective'),
-    supabase.from('papers').select('id', head).eq('paper_type', 'descriptive'),
-    supabase.from('papers').select('id', head).eq('paper_type', 'skill_test'),
-    supabase.from('papers').select('id', head).eq('focus', 'office'),
-    supabase.from('papers').select('id', head).eq('focus', 'technical'),
-    supabase.from('papers').select('id', head).eq('focus', 'general'),
+    supabase.from('papers').select('id', head).eq('status', 'published').eq('paper_type', 'objective'),
+    supabase.from('papers').select('id', head).eq('status', 'published').eq('paper_type', 'descriptive'),
+    supabase.from('papers').select('id', head).eq('status', 'published').eq('paper_type', 'skill_test'),
+    supabase.from('papers').select('id', head).eq('status', 'published').eq('focus', 'office'),
+    supabase.from('papers').select('id', head).eq('status', 'published').eq('focus', 'technical'),
+    supabase.from('papers').select('id', head).eq('status', 'published').eq('focus', 'general'),
   ]);
   const allRows = (yearRows ?? []) as { org_id: string; exam_year: number; question_count: number; paper_type: string }[];
   // Only organisations with at least one paper a visitor can see, so the count matches the home page.
@@ -59,6 +59,7 @@ export default async function PapersPage({
       'id,code,slug,title,post,exam_year,exam_date_text,paper_type,focus,access,question_count,duration_min,has_answer_key,organisations(slug,name,ministry,category)',
       { count: 'exact' },
     )
+    .eq('status', 'published')
     .order('exam_year', { ascending: false })
     .order('code', { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);

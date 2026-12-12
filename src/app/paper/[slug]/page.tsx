@@ -82,6 +82,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
     .select('slug,title,post,exam_date_text,exam_year')
     .eq('org_id', paper.org_id)
     .neq('id', paper.id)
+    .eq('status', 'published')
     .order('exam_year', { ascending: false })
     .limit(4);
   const siblings = (siblingRows ?? []) as { slug: string; title: string; post: string; exam_date_text: string | null; exam_year: number }[];

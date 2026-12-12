@@ -16,6 +16,9 @@ const paths = {
   flame: <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.5 4-8.8.5 2 1.6 3.2 2.9 3.9.3-1.5 1-3 2.1-4.4 1.6 2.6 2 5.2 2 9.3 0 3.6-1.9 6.2-4.5 6.2z" />,
   chat: <path d="M5 5h14v10H10l-4 4v-4H5z" />,
   target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" /></>,
+  home: <><path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-5h4v5" /></>,
+  more: <><circle cx="6" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18" cy="12" r="1.2" /></>,
+  star: <path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19l1.2-5.6L4 9.6 9.6 9z" />,
 } satisfies Record<string, React.ReactNode>;
 
 export type IconName = keyof typeof paths;

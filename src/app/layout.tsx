@@ -6,12 +6,9 @@ import './globals.css';
 import HeaderAuth from '@/components/HeaderAuth';
 import Icon from '@/components/Icon';
 import Logo from '@/components/Logo';
-import NavLink from '@/components/NavLink';
-import PassNavLink from '@/components/PassNavLink';
-import TopicNavLink from '@/components/TopicNavLink';
 import CustomNavLink from '@/components/CustomNavLink';
 import DiscussNavLink from '@/components/DiscussNavLink';
-import PlansNavLink from '@/components/PlansNavLink';
+import MainMenu, { MainMenuFallback, MainPhoneTabs } from '@/components/MainMenu';
 import FooterPlansLink from '@/components/FooterPlansLink';
 import ThemeToggle from '@/components/ThemeToggle';
 import { THEME_SCRIPT } from '@/lib/theme';
@@ -31,11 +28,6 @@ export const metadata: Metadata = {
   description:
     'Reference question papers for central government recruitments and competitive exams, with topic-wise MCQs, explanations and the rule position behind each answer.',
 };
-
-// Menu row link: the page you are on gets blue text and a blue line underneath.
-const tabBase = 'flex items-center shrink-0 whitespace-nowrap aria-[current=page]:font-semibold aria-[current=page]:shadow-[inset_0_-3px_0_var(--brand)]';
-const tab = `${tabBase} text-ink-2 hover:text-brand aria-[current=page]:text-brand`;
-const uploadTab = `${tabBase} lg:ml-auto gap-1.5 font-semibold text-brand hover:text-brand-dark`;
 
 export default function RootLayout({
   children,
@@ -73,7 +65,7 @@ export default function RootLayout({
             </form>
 
             <div className="ml-auto lg:ml-0 flex items-center gap-0.5 sm:gap-1.5 text-sm shrink-0">
-              <Link href="/papers" className="lg:hidden max-sm:hidden p-2 text-masthead-muted hover:text-white" aria-label="Search papers">
+              <Link href="/papers" className="lg:hidden p-2 text-masthead-muted hover:text-white" aria-label="Search papers">
                 <Icon name="search" size={20} />
               </Link>
               <Suspense fallback={<span className="text-masthead-muted">…</span>}>
@@ -84,35 +76,12 @@ export default function RootLayout({
           </div>
         </header>
 
-        {/* Main menu: one row on every screen; on phones it scrolls sideways with no scrollbar. */}
-        <nav className="sticky top-0 z-40 bg-surface border-b border-line" aria-label="Main">
-          <div className="relative mx-auto max-w-7xl">
-            <div className="no-scrollbar overflow-x-auto pl-4 pr-10 lg:pr-4 h-12 sm:h-[52px] flex items-stretch gap-6 lg:gap-8 text-[0.925rem] sm:text-[0.95rem]">
-              <NavLink href="/papers" className={tab}>Papers</NavLink>
-              <Suspense fallback={null}>
-                <TopicNavLink className={tab} label="Topic tests" />
-              </Suspense>
-              <Suspense fallback={null}>
-                <CustomNavLink className={tab} />
-              </Suspense>
-              <NavLink href="/concepts" className={tab}>Concept search</NavLink>
-              <Suspense fallback={null}>
-                <DiscussNavLink className={tab} />
-              </Suspense>
-              <Suspense fallback={null}>
-                <PlansNavLink className={tab} />
-              </Suspense>
-              <Suspense fallback={null}>
-                <PassNavLink className={tab} />
-              </Suspense>
-              <NavLink href="/contribute" className={uploadTab}>
-                <Icon name="upload" size={16} />
-                Upload a paper
-              </NavLink>
-            </div>
-            {/* Fade at the right edge on phones, so it is clear the row scrolls. */}
-            <span aria-hidden className="pointer-events-none absolute right-0 inset-y-0 w-10 bg-linear-to-l from-surface to-transparent lg:hidden" />
-          </div>
+        {/* Main menu (Menu bar 1): a row of coloured sections on computers and tablets.
+            Phones get a tab bar at the bottom of the screen instead (PhoneTabs). */}
+        <nav className="sticky top-0 z-40 bg-surface border-b border-line shadow-[0_6px_18px_rgba(15,27,45,.05)] max-md:hidden" aria-label="Main">
+          <Suspense fallback={<MainMenuFallback />}>
+            <MainMenu />
+          </Suspense>
         </nav>
 
         <main className="flex-1">{children}</main>
@@ -172,6 +141,10 @@ export default function RootLayout({
             <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-[#8796ab]">© 2026 RuleDesk.in</p>
           </div>
         </footer>
+
+        <Suspense fallback={null}>
+          <MainPhoneTabs />
+        </Suspense>
       </body>
     </html>
   );

@@ -147,6 +147,54 @@ h2, h3 { font-weight: 700; }
 }
 
 @layer components {
+/*
+ * Main menu (Menu bar 1). Each section has its own colour (--c); the soft
+ * fill (--tint) is mixed from it, so it works in day and night mode.
+ */
+.tone-home { --c: var(--masthead); }
+.tone-papers { --c: var(--brand); }
+.tone-topic { --c: var(--review); }
+.tone-mock { --c: #d9622b; }
+.tone-concept { --c: var(--teal); }
+.tone-discuss { --c: #c2378a; }
+.tone-feedback { --c: #b7791f; }
+.tone-plans { --c: var(--ok); }
+.tone-more { --c: var(--ink-2); }
+.dark .tone-home { --c: #8aa4ff; }
+.dark .tone-mock { --c: #f08a55; }
+.dark .tone-discuss { --c: #e46bb0; }
+.dark .tone-feedback { --c: #e0a030; }
+[class*="tone-"] { --tint: color-mix(in srgb, var(--c) 13%, var(--surface)); }
+
+.menu-link {
+  position: relative; display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;
+  padding: 0.35rem 0.7rem 0.35rem 0.35rem; border-radius: 0.75rem;
+  font-weight: 600; font-size: 0.925rem; color: var(--ink-2); white-space: nowrap;
+  transition: background-color .15s, color .15s;
+}
+.menu-link:hover { background: var(--tint); color: var(--c); }
+.menu-icon {
+  display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 0.6rem;
+  background: var(--tint); color: var(--c); transition: background-color .15s, color .15s;
+}
+.menu-link[aria-current=page] {
+  background: var(--tint); color: var(--c);
+  border-radius: 0.75rem 0.75rem 0.25rem 0.25rem; box-shadow: inset 0 -3px 0 var(--c);
+}
+.menu-link[aria-current=page] .menu-icon { background: var(--c); color: #fff; }
+
+/* Phone tab bar at the bottom of the screen. */
+.tab-link {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem;
+  min-height: 3.25rem; font-size: 0.7rem; font-weight: 600; color: var(--muted);
+}
+.tab-pip {
+  display: grid; place-items: center; width: 3.5rem; height: 1.875rem; border-radius: 999px;
+  transition: background-color .15s, color .15s;
+}
+.tab-link[aria-current=page] { color: var(--c); font-weight: 700; }
+.tab-link[aria-current=page] .tab-pip { background: var(--c); color: #fff; }
+
 /* Small label above a figure, heading or column. */
 .eyebrow { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
 

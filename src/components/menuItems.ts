@@ -15,7 +15,6 @@ export function menuItems(f: Flags): MenuItem[] {
     f.customTests && { href: '/custom-test', label: 'Mock tests', icon: 'target', tone: 'mock' },
     { href: '/concepts', label: 'Concept search', icon: 'search', tone: 'concept' },
     f.discussions && { href: '/discuss', label: 'Discussion Desk', icon: 'chat', tone: 'discuss' },
-    f.openAccess && { href: '/feedback', label: 'Feedback', icon: 'star', tone: 'feedback' },
     f.plans && { href: '/plans', label: 'Plans', icon: 'key', tone: 'plans' },
   ];
   return items.filter((i): i is MenuItem => Boolean(i));

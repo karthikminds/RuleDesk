@@ -14,7 +14,6 @@ const NOTES: Record<string, string> = {
   '/custom-test': 'Exam patterns, 100 questions each',
   '/concepts': 'Look up a rule like casual leave or LTC',
   '/discuss': 'Ask other candidates about a question',
-  '/feedback': 'Tell us what to fix or add',
   '/contribute': 'Share a paper we don\'t have',
 };
 

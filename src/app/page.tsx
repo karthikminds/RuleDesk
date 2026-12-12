@@ -162,7 +162,7 @@ export default async function Home() {
         <div className="rounded-2xl border border-brand-line bg-gradient-to-b from-brand-soft to-hero-end px-5 py-8 sm:px-10 sm:py-11 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] items-center">
           <div>
             <h1 className="text-[1.7rem] sm:text-[2.35rem] leading-[1.18]">
-              Previous-year papers for central government jobs, with the rule behind every answer
+              Reference question papers for central government jobs, with the rule behind every answer
             </h1>
             <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-ink-2">
               {['Practise', 'Check the rule', 'Improve', 'Get selected'].map((s, i, a) => (
@@ -173,7 +173,7 @@ export default async function Home() {
               ))}
             </p>
             <p className="mt-4 text-muted max-w-xl">
-              Real papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take them as
+              Reference papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take them as
               timed tests and see the FR, GFR, CCS or CSMOP provision each answer rests on.
             </p>
 
@@ -301,7 +301,7 @@ export default async function Home() {
       <Section title="Why RuleDesk">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {([
-            ['doc', 'Real previous papers', 'Actual question papers from central recruitment, not made-up mocks.', 'bg-brand-soft text-brand'],
+            ['doc', 'Reference question papers', 'Reference papers from central recruitment, not made-up mocks.', 'bg-brand-soft text-brand'],
             ['book', 'The rule behind the answer', 'Answers cite the FR, GFR, CCS or CSMOP provision they rest on.', 'bg-ok-soft text-ok'],
             ['clock', 'Real exam conditions', 'Timed tests with a question palette, mark for review and a submit check.', 'bg-warn-soft text-warn'],
             ['chart', 'Know where you lost marks', 'Score, accuracy and a view of only the questions you got wrong.', 'bg-review-soft text-review'],

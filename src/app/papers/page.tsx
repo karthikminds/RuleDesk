@@ -129,7 +129,7 @@ export default async function PapersPage({
             <Link href="/" className="hover:text-brand">Home</Link><span aria-hidden>›</span>
             <span className="text-brand">Question papers</span>
           </nav>
-          <h1 className="mt-3 text-2xl sm:text-3xl">Previous-year question papers</h1>
+          <h1 className="mt-3 text-2xl sm:text-3xl">Reference question papers</h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-2">
             <strong>{fmt(allRows.length)} papers</strong>
             <span aria-hidden className="h-4 w-px bg-line-strong" />

@@ -22,7 +22,7 @@ export default function TermsPage() {
     >
       <Section title="1. What RuleDesk is">
         <p>
-          RuleDesk collects previous-year question papers from central government
+          RuleDesk collects reference question papers from central government
           recruitments and competitive exams, and adds practice tests, answers,
           explanations, the rule position behind each answer and progress tracking.
         </p>

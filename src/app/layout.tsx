@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     template: '%s — RuleDesk.in',
   },
   description:
-    'Previous-year question papers for central government recruitments and competitive exams, with topic-wise MCQs, explanations and the rule position behind each answer.',
+    'Reference question papers for central government recruitments and competitive exams, with topic-wise MCQs, explanations and the rule position behind each answer.',
 };
 
 // Menu row link: the page you are on gets blue text and a blue line underneath.
@@ -58,7 +58,7 @@ export default function RootLayout({
                   RuleDesk<span className="text-gold">.in</span>
                 </span>
                 <span className="text-[0.7rem] sm:text-[0.8rem] text-masthead-muted truncate">
-                  <span className="max-sm:hidden">Previous-year papers · </span>The rule behind every answer
+                  <span className="max-sm:hidden">Reference question papers · </span>The rule behind every answer
                 </span>
               </span>
             </Link>
@@ -124,7 +124,7 @@ export default function RootLayout({
                 <Logo /> RuleDesk
               </p>
               <p className="mt-3 max-w-xs">
-                Previous-year papers for central government recruitment, with the rule
+                Reference question papers for central government recruitment, with the rule
                 behind every answer. Papers are credited to the body that published them.
               </p>
             </div>

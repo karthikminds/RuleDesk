@@ -33,7 +33,7 @@ export default async function AboutPage() {
         intro={
           <p>
             RuleDesk.in is a place to prepare for central government recruitment
-            exams with real previous-year question papers. Every answer comes with
+            exams with reference question papers. Every answer comes with
             an explanation and the rule position behind it, so you learn the rule
             and not just the option.
           </p>

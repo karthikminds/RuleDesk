@@ -30,7 +30,7 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
     {
       href: '/papers', icon: 'doc', tone: 'bg-brand-soft text-brand', wide: true,
       title: 'Question papers',
-      line: 'Real previous-year papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take one as a timed test and see the rule behind each answer.',
+      line: 'Reference question papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take one as a timed test and see the rule behind each answer.',
       meta: `${n(d.papers)} papers · ${n(d.questions)} questions · ${n(d.orgs)} organisations`,
       cta: 'Browse papers',
     },

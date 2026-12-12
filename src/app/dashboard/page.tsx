@@ -63,7 +63,7 @@ export default async function DashboardPage() {
     steps.push({ title: d.streak > 0 ? `Keep your ${d.streak}-day streak going` : 'Start a streak today', body: 'Answer the question of the day, or finish any test today.', href: '#daily', cta: 'Answer it', tone: 'bg-ok-soft text-ok' });
   }
   if (steps.length < 3) {
-    steps.push({ title: 'Take a full paper', body: 'Practise a previous-year paper under exam time.', href: '/papers', cta: 'Browse papers', tone: 'bg-brand-soft text-brand' });
+    steps.push({ title: 'Take a full paper', body: 'Practise a reference question paper under exam time.', href: '/papers', cta: 'Browse papers', tone: 'bg-brand-soft text-brand' });
   }
 
   const maxTrend = 100;

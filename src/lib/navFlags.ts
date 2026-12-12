@@ -16,5 +16,13 @@ export const navFlags = cache(async () => {
     rpcFlag(supabase, 'discussions_visible'),
     rpcFlag(supabase, 'plans_visible'),
   ]);
-  return { topicTests, customTests, openAccess, discussions, plans };
+  // The menu shows Plans only while the plans_live switch is on. Admins can
+  // read the switch (others get no row, and plans_visible already follows it
+  // for them), so an admin no longer sees Plans in the menu while it is off.
+  let plansInMenu = plans;
+  if (plans) {
+    const { data } = await supabase.from('app_settings').select('value').eq('key', 'plans_live').maybeSingle();
+    if (data) plansInMenu = String(data.value).toLowerCase() === 'true';
+  }
+  return { topicTests, customTests, openAccess, discussions, plans, plansInMenu };
 });

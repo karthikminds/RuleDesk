@@ -5,7 +5,7 @@ export type MenuTone =
 
 export type MenuItem = { href: string; label: string; icon: IconName; tone: MenuTone };
 
-type Flags = { topicTests: boolean; customTests: boolean; openAccess: boolean; discussions: boolean; plans: boolean };
+type Flags = { topicTests: boolean; customTests: boolean; openAccess: boolean; discussions: boolean; plansInMenu: boolean };
 
 /** The main menu's sections, in order, following the site's switches. */
 export function menuItems(f: Flags): MenuItem[] {
@@ -15,7 +15,7 @@ export function menuItems(f: Flags): MenuItem[] {
     f.customTests && { href: '/custom-test', label: 'Mock tests', icon: 'target', tone: 'mock' },
     { href: '/concepts', label: 'Concept search', icon: 'search', tone: 'concept' },
     f.discussions && { href: '/discuss', label: 'Discussion Desk', icon: 'chat', tone: 'discuss' },
-    f.plans && { href: '/plans', label: 'Plans', icon: 'key', tone: 'plans' },
+    f.plansInMenu && { href: '/plans', label: 'Plans', icon: 'key', tone: 'plans' },
   ];
   return items.filter((i): i is MenuItem => Boolean(i));
 }

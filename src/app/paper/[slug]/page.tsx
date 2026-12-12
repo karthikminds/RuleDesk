@@ -252,14 +252,14 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
               {showPaper && (
                 <Link href={user ? `/paper/${slug}/view` : `/login?next=/paper/${slug}/view`}
                    className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-bg">
-                  <span className="flex items-center gap-2.5"><Icon name="doc" className="text-brand" />Question paper</span>
+                  <span className="flex items-center gap-2.5"><Icon name="doc" className="text-brand" />Reference question paper</span>
                   <span className="text-brand font-semibold">{user ? 'View →' : 'Log in to view →'}</span>
                 </Link>
               )}
               {showAnswerPaper && (
                 <Link href={user ? `/paper/${slug}/answer-paper` : `/login?next=/paper/${slug}/answer-paper`}
                    className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-bg">
-                  <span className="flex items-center gap-2.5"><Icon name="check" className="text-brand" />Answer / solution paper</span>
+                  <span className="flex items-center gap-2.5"><Icon name="check" className="text-brand" />Reference answer / solution paper</span>
                   <span className="text-brand font-semibold">{user ? 'View →' : 'Log in to view →'}</span>
                 </Link>
               )}

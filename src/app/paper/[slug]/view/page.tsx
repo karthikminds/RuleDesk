@@ -49,7 +49,7 @@ export default async function PaperViewPage({ params }: { params: Promise<{ slug
         <div className="min-w-0">
           <h1 className="text-base sm:text-lg leading-tight">{paper.title || paper.post}</h1>
           <p className="text-xs sm:text-sm text-muted">
-            {org}{org && ' · '}<span className="code">{paper.code}</span> · Question paper
+            {org}{org && ' · '}<span className="code">{paper.code}</span> · Reference question paper
           </p>
         </div>
       </div>

@@ -48,7 +48,7 @@ export default async function AnswerPaperPage({ params }: { params: Promise<{ sl
         <div className="min-w-0">
           <h1 className="text-base sm:text-lg leading-tight">{paper.title || paper.post}</h1>
           <p className="text-xs sm:text-sm text-muted">
-            {org}{org && ' · '}<span className="code">{paper.code}</span> · Answer / solution paper
+            {org}{org && ' · '}<span className="code">{paper.code}</span> · Reference answer / solution paper
           </p>
         </div>
       </div>

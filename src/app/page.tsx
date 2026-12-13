@@ -3,6 +3,7 @@ import Icon, { type IconName } from '@/components/Icon';
 import PaperCard from '@/components/PaperCard';
 import HomeCards from '@/components/HomeCards';
 import HomeQuestion from '@/components/HomeQuestion';
+import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { EXAM_MODELS } from '@/lib/customTests';
 import { navFlags } from '@/lib/navFlags';
 import { createClient } from '@/lib/supabase/server';
@@ -51,21 +52,23 @@ export default async function Home() {
     { data: paperRows }, { data: orgs }, { data: latest }, { data: sample },
     openAccess, topicsVisible, postCounts,
   ] = await Promise.all([
-    supabase.from('papers').select('org_id,paper_type,question_count').eq('status', 'published').range(0, 9999),
+    supabase.from('papers').select('code,org_id,paper_type,question_count').eq('status', 'published').range(0, 9999),
     supabase.from('organisations').select('id,slug,name').order('name'),
     supabase.from('papers')
       .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,access,question_count,duration_min,has_answer_key,organisations(name)')
-      .eq('status', 'published')
+      .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
       .order('created_at', { ascending: false }).limit(5),
     supabase.rpc('search_concepts', { p_query: term, p_limit: 5 }),
     isOpenAccess(supabase),
     topicTestsVisible(supabase),
-    Promise.all(POSTS.map(([p]) => supabase.from('papers').select('id', head).eq('status', 'published').or(postFilter(p)))),
+    Promise.all(POSTS.map(([p]) => supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).or(postFilter(p)))),
   ]);
 
-  const rows = (paperRows ?? []) as { org_id: string; paper_type: string; question_count: number }[];
+  const allPaperRows = (paperRows ?? []) as { code: string; org_id: string; paper_type: string; question_count: number }[];
+  // Chapter practice sits on the Concepts page: its questions count, its papers don't.
+  const rows = allPaperRows.filter((r) => !r.code.startsWith(CHAPTER_CODE_LIKE.replace('%', '')));
   const paperCount = rows.length;
-  const questionCount = rows
+  const questionCount = allPaperRows
     .filter((r) => r.paper_type === 'objective')
     .reduce((s, r) => s + (r.question_count ?? 0), 0);
 

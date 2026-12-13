@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
 import Icon from '@/components/Icon';
 import OpenGate from './OpenGate';
@@ -29,6 +30,8 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
 
   if (!paperRow) notFound();
   const paper = paperRow as unknown as Paper;
+  // Chapter practice papers are listed on the Concepts page, not in the papers library.
+  const isChapter = paper.code.startsWith(CHAPTER_CODE_LIKE.replace('%', ''));
 
   const [{ data: opened }, { data: premium }, { data: quota }, { count: usedCount }, openAccess] =
     await Promise.all([
@@ -109,10 +112,14 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
         <div className="mx-auto max-w-6xl px-4 pt-5 pb-6">
           <nav className="text-sm text-muted flex flex-wrap gap-2" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-brand">Home</Link><span aria-hidden>›</span>
+            {isChapter ? (
+              <Link href="/concepts" className="hover:text-brand">Concepts</Link>
+            ) : (<>
             <Link href="/papers" className="hover:text-brand">Papers</Link><span aria-hidden>›</span>
             {paper.organisations?.slug ? (
               <Link href={`/papers?org=${paper.organisations.slug}`} className="hover:text-brand">{orgName}</Link>
             ) : <span>{orgName}</span>}
+            </>)}
             <span aria-hidden>›</span><span className="text-brand">{paper.code}</span>
           </nav>
 
@@ -316,7 +323,11 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
                   </li>
                 ))}
               </ul>
-              {paper.organisations?.slug && (
+              {isChapter ? (
+                <Link href="/concepts" className="mt-2 inline-block text-sm font-semibold text-brand hover:underline">
+                  All chapters by concept →
+                </Link>
+              ) : paper.organisations?.slug && (
                 <Link href={`/papers?org=${paper.organisations.slug}`} className="mt-2 inline-block text-sm font-semibold text-brand hover:underline">
                   All {orgName} papers →
                 </Link>

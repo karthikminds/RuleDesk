@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { navFlags } from '@/lib/navFlags';
 
-export const metadata = { title: 'Concept search', alternates: { canonical: '/concepts' } };
+export const metadata = { title: 'Concepts', alternates: { canonical: '/concepts' } };
 
 // Starting points shown before anything is typed.
 const SUGGESTIONS = ['FR 56', 'GFR 2017', 'Article 21A', 'Noting', 'CCS leave', 'LTC', 'RTI', 'Casual leave'];
@@ -13,6 +13,17 @@ type Hit = {
   topic_name: string | null; rule_citation: string | null;
   similar_example: string | null; locked: boolean;
 };
+
+type Chapter = {
+  code: string; slug: string; title: string; question_count: number;
+  topic_code: string | null; topic_name: string | null; topic_sort: number;
+};
+
+/** "RuleDesk Chapter Practice - Chapter 5: CCS (Leave) Rules" -> ["5", "CCS (Leave) Rules"]. */
+function chapterLabel(title: string): [string, string] {
+  const m = title.match(/Chapter\s+(\d+)\s*:\s*(.+)$/);
+  return m ? [m[1], m[2].trim()] : ['', title];
+}
 
 export default async function ConceptsPage({
   searchParams,
@@ -32,11 +43,24 @@ export default async function ConceptsPage({
   }
   const discuss = hits.length > 0 && (await navFlags()).discussions;
 
+  // Chapter practice, grouped by the concept most of each chapter's questions belong to.
+  const { data: chapterRows } = await supabase.rpc('concept_chapters');
+  const groups: { name: string; chapters: Chapter[]; questions: number }[] = [];
+  for (const c of (chapterRows ?? []) as Chapter[]) {
+    const name = c.topic_name ?? 'Other';
+    let g = groups.find((x) => x.name === name);
+    if (!g) { g = { name, chapters: [], questions: 0 }; groups.push(g); }
+    g.chapters.push(c);
+    g.questions += c.question_count ?? 0;
+  }
+  const chapterCount = groups.reduce((s, g) => s + g.chapters.length, 0);
+  const fmt = (v: number) => v.toLocaleString('en-IN');
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl sm:text-3xl">Concept search</h1>
+      <h1 className="text-2xl sm:text-3xl">Concepts</h1>
       <p className="text-muted mt-1">
-        Search every loaded question by concept, rule or wording.
+        Practise chapter by chapter under each concept, or search every loaded question by concept, rule or wording.
       </p>
 
       <form className="mt-4 flex gap-2">
@@ -57,6 +81,45 @@ export default async function ConceptsPage({
             ))}
           </div>
         </div>
+      )}
+
+      {!q && chapterCount > 0 && (
+        <section className="mt-8" aria-labelledby="chapters">
+          <h2 id="chapters" className="text-xl">Practise chapter by chapter</h2>
+          <p className="text-sm text-muted mt-1">
+            {fmt(chapterCount)} chapters, grouped by concept. Open a chapter to start its practice test.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {groups.map((g) => (
+              <div key={g.name} className="card p-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="font-semibold">{g.name}</h3>
+                  <span className="text-xs text-muted whitespace-nowrap">{fmt(g.questions)} questions</span>
+                </div>
+                <ul className="mt-2 divide-y divide-line">
+                  {g.chapters.map((c) => {
+                    const [no, name] = chapterLabel(c.title);
+                    return (
+                      <li key={c.code}>
+                        <Link href={`/paper/${c.slug}`} className="flex items-center gap-3 py-2 text-sm hover:text-brand">
+                          {no && <span className="chip !text-xs shrink-0">Ch {no}</span>}
+                          <span className="flex-1">{name}</span>
+                          <span className="text-xs text-muted whitespace-nowrap">{fmt(c.question_count ?? 0)} Qs →</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {q && chapterCount > 0 && (
+        <p className="mt-4 text-sm">
+          <Link href="/concepts" className="text-brand font-semibold">← All chapters by concept</Link>
+        </p>
       )}
 
       {error && <p className="mt-6 text-sm text-bad">{error}</p>}

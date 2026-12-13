@@ -5,6 +5,7 @@ import { isOpenAccess } from '@/lib/trial';
 import AutoSubmitSelect from '@/components/AutoSubmit';
 import Icon from '@/components/Icon';
 import PaperCard from '@/components/PaperCard';
+import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 
 export const metadata = { title: 'Papers library', alternates: { canonical: '/papers' } };
 
@@ -39,16 +40,16 @@ export default async function PapersPage({
     { count: nCgl26 },
   ] = await Promise.all([
     supabase.from('organisations').select('id,slug,name').order('name'),
-    supabase.from('papers').select('org_id,exam_year,question_count,paper_type').eq('status', 'published').range(0, 9999),
+    supabase.from('papers').select('org_id,exam_year,question_count,paper_type').eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999),
     isOpenAccess(supabase),
     supabase.auth.getUser(),
-    supabase.from('papers').select('id', head).eq('status', 'published').eq('paper_type', 'objective'),
-    supabase.from('papers').select('id', head).eq('status', 'published').eq('paper_type', 'descriptive'),
-    supabase.from('papers').select('id', head).eq('status', 'published').eq('paper_type', 'skill_test'),
-    supabase.from('papers').select('id', head).eq('status', 'published').eq('focus', 'office'),
-    supabase.from('papers').select('id', head).eq('status', 'published').eq('focus', 'technical'),
-    supabase.from('papers').select('id', head).eq('status', 'published').eq('focus', 'general'),
-    supabase.from('papers').select('id', head).eq('status', 'published').like('code', `${SERIES.cgl26.prefix}%`),
+    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('paper_type', 'objective'),
+    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('paper_type', 'descriptive'),
+    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('paper_type', 'skill_test'),
+    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('focus', 'office'),
+    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('focus', 'technical'),
+    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('focus', 'general'),
+    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).like('code', `${SERIES.cgl26.prefix}%`),
   ]);
   const allRows = (yearRows ?? []) as { org_id: string; exam_year: number; question_count: number; paper_type: string }[];
   // Only organisations with at least one paper a visitor can see, so the count matches the home page.
@@ -67,7 +68,7 @@ export default async function PapersPage({
       'id,code,slug,title,post,exam_year,exam_date_text,paper_type,focus,access,question_count,duration_min,has_answer_key,organisations(slug,name,ministry,category)',
       { count: 'exact' },
     )
-    .eq('status', 'published')
+    .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
     .order('exam_year', { ascending: false })
     .order('code', { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -148,6 +149,10 @@ export default async function PapersPage({
             <span aria-hidden className="h-4 w-px bg-line-strong" />
             <span>{fmt(orgList.length)} organisations</span>
             {openAccess && <span className="tag tag-ok">All free</span>}
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            Chapter-wise practice is on the{' '}
+            <Link href="/concepts" className="text-brand font-semibold hover:underline">Concepts</Link> page.
           </p>
         </div>
       </div>

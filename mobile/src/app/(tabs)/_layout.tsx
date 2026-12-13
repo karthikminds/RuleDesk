@@ -1,0 +1,31 @@
+import type { ColorValue } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Tabs } from 'expo-router/js-tabs';
+import { C } from '../../lib/theme';
+
+type Name = React.ComponentProps<typeof Ionicons>['name'];
+const icon = (on: Name, off: Name) =>
+  ({ color, focused }: { color: ColorValue | null; focused: boolean }) => <Ionicons name={focused ? on : off} size={23} color={(color as string) ?? undefined} />;
+
+export default function TabLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerStyle: { backgroundColor: C.masthead },
+        headerTintColor: '#fff',
+        headerTitleStyle: { fontWeight: '800' },
+        tabBarActiveTintColor: C.brand,
+        tabBarInactiveTintColor: C.muted,
+        tabBarStyle: { backgroundColor: C.surface, borderTopColor: C.line },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        sceneStyle: { backgroundColor: C.bg },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false, tabBarIcon: icon('home', 'home-outline') }} />
+      <Tabs.Screen name="papers" options={{ title: 'Papers', tabBarIcon: icon('document-text', 'document-text-outline') }} />
+      <Tabs.Screen name="topics" options={{ title: 'Topics', tabBarIcon: icon('layers', 'layers-outline') }} />
+      <Tabs.Screen name="notebook" options={{ title: 'Mistakes', tabBarIcon: icon('book', 'book-outline') }} />
+      <Tabs.Screen name="more" options={{ title: 'Me', tabBarIcon: icon('person-circle', 'person-circle-outline') }} />
+    </Tabs>
+  );
+}

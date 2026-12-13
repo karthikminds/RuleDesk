@@ -1,0 +1,98 @@
+import type { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
+import { SITE, supabase } from './supabase';
+
+WebBrowser.maybeCompleteAuthSession();
+
+type AuthState = {
+  session: Session | null;
+  ready: boolean;
+  signInWithGoogle: () => Promise<string | null>;
+  signInWithEmail: (email: string, password: string) => Promise<string | null>;
+  signUpWithEmail: (name: string, email: string, password: string) => Promise<string | null>;
+  signOut: () => Promise<void>;
+};
+
+const Ctx = createContext<AuthState | null>(null);
+
+/** Where Google sends people back: the website, which hands the code on to the app. */
+const GOOGLE_RETURN = `${SITE}/auth/callback?app=1`;
+/** The app's own address that the website passes the code to. */
+const APP_RETURN = 'ruledesk://auth-callback';
+
+function friendly(message: string): string {
+  if (/invalid login credentials/i.test(message)) return 'That email and password do not match. Please try again.';
+  if (/email not confirmed/i.test(message)) return 'Please confirm your email first. We sent you a link when you signed up.';
+  if (/already registered/i.test(message)) return 'An account with this email already exists. Please log in instead.';
+  if (/password/i.test(message) && /6/.test(message)) return 'The password must be at least 6 characters.';
+  if (/network|fetch/i.test(message)) return 'No internet connection. Please check it and try again.';
+  return message;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setReady(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  async function signInWithGoogle(): Promise<string | null> {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: Platform.OS === 'web' ? `${SITE}/auth/callback` : GOOGLE_RETURN,
+        skipBrowserRedirect: true,
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+    if (error || !data?.url) return 'Google sign-in is not available right now. Please use your email instead.';
+
+    const result = await WebBrowser.openAuthSessionAsync(data.url, APP_RETURN);
+    if (result.type !== 'success') return result.type === 'cancel' || result.type === 'dismiss' ? null : 'Google sign-in did not finish. Please try again.';
+
+    const { queryParams } = Linking.parse(result.url);
+    const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
+    if (!code) return 'Google sign-in did not finish. Please try again.';
+    const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+    return exErr ? 'Google sign-in did not finish. Please try again.' : null;
+  }
+
+  async function signInWithEmail(email: string, password: string) {
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    return error ? friendly(error.message) : null;
+  }
+
+  async function signUpWithEmail(name: string, email: string, password: string) {
+    const { error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { data: { full_name: name.trim() }, emailRedirectTo: `${SITE}/auth/callback?app=signup` },
+    });
+    return error ? friendly(error.message) : null;
+  }
+
+  async function signOut() {
+    await supabase.auth.signOut();
+  }
+
+  return (
+    <Ctx.Provider value={{ session, ready, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut }}>
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+export function useAuth(): AuthState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useAuth outside AuthProvider');
+  return v;
+}

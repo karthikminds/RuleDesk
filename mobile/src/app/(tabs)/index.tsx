@@ -1,0 +1,181 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import PaperRow from '../../components/PaperRow';
+import { Button, Card, Icon, SectionTitle, s, type IconName } from '../../components/ui';
+import { useAuth } from '../../lib/auth';
+import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
+import { C, fmt } from '../../lib/theme';
+import type { PaperRowT } from '../../lib/types';
+
+type Dash = {
+  tests_done: number; answered: number; correct: number; answered_today: number;
+  streak: number; best_streak: number; open_wrong: number; saved: number;
+  goal: { daily_goal: number | null } | null;
+};
+
+const TILES: { title: string; body: string; icon: IconName; tone: [string, string]; go: () => void }[] = [
+  { title: 'Question papers', body: 'Real exam papers', icon: 'document-text', tone: [C.brandSoft, C.brand], go: () => router.navigate('/papers') },
+  { title: 'Topic tests', body: 'Rules, by subject', icon: 'layers', tone: [C.reviewSoft, C.review], go: () => router.navigate('/topics') },
+  { title: 'My mistakes', body: 'Revise what you missed', icon: 'book', tone: [C.badSoft, C.bad], go: () => router.navigate('/notebook') },
+  { title: 'My tests', body: 'Scores and history', icon: 'stats-chart', tone: [C.okSoft, C.ok], go: () => router.push('/history') },
+];
+
+export default function Home() {
+  const insets = useSafeAreaInsets();
+  const { session } = useAuth();
+  const [recent, setRecent] = useState<PaperRowT[]>([]);
+  const [dash, setDash] = useState<Dash | null>(null);
+  const [name, setName] = useState<string | null>(null);
+  const [counts, setCounts] = useState<{ papers: number; questions: number } | null>(null);
+  const [q, setQ] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    const [{ data: rows }, { data: all }] = await Promise.all([
+      supabase.from('papers')
+        .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,question_count,duration_min,organisations(name)')
+        .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
+        .order('created_at', { ascending: false }).limit(5),
+      supabase.from('papers').select('paper_type,question_count')
+        .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999),
+    ]);
+    setRecent((rows ?? []) as unknown as PaperRowT[]);
+    if (all) {
+      setCounts({
+        papers: all.length,
+        questions: all.filter((r) => r.paper_type === 'objective').reduce((t, r) => t + (r.question_count ?? 0), 0),
+      });
+    }
+    if (session) {
+      const [{ data: d }, { data: prof }] = await Promise.all([
+        supabase.rpc('my_dashboard'),
+        supabase.from('profiles').select('full_name').eq('id', session.user.id).maybeSingle(),
+      ]);
+      setDash((d ?? null) as Dash | null);
+      setName(prof?.full_name?.split(' ')[0] ?? null);
+    } else {
+      setDash(null);
+      setName(null);
+    }
+  }, [session]);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
+  const search = () => {
+    const term = q.trim();
+    if (term) router.navigate({ pathname: '/papers', params: { q: term } });
+  };
+
+  const goal = dash?.goal?.daily_goal || 20;
+  const todayPct = dash ? Math.min(100, Math.round((100 * dash.answered_today) / goal)) : 0;
+  const accuracy = dash && dash.answered ? Math.round((100 * dash.correct) / dash.answered) : null;
+
+  return (
+    <ScrollView
+      style={s.screen}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.brand]} />}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={{ backgroundColor: C.masthead, paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 22 }}>
+        <View style={s.row}>
+          <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="bookmark" size={22} color={C.masthead} />
+          </View>
+          <View>
+            <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800' }}>
+              RuleDesk<Text style={{ color: C.gold }}>.in</Text>
+            </Text>
+            <Text style={{ color: C.mastheadMuted, fontSize: 12 }}>Reference question papers · The rule behind every answer</Text>
+          </View>
+        </View>
+        <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 12, paddingHorizontal: 12 }}>
+          <Icon name="search" size={18} color={C.mastheadMuted} />
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            onSubmitEditing={search}
+            returnKeyType="search"
+            placeholder="Search papers, posts, RD codes"
+            placeholderTextColor={C.mastheadMuted}
+            style={{ flex: 1, color: '#fff', fontSize: 16, paddingVertical: 12, paddingHorizontal: 8 }}
+          />
+        </View>
+      </View>
+
+      <View style={s.pad}>
+        {session && dash ? (
+          <Card>
+            <Text style={s.h2}>Hello{name ? `, ${name}` : ''}</Text>
+            <View style={[s.row, { marginTop: 10, justifyContent: 'space-between' }]}>
+              <Text style={s.muted}>Today: <Text style={{ color: C.ink, fontWeight: '700' }}>{dash.answered_today}</Text> of {goal} questions</Text>
+              <View style={[s.row, { gap: 4 }]}>
+                <Icon name="flame" size={16} color={C.warn} />
+                <Text style={[s.muted, { fontWeight: '700', color: C.warn }]}>{dash.streak} {dash.streak === 1 ? 'day' : 'days'}</Text>
+              </View>
+            </View>
+            <View style={{ height: 8, backgroundColor: C.mutedSoft, borderRadius: 4, marginTop: 8, overflow: 'hidden' }}>
+              <View style={{ height: 8, width: `${todayPct}%`, backgroundColor: todayPct >= 100 ? C.ok : C.brand, borderRadius: 4 }} />
+            </View>
+            <View style={[s.row, { marginTop: 14, gap: 8 }]}>
+              {[
+                ['Tests', String(dash.tests_done)],
+                ['Answered', fmt(dash.answered)],
+                ['Accuracy', accuracy === null ? '—' : `${accuracy}%`],
+                ['Mistakes', String(dash.open_wrong)],
+              ].map(([k, v]) => (
+                <View key={k} style={{ flex: 1, backgroundColor: C.bg, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}>
+                  <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{v}</Text>
+                  <Text style={{ fontSize: 12, color: C.muted }}>{k}</Text>
+                </View>
+              ))}
+            </View>
+            {dash.open_wrong > 0 && (
+              <Button
+                title={`Revise my ${dash.open_wrong} ${dash.open_wrong === 1 ? 'mistake' : 'mistakes'}`}
+                icon="refresh"
+                kind="ghost"
+                style={{ marginTop: 14 }}
+                onPress={() => router.push({ pathname: '/test', params: { kind: 'revision', mode: 'mistakes', count: String(Math.min(20, Math.max(5, dash.open_wrong))) } })}
+              />
+            )}
+          </Card>
+        ) : !session ? (
+          <Card style={{ backgroundColor: C.brandSoft, borderColor: C.brandLine }}>
+            <Text style={s.h2}>Practise with real exam papers</Text>
+            <Text style={[s.muted, { marginTop: 6 }]}>
+              Log in free to take tests, see the rule behind every answer and keep your mistakes to revise.
+            </Text>
+            <Button title="Log in or sign up" style={{ marginTop: 14 }} onPress={() => router.push('/login')} />
+          </Card>
+        ) : null}
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
+          {TILES.map((t) => (
+            <Pressable key={t.title} onPress={t.go} style={({ pressed }) => [s.card, { width: '48%', flexGrow: 1, padding: 14 }, pressed && { opacity: 0.85 }]}>
+              <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: t.tone[0], alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={t.icon} size={20} color={t.tone[1]} />
+              </View>
+              <Text style={[s.h3, { marginTop: 10 }]}>{t.title}</Text>
+              <Text style={[s.muted, { fontSize: 13 }]}>{t.body}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {counts && (
+          <Text style={[s.muted, { marginTop: 14, textAlign: 'center' }]}>
+            {fmt(counts.papers)} papers · {fmt(counts.questions)} questions
+          </Text>
+        )}
+
+        <SectionTitle
+          title="Recently added"
+          right={<Pressable onPress={() => router.navigate('/papers')}><Text style={{ color: C.brand, fontWeight: '700' }}>See all</Text></Pressable>}
+        />
+        {recent.map((p) => <PaperRow key={p.id} p={p} />)}
+      </View>
+    </ScrollView>
+  );
+}

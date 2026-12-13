@@ -1,0 +1,178 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { Button, Card, Icon, Notice, SectionTitle, Tag, s } from '../../components/ui';
+import { useAuth } from '../../lib/auth';
+import { rpcFlag, supabase } from '../../lib/supabase';
+import { C, fmt } from '../../lib/theme';
+import { chapterLabel, type Chapter, type TopicSet } from '../../lib/types';
+
+type Hit = {
+  question_id: string; paper_code: string; paper_slug: string; question: string;
+  correct_text: string | null; explanation: string | null; topic_name: string | null;
+  rule_citation: string | null; locked: boolean;
+};
+
+const SUGGESTIONS = ['FR 56', 'GFR 2017', 'Article 21A', 'Noting', 'CCS leave', 'LTC', 'RTI', 'Casual leave'];
+
+export default function Topics() {
+  const { session } = useAuth();
+  const [sets, setSets] = useState<TopicSet[]>([]);
+  const [counts, setCounts] = useState<Map<string, number>>(new Map());
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [visible, setVisible] = useState(true);
+  const [cfg, setCfg] = useState({ questions: 25, minutes: 25 });
+  const [openSet, setOpenSet] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<Hit[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    const [vis, { data: setRows }, { data: c }, { data: conf }, { data: ch }] = await Promise.all([
+      rpcFlag('topic_tests_visible'),
+      supabase.from('topic_sets').select('code,slug,title,description,sort_order,topic_codes').order('sort_order'),
+      supabase.rpc('topic_set_counts'),
+      supabase.rpc('topic_test_config'),
+      supabase.rpc('concept_chapters'),
+    ]);
+    setVisible(vis);
+    setSets((setRows ?? []) as TopicSet[]);
+    setCounts(new Map(((c ?? []) as { code: string; questions: number }[]).map((r) => [r.code, Number(r.questions)])));
+    const row = (Array.isArray(conf) ? conf[0] : conf) as { questions?: number; minutes?: number } | null;
+    setCfg({ questions: Number(row?.questions ?? 25) || 25, minutes: Number(row?.minutes ?? 25) || 25 });
+    setChapters((ch ?? []) as Chapter[]);
+  }, []);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  async function search(term: string) {
+    const t = term.trim();
+    setQ(term);
+    if (!t) { setHits(null); return; }
+    setSearching(true);
+    const { data } = await supabase.rpc('search_concepts', { p_query: t, p_limit: 30 });
+    setHits((data ?? []) as Hit[]);
+    setSearching(false);
+  }
+
+  // Each chapter sits inside the topic test that covers its concept.
+  const bySet: Record<string, Chapter[]> = {};
+  const loose: Chapter[] = [];
+  for (const c of chapters) {
+    const set = sets.find((x) => c.topic_code && (x.topic_codes ?? []).includes(c.topic_code));
+    if (set) (bySet[set.code] ??= []).push(c); else loose.push(c);
+  }
+
+  const chapterRow = (c: Chapter) => {
+    const [n, name] = chapterLabel(c.title);
+    return (
+      <Pressable key={c.code} onPress={() => router.push(`/paper/${c.slug}`)}
+        style={[s.row, { paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line }]}>
+        <View style={{ minWidth: 30, height: 26, borderRadius: 7, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+          <Text style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>{n ? `Ch ${n}` : 'Ch'}</Text>
+        </View>
+        <Text style={[s.body, { flex: 1, fontSize: 14 }]}>{name}</Text>
+        <Text style={[s.muted, { fontSize: 12 }]}>{c.question_count} Qs</Text>
+        <Icon name="chevron-forward" size={16} color={C.muted} />
+      </Pressable>
+    );
+  };
+
+  return (
+    <ScrollView
+      style={s.screen}
+      contentContainerStyle={s.pad}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[C.brand]} />}
+    >
+      <Card>
+        <Text style={s.h3}>Search a rule or concept</Text>
+        <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingHorizontal: 10 }}>
+          <Icon name="search" size={18} color={C.muted} />
+          <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => search(q)} returnKeyType="search"
+            placeholder="For example FR 56 or casual leave" placeholderTextColor={C.muted}
+            style={{ flex: 1, fontSize: 16, paddingVertical: 10, paddingHorizontal: 8, color: C.ink }} />
+          {q ? <Pressable onPress={() => search('')} hitSlop={10}><Icon name="close-circle" size={18} color={C.muted} /></Pressable> : null}
+        </View>
+        {hits === null && (
+          <View style={[s.row, { flexWrap: 'wrap', gap: 6, marginTop: 10 }]}>
+            {SUGGESTIONS.map((t) => (
+              <Pressable key={t} onPress={() => search(t)} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: C.brandSoft }}>
+                <Text style={{ color: C.brand, fontWeight: '600', fontSize: 13 }}>{t}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </Card>
+
+      {searching && <ActivityIndicator color={C.brand} style={{ marginTop: 16 }} />}
+      {hits !== null && !searching && (
+        <>
+          <SectionTitle title={hits.length ? `${hits.length} matching questions` : 'No matches'} />
+          {hits.length === 0 && <Text style={s.muted}>Try a shorter word, a rule number, or another spelling.</Text>}
+          {hits.map((h) => (
+            <Card key={h.question_id} style={{ marginBottom: 10 }}>
+              <View style={[s.row, { gap: 6, flexWrap: 'wrap' }]}>
+                {h.topic_name ? <Tag text={h.topic_name} tone="review" /> : null}
+                <Tag text={h.paper_code} tone="muted" />
+              </View>
+              <Text style={[s.body, { marginTop: 8 }]}>{h.question}</Text>
+              {h.correct_text ? <Text style={[s.body, { marginTop: 8, color: C.ok, fontWeight: '700' }]}>Answer: {h.correct_text}</Text> : null}
+              {h.locked ? <Text style={[s.muted, { marginTop: 6 }]}>The rule position is part of RuleDesk Pass.</Text> : (
+                <>
+                  {h.explanation ? <Text style={[s.muted, { marginTop: 6 }]}>{h.explanation}</Text> : null}
+                  {h.rule_citation ? <Text style={[s.body, { marginTop: 6, fontSize: 14 }]}><Text style={{ fontWeight: '700' }}>Rule position: </Text>{h.rule_citation}</Text> : null}
+                </>
+              )}
+            </Card>
+          ))}
+        </>
+      )}
+
+      {hits === null && (
+        <>
+          {visible && sets.length > 0 && (
+            <>
+              <SectionTitle title="Topic tests" />
+              <Text style={[s.muted, { marginBottom: 10 }]}>{cfg.questions} random questions from one subject, in practice or exam mode.</Text>
+              {sets.map((t) => {
+                const n = counts.get(t.code) ?? 0;
+                const chs = bySet[t.code] ?? [];
+                const open = openSet === t.code;
+                return (
+                  <Card key={t.code} style={{ marginBottom: 10 }}>
+                    <Text style={s.h3}>{t.title}</Text>
+                    {t.description ? <Text style={[s.muted, { marginTop: 4, fontSize: 13 }]} numberOfLines={open ? undefined : 2}>{t.description}</Text> : null}
+                    <Text style={[s.muted, { marginTop: 6, fontSize: 13 }]}>{fmt(n)} questions{chs.length ? ` · ${chs.length} chapter${chs.length === 1 ? '' : 's'}` : ''}</Text>
+                    <View style={[s.row, { marginTop: 10, gap: 8 }]}>
+                      <Button
+                        title={n ? 'Start test' : 'No questions yet'}
+                        disabled={!n}
+                        style={{ flex: 1 }}
+                        onPress={() => session
+                          ? router.push({ pathname: '/test', params: { kind: 'topic', set: t.code, title: t.title } })
+                          : router.push('/login')}
+                      />
+                      {chs.length > 0 && (
+                        <Button title={open ? 'Hide chapters' : 'Chapters'} kind="ghost" style={{ flex: 1 }} onPress={() => setOpenSet(open ? null : t.code)} />
+                      )}
+                    </View>
+                    {open && <View style={{ marginTop: 10 }}>{chs.map(chapterRow)}</View>}
+                  </Card>
+                );
+              })}
+            </>
+          )}
+          {loose.length > 0 && (
+            <>
+              <SectionTitle title="Chapter practice" />
+              <Card>{loose.map(chapterRow)}</Card>
+            </>
+          )}
+          {!visible && sets.length === 0 && chapters.length === 0 && <Notice text="Topics are loading. Pull down to refresh." tone="brand" />}
+        </>
+      )}
+    </ScrollView>
+  );
+}

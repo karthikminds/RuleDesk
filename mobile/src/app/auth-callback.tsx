@@ -33,5 +33,5 @@ export default function AuthCallback() {
   }, [code]);
 
   if (!failed) return <Loading label="Signing you in…" />;
-  return <Empty icon="alert-circle-outline" title="Sign-in did not finish" body="Please try again." action={<Button title="Back to log in" onPress={() => router.replace('/login')} />} />;
+  return <Empty icon="log-in-outline" title="Please log in" body="If you came from the confirmation email, your email is confirmed. Log in to carry on." action={<Button title="Log in" onPress={() => router.replace('/login')} />} />;
 }

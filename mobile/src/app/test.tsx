@@ -116,7 +116,7 @@ export default function TestScreen() {
         setPaperId(paper.id);
         setQuestions(qs);
         setPlanned(qs.length);
-        setMinutes(paper.duration_min ?? Math.max(10, Math.ceil(qs.length / 5) * 5));
+        setMinutes(paper.duration_min || Math.max(1, qs.length));
         if (qs.length === 0) setSetupError("This paper's questions are not loaded yet.");
       } else if (kind === 'topic') {
         const { data } = await supabase.rpc('topic_test_config');

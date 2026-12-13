@@ -4,8 +4,10 @@
  * only when the network fails does it show the saved offline page.
  * Nothing else is cached. Bump CACHE when offline.html changes.
  */
-const CACHE = 'ruledesk-offline-v1';
-const OFFLINE_URL = '/offline.html';
+const CACHE = 'ruledesk-offline-v2';
+// Cloudflare serves public/offline.html at /offline (it redirects the .html address),
+// and a redirected response can't be used for a page, so cache the final address.
+const OFFLINE_URL = '/offline';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

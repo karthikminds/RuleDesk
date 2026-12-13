@@ -5,9 +5,14 @@ name: Android app (unsigned)
 # which never comes near this public repo.
 on:
   workflow_dispatch:
+    inputs:
+      to_branch:
+        description: 'Also put the files on the android-build-output branch (for fetching with git; delete the branch afterwards)'
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -32,3 +37,12 @@ jobs:
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/release/*.apk
           retention-days: 7
+      - name: Put the files on the android-build-output branch
+        if: ${{ inputs.to_branch }}
+        run: |
+          mkdir -p /tmp/out && cp app/build/outputs/bundle/release/*.aab app/build/outputs/apk/release/*.apk /tmp/out/
+          cd /tmp/out
+          git init -q -b android-build-output
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Unsigned Android build of ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-build-output

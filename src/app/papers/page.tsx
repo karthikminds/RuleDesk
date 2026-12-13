@@ -11,6 +11,10 @@ export const metadata = { title: 'Papers library', alternates: { canonical: '/pa
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const PAGE_SIZE = 50;
+/** Paper series, picked by code prefix. */
+const SERIES: Record<string, { label: string; prefix: string }> = {
+  cgl26: { label: 'SSC CGL 2026 Tier 1 (new series)', prefix: 'RD-CGL26-' },
+};
 
 export default async function PapersPage({
   searchParams,
@@ -21,6 +25,8 @@ export default async function PapersPage({
   const type = one(sp.type) ?? '';
   const focus = one(sp.focus) ?? '';
   const year = one(sp.year) ?? '';
+  const seriesKey = one(sp.series) ?? '';
+  const series = SERIES[seriesKey] ? seriesKey : '';
   const page = Math.max(1, Number(one(sp.page)) || 1);
 
   const supabase = await createClient();
@@ -30,6 +36,7 @@ export default async function PapersPage({
     { data: orgs }, { data: yearRows }, openAccess, { data: { user } },
     { count: nObjective }, { count: nDescriptive }, { count: nSkill },
     { count: nOffice }, { count: nTechnical }, { count: nGeneral },
+    { count: nCgl26 },
   ] = await Promise.all([
     supabase.from('organisations').select('id,slug,name').order('name'),
     supabase.from('papers').select('org_id,exam_year,question_count,paper_type').eq('status', 'published').range(0, 9999),
@@ -41,6 +48,7 @@ export default async function PapersPage({
     supabase.from('papers').select('id', head).eq('status', 'published').eq('focus', 'office'),
     supabase.from('papers').select('id', head).eq('status', 'published').eq('focus', 'technical'),
     supabase.from('papers').select('id', head).eq('status', 'published').eq('focus', 'general'),
+    supabase.from('papers').select('id', head).eq('status', 'published').like('code', `${SERIES.cgl26.prefix}%`),
   ]);
   const allRows = (yearRows ?? []) as { org_id: string; exam_year: number; question_count: number; paper_type: string }[];
   // Only organisations with at least one paper a visitor can see, so the count matches the home page.
@@ -67,6 +75,7 @@ export default async function PapersPage({
   if (type) query = query.eq('paper_type', type);
   if (focus) query = query.eq('focus', focus);
   if (year) query = query.eq('exam_year', Number(year));
+  if (series) query = query.like('code', `${SERIES[series].prefix}%`);
   if (org) query = query.eq('org_id', orgRow?.id ?? '00000000-0000-0000-0000-000000000000');
   // Commas and brackets would break the filter syntax, so they are dropped.
   const term = q.replace(/[,()%*\\]/g, ' ').trim();
@@ -77,7 +86,7 @@ export default async function PapersPage({
   const total = count ?? papers.length;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const params = { q, org, type, focus, year };
+  const params = { q, org, type, focus, year, series };
   const href = (over: Record<string, string>) => {
     const merged: Record<string, string> = { ...params, ...over };
     const s = new URLSearchParams(Object.entries(merged).filter(([, v]) => v)).toString();
@@ -90,6 +99,7 @@ export default async function PapersPage({
   if (type) active.push([PAPER_TYPE_LABEL[type as keyof typeof PAPER_TYPE_LABEL] ?? type, 'type']);
   if (focus) active.push([FOCUS_LABEL[focus as keyof typeof FOCUS_LABEL] ?? focus, 'focus']);
   if (year) active.push([year, 'year']);
+  if (series) active.push([SERIES[series].label, 'series']);
 
   const fmt = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-IN');
   const option = (key: 'type' | 'focus', value: string, label: string, count: number | null) => {
@@ -153,6 +163,7 @@ export default async function PapersPage({
               {type && <input type="hidden" name="type" value={type} />}
               {focus && <input type="hidden" name="focus" value={focus} />}
               {year && <input type="hidden" name="year" value={year} />}
+              {series && <input type="hidden" name="series" value={series} />}
               <button className="btn btn-primary">Go</button>
             </div>
           </form>
@@ -167,6 +178,22 @@ export default async function PapersPage({
                 {option('type', 'descriptive', 'Descriptive', nDescriptive)}
                 {option('type', 'skill_test', 'Skill test', nSkill)}
               </div>
+              {(nCgl26 ?? 0) > 0 && (
+                <div>
+                  <p className="text-sm font-semibold mb-1">Series</p>
+                  <Link
+                    href={href({ series: series === 'cgl26' ? '' : 'cgl26', page: '' })}
+                    aria-current={series === 'cgl26' ? 'true' : undefined}
+                    className="flex items-center gap-2.5 py-1.5 text-sm text-ink-2 hover:text-brand"
+                  >
+                    <span aria-hidden className={`grid place-items-center size-4 rounded border-[1.5px] ${series === 'cgl26' ? 'bg-brand border-brand text-white' : 'border-line-strong'}`}>
+                      {series === 'cgl26' && <Icon name="check" size={11} />}
+                    </span>
+                    {SERIES.cgl26.label}
+                    <span className="ml-auto text-xs text-muted">{fmt(nCgl26)}</span>
+                  </Link>
+                </div>
+              )}
               <div>
                 <p className="text-sm font-semibold mb-1">Post category</p>
                 {option('focus', 'office', 'Office and clerical', nOffice)}
@@ -184,6 +211,7 @@ export default async function PapersPage({
                 {type && <input type="hidden" name="type" value={type} />}
                 {focus && <input type="hidden" name="focus" value={focus} />}
                 {year && <input type="hidden" name="year" value={year} />}
+                {series && <input type="hidden" name="series" value={series} />}
                 <noscript><button className="btn btn-ghost btn-sm mt-2">Apply</button></noscript>
               </form>
             </div>

@@ -50,10 +50,10 @@ export default async function PracticePage({
     );
   }
 
-  const { data: setting } = await supabase
-    .from('app_settings').select('value').eq('key', 'practice_minutes_default').maybeSingle();
-
-  const minutes = paper.duration_min ?? Number(setting?.value ?? 15);
+  // A paper's own exam time (papers.duration_min) wins. A paper loaded without
+  // one gets about a minute a question, rounded up to 5 minutes, never under 10,
+  // so a long paper is never squeezed into a short fixed clock.
+  const minutes = paper.duration_min ?? Math.max(10, Math.ceil(questions.length / 5) * 5);
 
   return (
     <PracticeRunner

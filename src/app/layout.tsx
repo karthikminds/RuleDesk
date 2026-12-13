@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -11,6 +11,7 @@ import DiscussNavLink from '@/components/DiscussNavLink';
 import MainMenu, { MainMenuFallback, MainPhoneTabs } from '@/components/MainMenu';
 import FooterPlansLink from '@/components/FooterPlansLink';
 import ThemeToggle from '@/components/ThemeToggle';
+import ServiceWorker from '@/components/ServiceWorker';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { infoPagesPublished } from '@/lib/siteInfo';
 
@@ -27,6 +28,15 @@ export const metadata: Metadata = {
   },
   description:
     'Reference question papers for central government recruitments and competitive exams, with topic-wise MCQs, explanations and the rule position behind each answer.',
+  applicationName: 'RuleDesk',
+  // The manifest itself comes from src/app/manifest.ts.
+  appleWebApp: { capable: true, title: 'RuleDesk', statusBarStyle: 'default' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
+};
+
+// Colours the phone's status bar and the installed app's title bar like the RuleDesk.in banner.
+export const viewport: Viewport = {
+  themeColor: '#1c3f9c',
 };
 
 export default function RootLayout({
@@ -144,6 +154,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <MainPhoneTabs />
         </Suspense>
+        <ServiceWorker />
       </body>
     </html>
   );

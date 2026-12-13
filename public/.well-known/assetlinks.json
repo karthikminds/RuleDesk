@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.ruledesk.app",
+      "sha256_cert_fingerprints": [
+        "F0:91:A3:12:A4:F5:AB:59:B2:32:42:EA:B2:76:92:70:9C:C5:38:B8:05:BD:53:A6:1D:C7:28:D9:1F:5D:D7:65"
+      ]
+    }
+  }
+]

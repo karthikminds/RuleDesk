@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { navFlags } from '@/lib/navFlags';
 import TopicTestSections from '@/components/TopicTestSections';
+import { chapterLabel, type Chapter, type ChapterGroup } from '@/lib/chapters';
 import {
   topicSetCounts, topicSettings, topicTestsLive, topicTestsVisible, type TopicSet,
 } from '@/lib/topicTests';
@@ -18,16 +19,6 @@ type Hit = {
   similar_example: string | null; locked: boolean;
 };
 
-type Chapter = {
-  code: string; slug: string; title: string; question_count: number;
-  topic_code: string | null; topic_name: string | null; topic_sort: number;
-};
-
-/** "RuleDesk Chapter Practice - Chapter 5: CCS (Leave) Rules" -> ["5", "CCS (Leave) Rules"]. */
-function chapterLabel(title: string): [string, string] {
-  const m = title.match(/Chapter\s+(\d+)\s*:\s*(.+)$/);
-  return m ? [m[1], m[2].trim()] : ['', title];
-}
 
 export default async function ConceptsPage({
   searchParams,
@@ -49,15 +40,14 @@ export default async function ConceptsPage({
 
   // Chapter practice, grouped by the concept most of each chapter's questions belong to.
   const { data: chapterRows } = await supabase.rpc('concept_chapters');
-  const groups: { name: string; chapters: Chapter[]; questions: number }[] = [];
+  const groups: ChapterGroup[] = [];
   for (const c of (chapterRows ?? []) as Chapter[]) {
     const name = c.topic_name ?? 'Other';
     let g = groups.find((x) => x.name === name);
-    if (!g) { g = { name, chapters: [], questions: 0 }; groups.push(g); }
+    if (!g) { g = { name, topic_code: c.topic_code, chapters: [], questions: 0 }; groups.push(g); }
     g.chapters.push(c);
     g.questions += c.question_count ?? 0;
   }
-  const chapterCount = groups.reduce((s, g) => s + g.chapters.length, 0);
   const fmt = (v: number) => v.toLocaleString('en-IN');
 
   // Topic-wise tests, shown here only while their switch lets this visitor see them.
@@ -68,7 +58,7 @@ export default async function ConceptsPage({
   } = null;
   if (topicsVisible) {
     const [{ data: setRows }, counts, live, settings, { data: { user } }] = await Promise.all([
-      supabase.from('topic_sets').select('code,slug,title,description,sort_order').order('sort_order'),
+      supabase.from('topic_sets').select('code,slug,title,description,sort_order,topic_codes').order('sort_order'),
       topicSetCounts(supabase),
       topicTestsLive(supabase),
       topicSettings(supabase),
@@ -79,6 +69,17 @@ export default async function ConceptsPage({
       questions: settings.questions, minutes: settings.minutes, signedIn: Boolean(user),
     };
   }
+
+  // Each concept's chapters sit inside the topic test that covers that concept, so a subject
+  // shows once. Concepts no topic test covers keep a section of their own below.
+  const setChapters: Record<string, ChapterGroup[]> = {};
+  const leftover: ChapterGroup[] = [];
+  for (const g of groups) {
+    const set = topic?.sets.find((s) => g.topic_code && (s.topic_codes ?? []).includes(g.topic_code));
+    if (set) (setChapters[set.code] ??= []).push(g);
+    else leftover.push(g);
+  }
+  const chapterCount = leftover.reduce((s, g) => s + g.chapters.length, 0);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -112,8 +113,10 @@ export default async function ConceptsPage({
           </div>
           {(topic || chapterCount > 0) && (
             <nav className="mt-4 flex flex-wrap gap-2" aria-label="On this page">
-              {topic && <a href="#topic-tests" className="chip">Topic-wise tests</a>}
-              {chapterCount > 0 && <a href="#chapters" className="chip">Chapter practice</a>}
+              {topic && <a href="#rules" className="chip">Rules and administration</a>}
+              {topic && <a href="#general" className="chip">General papers</a>}
+              {topic && <a href="#technical" className="chip">Technical and domain</a>}
+              {chapterCount > 0 && <a href="#chapters" className="chip">{topic ? 'More chapters' : 'Chapter practice'}</a>}
             </nav>
           )}
         </div>
@@ -121,13 +124,14 @@ export default async function ConceptsPage({
 
       {topic && (
         <section id="topic-tests" className="mt-8 scroll-mt-24" aria-labelledby="topic-tests-h">
-          <h2 id="topic-tests-h" className="text-xl">Topic-wise tests</h2>
+          <h2 id="topic-tests-h" className="text-xl">Topic tests and chapters</h2>
           <p className="text-sm text-muted mt-1 max-w-3xl">
-            Each test draws {topic.questions} random questions on one subject from published papers.
+            Each topic test draws {topic.questions} random questions on one subject from published papers.
             Choose Practice mode to see each answer as you go, or Exam mode for {topic.minutes} minutes on the clock.
+            Where a topic has chapters, they are listed on its card for chapter-by-chapter practice.
           </p>
           <TopicTestSections
-            sets={topic.sets} counts={topic.counts}
+            sets={topic.sets} counts={topic.counts} chapters={setChapters}
             questions={topic.questions} minutes={topic.minutes} signedIn={topic.signedIn}
           />
         </section>
@@ -135,12 +139,12 @@ export default async function ConceptsPage({
 
       {!q && chapterCount > 0 && (
         <section id="chapters" className="mt-10 scroll-mt-24" aria-labelledby="chapters-h">
-          <h2 id="chapters-h" className="text-xl">Practise chapter by chapter</h2>
+          <h2 id="chapters-h" className="text-xl">{topic ? 'More chapters' : 'Practise chapter by chapter'}</h2>
           <p className="text-sm text-muted mt-1">
             {fmt(chapterCount)} chapters, grouped by concept. Open a chapter to start its practice test.
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-start">
-            {groups.map((g) => (
+            {leftover.map((g) => (
               <div key={g.name} className="card p-4">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-semibold">{g.name}</h3>

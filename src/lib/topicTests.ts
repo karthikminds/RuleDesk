@@ -4,6 +4,7 @@ import { rpcFlag } from './rpcFlag';
 export type TopicSet = {
   code: string; slug: string; title: string;
   description: string | null; sort_order: number;
+  topic_codes?: string[] | null;
 };
 
 /** True when the topic-wise exams are live, or when an admin is looking (preview). */

@@ -1,0 +1,13 @@
+# Build output and local Gradle files
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+# The signing key never goes in this public repo.
+*.keystore
+*.jks
+*.aab
+*.apk
+*.idsig

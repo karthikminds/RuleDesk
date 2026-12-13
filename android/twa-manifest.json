@@ -1,0 +1,60 @@
+{
+  "packageId": "in.ruledesk.app",
+  "host": "ruledesk.in",
+  "name": "RuleDesk",
+  "launcherName": "RuleDesk",
+  "display": "standalone",
+  "themeColor": "#1C3F9C",
+  "themeColorDark": "#19347C",
+  "navigationColor": "#FFFFFF",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#FFFFFF",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#F5F7FB",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://ruledesk.in/icons/icon-512.png",
+  "maskableIconUrl": "https://ruledesk.in/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./ruledesk-upload.keystore",
+    "alias": "ruledesk"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Question papers",
+      "shortName": "Papers",
+      "url": "https://ruledesk.in/papers",
+      "chosenIconUrl": "https://ruledesk.in/icons/icon-192.png"
+    },
+    {
+      "name": "Topics and concepts",
+      "shortName": "Topics",
+      "url": "https://ruledesk.in/concepts",
+      "chosenIconUrl": "https://ruledesk.in/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "unknown",
+  "webManifestUrl": "https://ruledesk.in/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://ruledesk.in/",
+  "minSdkVersion": 24,
+  "orientation": "any",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}

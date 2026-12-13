@@ -7,7 +7,7 @@ import { menuItems, type MenuItem } from './menuItems';
 
 const STATIC: MenuItem[] = [
   { href: '/papers', label: 'Papers', icon: 'doc', tone: 'papers' },
-  { href: '/concepts', label: 'Concept search', icon: 'search', tone: 'concept' },
+  { href: '/concepts', label: 'Topics & concepts', icon: 'layers', tone: 'topic' },
 ];
 
 /** The menu row on computers and tablets (hidden on phones, which get PhoneTabs). */

@@ -1,8 +1,12 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { navFlags } from '@/lib/navFlags';
+import TopicTestSections from '@/components/TopicTestSections';
+import {
+  topicSetCounts, topicSettings, topicTestsLive, topicTestsVisible, type TopicSet,
+} from '@/lib/topicTests';
 
-export const metadata = { title: 'Concepts', alternates: { canonical: '/concepts' } };
+export const metadata = { title: 'Topics & concepts', alternates: { canonical: '/concepts' } };
 
 // Starting points shown before anything is typed.
 const SUGGESTIONS = ['FR 56', 'GFR 2017', 'Article 21A', 'Noting', 'CCS leave', 'LTC', 'RTI', 'Casual leave'];
@@ -56,11 +60,37 @@ export default async function ConceptsPage({
   const chapterCount = groups.reduce((s, g) => s + g.chapters.length, 0);
   const fmt = (v: number) => v.toLocaleString('en-IN');
 
+  // Topic-wise tests, shown here only while their switch lets this visitor see them.
+  const topicsVisible = !q && (await topicTestsVisible(supabase));
+  let topic: null | {
+    sets: TopicSet[]; counts: Map<string, number>; live: boolean;
+    questions: number; minutes: number; signedIn: boolean;
+  } = null;
+  if (topicsVisible) {
+    const [{ data: setRows }, counts, live, settings, { data: { user } }] = await Promise.all([
+      supabase.from('topic_sets').select('code,slug,title,description,sort_order').order('sort_order'),
+      topicSetCounts(supabase),
+      topicTestsLive(supabase),
+      topicSettings(supabase),
+      supabase.auth.getUser(),
+    ]);
+    topic = {
+      sets: (setRows ?? []) as TopicSet[], counts, live,
+      questions: settings.questions, minutes: settings.minutes, signedIn: Boolean(user),
+    };
+  }
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl sm:text-3xl">Concepts</h1>
-      <p className="text-muted mt-1">
-        Practise chapter by chapter under each concept, or search every loaded question by concept, rule or wording.
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      {topic && !topic.live && (
+        <p className="mb-4 rounded-lg border border-brand-line bg-surface px-4 py-3 text-sm">
+          Preview: only admins can see the topic-wise tests. They show for everyone once
+          <code className="mx-1">topic_tests_live</code> is set to true.
+        </p>
+      )}
+      <h1 className="text-2xl sm:text-3xl">Topics &amp; concepts</h1>
+      <p className="text-muted mt-1 max-w-3xl">
+        Topic-wise tests, chapter-by-chapter practice and concept search, all in one place.
       </p>
 
       <form className="mt-4 flex gap-2">
@@ -80,16 +110,36 @@ export default async function ConceptsPage({
               <Link key={s} href={`/concepts?q=${encodeURIComponent(s)}`} className="chip !text-sm">{s}</Link>
             ))}
           </div>
+          {(topic || chapterCount > 0) && (
+            <nav className="mt-4 flex flex-wrap gap-2" aria-label="On this page">
+              {topic && <a href="#topic-tests" className="chip">Topic-wise tests</a>}
+              {chapterCount > 0 && <a href="#chapters" className="chip">Chapter practice</a>}
+            </nav>
+          )}
         </div>
       )}
 
+      {topic && (
+        <section id="topic-tests" className="mt-8 scroll-mt-24" aria-labelledby="topic-tests-h">
+          <h2 id="topic-tests-h" className="text-xl">Topic-wise tests</h2>
+          <p className="text-sm text-muted mt-1 max-w-3xl">
+            Each test draws {topic.questions} random questions on one subject from published papers.
+            Choose Practice mode to see each answer as you go, or Exam mode for {topic.minutes} minutes on the clock.
+          </p>
+          <TopicTestSections
+            sets={topic.sets} counts={topic.counts}
+            questions={topic.questions} minutes={topic.minutes} signedIn={topic.signedIn}
+          />
+        </section>
+      )}
+
       {!q && chapterCount > 0 && (
-        <section className="mt-8" aria-labelledby="chapters">
-          <h2 id="chapters" className="text-xl">Practise chapter by chapter</h2>
+        <section id="chapters" className="mt-10 scroll-mt-24" aria-labelledby="chapters-h">
+          <h2 id="chapters-h" className="text-xl">Practise chapter by chapter</h2>
           <p className="text-sm text-muted mt-1">
             {fmt(chapterCount)} chapters, grouped by concept. Open a chapter to start its practice test.
           </p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-start">
             {groups.map((g) => (
               <div key={g.name} className="card p-4">
                 <div className="flex items-baseline justify-between gap-3">
@@ -116,9 +166,9 @@ export default async function ConceptsPage({
         </section>
       )}
 
-      {q && chapterCount > 0 && (
+      {q && (
         <p className="mt-4 text-sm">
-          <Link href="/concepts" className="text-brand font-semibold">← All chapters by concept</Link>
+          <Link href="/concepts" className="text-brand font-semibold">← Topic tests and chapters</Link>
         </p>
       )}
 

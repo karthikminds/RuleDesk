@@ -10,9 +10,8 @@ import { isActive, type MenuItem } from './menuItems';
 const TEST_SCREEN = /^\/(paper\/[^/]+\/practice|revision\/test|custom-test\/start|topic-tests\/[^/]+)/;
 
 const NOTES: Record<string, string> = {
-  '/topic-tests': '25 questions on one subject',
   '/custom-test': 'Exam patterns, 100 questions each',
-  '/concepts': 'Look up a rule like casual leave or LTC',
+  '/concepts': 'Topic tests, chapters and rule search',
   '/discuss': 'Ask other candidates about a question',
   '/contribute': 'Share a paper we don\'t have',
 };
@@ -37,18 +36,18 @@ export default function PhoneTabs({ items }: { items: MenuItem[] }) {
   if (TEST_SCREEN.test(path)) return null;
 
   const find = (href: string) => items.find((i) => i.href === href);
-  const tests = find('/topic-tests') ?? find('/custom-test');
-  const discuss = find('/discuss') ?? find('/concepts');
+  // The Topics tab is the one page for topic tests, chapters and concept search.
+  const tests = find('/concepts');
+  const discuss = find('/discuss') ?? find('/custom-test');
   const home: MenuItem = { href: '/', label: 'Home', icon: 'home', tone: 'home' };
-  const tabs = [home, find('/papers'), tests && { ...tests, label: 'Tests' }, discuss && { ...discuss, label: discuss.href === '/discuss' ? 'Discuss' : 'Concepts' }]
+  const tabs = [home, find('/papers'), tests && { ...tests, label: 'Topics' }, discuss && { ...discuss, label: discuss.href === '/discuss' ? 'Discuss' : 'Mock' }]
     .filter((t): t is MenuItem => Boolean(t));
   const onTabs = new Set(tabs.map((t) => t.href));
-  if (tests?.href === '/topic-tests') onTabs.add('/topic-tests');
   const more: MenuItem[] = [
     ...items.filter((i) => !onTabs.has(i.href)),
     { href: '/contribute', label: 'Upload a paper', icon: 'upload', tone: 'plans' },
   ];
-  const testsActive = tests && (isActive('/topic-tests', path) || isActive('/custom-test', path));
+  const testsActive = Boolean(tests) && isActive('/concepts', path);
   const moreActive = !tabs.some((t) => isActive(t.href, path)) && !testsActive
     && more.some((i) => isActive(i.href, path));
 

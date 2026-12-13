@@ -11,9 +11,9 @@ type Flags = { topicTests: boolean; customTests: boolean; openAccess: boolean; d
 export function menuItems(f: Flags): MenuItem[] {
   const items: (MenuItem | false)[] = [
     { href: '/papers', label: 'Papers', icon: 'doc', tone: 'papers' },
-    f.topicTests && { href: '/topic-tests', label: 'Topic tests', icon: 'layers', tone: 'topic' },
+    // Topic-wise tests, chapter practice and concept search share one page.
+    { href: '/concepts', label: 'Topics & concepts', icon: 'layers', tone: 'topic' },
     f.customTests && { href: '/custom-test', label: 'Mock tests', icon: 'target', tone: 'mock' },
-    { href: '/concepts', label: 'Concept search', icon: 'search', tone: 'concept' },
     f.discussions && { href: '/discuss', label: 'Discussion Desk', icon: 'chat', tone: 'discuss' },
     f.plansInMenu && { href: '/plans', label: 'Plans', icon: 'key', tone: 'plans' },
   ];
@@ -24,5 +24,6 @@ export function menuItems(f: Flags): MenuItem[] {
 export function isActive(href: string, path: string) {
   if (href === '/') return path === '/';
   return path === href || path.startsWith(`${href}/`)
-    || (href === '/papers' && path.startsWith('/paper/'));
+    || (href === '/papers' && path.startsWith('/paper/'))
+    || (href === '/concepts' && (path === '/topic-tests' || path.startsWith('/topic-tests/')));
 }

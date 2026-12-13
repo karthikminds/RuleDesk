@@ -101,11 +101,10 @@ export default function RootLayout({
               <p className="font-display font-semibold text-white">Practise</p>
               <ul className="mt-3 space-y-2">
                 <li><Link href="/papers" className="hover:text-white">Question papers</Link></li>
-                <li><Link href="/topic-tests" className="hover:text-white">Topic-wise tests</Link></li>
+                <li><Link href="/concepts" className="hover:text-white">Topics and concepts</Link></li>
                 <Suspense fallback={null}>
                   <li className="empty:hidden"><CustomNavLink className="hover:text-white" /></li>
                 </Suspense>
-                <li><Link href="/concepts" className="hover:text-white">Concept search</Link></li>
                 <Suspense fallback={null}>
                   <li className="empty:hidden"><DiscussNavLink className="hover:text-white" label="Discussion Desk" /></li>
                 </Suspense>

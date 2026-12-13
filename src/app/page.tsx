@@ -238,7 +238,7 @@ export default async function Home() {
         <Section
           title="Topic-wise tests"
           note={`${topicQuestions} questions on one subject, drawn from every paper, against a ${topicMinutes}-minute clock.`}
-          more={['/topic-tests', `All ${setTotal} topics`]}
+          more={['/concepts#topic-tests', `All ${setTotal} topics`]}
         >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sets.map((s) => (

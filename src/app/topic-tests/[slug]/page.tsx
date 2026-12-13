@@ -31,7 +31,7 @@ export default async function TopicTestPage({
         <p className="text-muted mt-2">
           There are no published questions on this topic yet, so there is nothing to practise.
         </p>
-        <Link href="/topic-tests" className="inline-block mt-4 text-brand font-semibold">
+        <Link href="/concepts#topic-tests" className="inline-block mt-4 text-brand font-semibold">
           ← All topics
         </Link>
       </div>
@@ -45,7 +45,7 @@ export default async function TopicTestPage({
       plannedCount={Math.min(settings.questions, available)}
       minutes={settings.minutes}
       questions={[]}
-      backHref="/topic-tests"
+      backHref="/concepts#topic-tests"
       backLabel="All topics"
     />
   );

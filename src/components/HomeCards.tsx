@@ -34,24 +34,19 @@ export default function HomeCards({ d }: { d: HomeCardData }) {
       meta: `${n(d.papers)} papers · ${n(d.questions)} questions · ${n(d.orgs)} organisations`,
       cta: 'Browse papers',
     },
-    ...(d.topicSets !== null ? [{
-      href: '/topic-tests', icon: 'layers' as IconName, tone: 'bg-review-soft text-review',
-      title: 'Topic-wise tests',
-      line: 'Practise one subject at a time, such as FR, GFR or RTI, with questions from every paper.',
-      meta: `${n(d.topicSets)} topics`, cta: 'Pick a topic',
-    }] : []),
+    {
+      href: '/concepts', icon: 'layers' as IconName, tone: 'bg-review-soft text-review',
+      title: 'Topics & concepts',
+      line: 'Topic-wise tests, chapter-by-chapter practice and a search for any rule, like casual leave or LTC, on one page.',
+      meta: d.topicSets !== null ? `${n(d.topicSets)} topic tests · chapters · rule search` : 'Chapters · rule search',
+      cta: 'Open topics',
+    },
     ...(d.examModels !== null ? [{
       href: '/custom-test', icon: 'target' as IconName, tone: 'bg-warn-soft text-warn',
       title: 'Mock tests',
       line: 'Build your own exam: choose an exam pattern and how many questions from each topic.',
       meta: `${d.examModels} exam patterns`, cta: 'Build a test',
     }] : []),
-    {
-      href: '/concepts', icon: 'search', tone: 'bg-teal-soft text-teal',
-      title: 'Concept search',
-      line: 'Type a rule or topic, like casual leave or LTC, and see every question asked on it.',
-      meta: 'With rule positions', cta: 'Search a rule',
-    },
     d.signedIn ? {
       href: '/dashboard', icon: 'chart', tone: 'bg-ok-soft text-ok',
       title: 'My study',

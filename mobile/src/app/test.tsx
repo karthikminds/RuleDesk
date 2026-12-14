@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,7 +60,6 @@ export default function TestScreen() {
   const p = useLocalSearchParams<Params>();
   const kind: Kind = p.kind === 'topic' || p.kind === 'revision' ? p.kind : 'paper';
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const { session, ready } = useAuth();
 
   // ---- setup ----
@@ -164,12 +163,22 @@ export default function TestScreen() {
     if (attemptId && !results && mode === 'exam' && deadline && left <= 0) void submit();
   }, [left, attemptId, results, mode, deadline, submit]);
 
-  // Leaving in the middle of a test asks first.
+  // Leaving in the middle of a test asks first. "Leave" must switch the guard off and then
+  // repeat the blocked step with `repeat()`; dispatching the action again while the guard is
+  // still on only blocks it a second time, so the test screen stayed open.
   const inTest = Boolean(attemptId) && !results;
-  usePreventRemove(inTest, ({ data }) => {
+  const [leaving, setLeaving] = useState(false);
+  usePreventRemove(inTest && !leaving, ({ repeat }) => {
     Alert.alert('Leave the test?', 'Your answers so far will not be saved.', [
       { text: 'Stay', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: () => {
+          setLeaving(true);
+          repeat();
+        },
+      },
     ]);
   });
 

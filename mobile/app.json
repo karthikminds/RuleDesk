@@ -3,14 +3,14 @@
     "name": "RuleDesk",
     "slug": "ruledesk",
     "scheme": "ruledesk",
-    "version": "2.0.0",
+    "version": "2.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#f5f7fb",
     "android": {
       "package": "in.ruledesk.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#1c3f9c",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { SITE, supabase } from './supabase';
 
@@ -45,25 +45,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Each tap that starts Google sign-in stores a fresh PKCE verifier. A second
+  // tap while the first is still opening used to overwrite it, so the code that
+  // came back no longer matched ("code challenge does not match"). Only one
+  // sign-in runs at a time, and the code is swapped with its own flow's verifier.
+  const googleBusy = useRef(false);
+
   async function signInWithGoogle(): Promise<string | null> {
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: Platform.OS === 'web' ? `${SITE}/auth/callback` : GOOGLE_RETURN,
-        skipBrowserRedirect: true,
-        queryParams: { prompt: 'select_account' },
-      },
-    });
-    if (error || !data?.url) return 'Google sign-in is not available right now. Please use your email instead.';
+    if (googleBusy.current) return null;
+    googleBusy.current = true;
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: Platform.OS === 'web' ? `${SITE}/auth/callback` : GOOGLE_RETURN,
+          skipBrowserRedirect: true,
+          queryParams: { prompt: 'select_account' },
+        },
+      });
+      if (error || !data?.url) return 'Google sign-in is not available right now. Please use your email instead.';
 
-    const result = await WebBrowser.openAuthSessionAsync(data.url, APP_RETURN);
-    if (result.type !== 'success') return result.type === 'cancel' || result.type === 'dismiss' ? null : 'Google sign-in did not finish. Please try again.';
+      const result = await WebBrowser.openAuthSessionAsync(data.url, APP_RETURN);
+      if (result.type !== 'success') return result.type === 'cancel' || result.type === 'dismiss' ? null : 'Google sign-in did not finish. Please try again.';
 
-    const { queryParams } = Linking.parse(result.url);
-    const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
-    if (!code) return 'Google sign-in did not finish. Please try again.';
-    const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
-    return exErr ? 'Google sign-in did not finish. Please try again.' : null;
+      const { queryParams } = Linking.parse(result.url);
+      const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
+      if (!code) return 'Google sign-in did not finish. Please try again.';
+      const { error: exErr } = await supabase.auth.exchangeCodeForSession(code, data.flowId ? { flowId: data.flowId } : undefined);
+      return exErr ? 'Google sign-in did not finish. Please try again.' : null;
+    } catch {
+      return 'Google sign-in did not finish. Please try again.';
+    } finally {
+      googleBusy.current = false;
+    }
   }
 
   async function signInWithEmail(email: string, password: string) {

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import Icon from '@/components/Icon';
 import SaveQuestionButton from '@/components/SaveQuestionButton';
+import PausedTests, { type PausedMatch } from '@/components/PausedTests';
 
 export type TestQuestion = {
   id: string; q_no: number; question: string;
@@ -80,6 +81,18 @@ export type CustomSpec = { title: string; counts: Record<string, number> };
 
 export type RevisionSpec = { mode: 'mistakes' | 'weak' | 'mixed' | 'saved'; count: number; topic?: string | null };
 
+/** A paused test as resume_test returns it. */
+export type ResumeData = {
+  kind: 'attempt' | 'revision'; id: string; mode: TestMode; title: string;
+  seconds_left: number | null; limit_seconds: number | null; elapsed_seconds: number;
+  current_index: number;
+  answers: Record<string, string>; marked: Record<string, boolean>; visited: Record<string, boolean>;
+  questions: TestQuestion[]; checked: Graded[];
+};
+
+/** How often a running test saves its place (also saved on pause and on leaving). */
+const SAVE_EVERY_MS = 20_000;
+
 /**
  * Runs a timed practice test. For a paper, pass paperId, slug and the questions.
  * For a topic-wise exam, pass topicSet (and plannedCount); the questions are
@@ -89,7 +102,7 @@ export type RevisionSpec = { mode: 'mistakes' | 'weak' | 'mixed' | 'saved'; coun
  */
 export default function PracticeRunner({
   paperId, paperTitle, slug, minutes, questions: givenQuestions,
-  topicSet, plannedCount, backHref, backLabel, revision, custom,
+  topicSet, plannedCount, backHref, backLabel, revision, custom, resume,
 }: {
   paperId?: string; paperTitle: string; slug?: string;
   minutes: number; questions: TestQuestion[];
@@ -97,26 +110,41 @@ export default function PracticeRunner({
   backHref?: string; backLabel?: string;
   revision?: RevisionSpec;
   custom?: CustomSpec;
+  resume?: ResumeData;
 }) {
-  const drawn = Boolean(topicSet || revision || custom);
+  // A resumed test that is not a paper was drawn at random when it started.
+  const drawn = Boolean(topicSet || revision || custom || (resume && !slug));
   // Topic-wise exams and custom tests can be taken in Practice or Exam mode.
   const canPractise = Boolean(topicSet || custom);
   const back = backHref ?? `/paper/${slug}`;
   const backText = backLabel ?? 'Back to paper';
   const feedbackFrom = drawn ? back : `/paper/${slug}/practice`;
-  const [questions, setQuestions] = useState<TestQuestion[]>(givenQuestions);
-  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [questions, setQuestions] = useState<TestQuestion[]>(resume?.questions ?? givenQuestions);
+  const [attemptId, setAttemptId] = useState<string | null>(resume?.id ?? null);
+  // Saved under 'revision' for a revision test, 'attempt' for every other test.
+  const progressKind = resume?.kind ?? (revision ? 'revision' : 'attempt');
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [marked, setMarked] = useState<Record<string, boolean>>({});
-  const [visited, setVisited] = useState<Record<string, boolean>>({});
-  const [left, setLeft] = useState(minutes * 60);
+  const [index, setIndex] = useState(() =>
+    Math.min(Math.max(0, resume?.current_index ?? 0), Math.max(0, (resume?.questions.length ?? 1) - 1)));
+  const [answers, setAnswers] = useState<Record<string, string>>(() => ({
+    ...(resume?.answers ?? {}),
+    // In Practice mode the checked answers on the server are the ones that count.
+    ...Object.fromEntries((resume?.checked ?? []).filter((r) => r.chosen).map((r) => [r.question_id, r.chosen as string])),
+  }));
+  const [marked, setMarked] = useState<Record<string, boolean>>(resume?.marked ?? {});
+  const [visited, setVisited] = useState<Record<string, boolean>>(resume?.visited ?? {});
+  const [left, setLeft] = useState(resume ? (resume.seconds_left ?? 0) : minutes * 60);
+  // The full time allowed, kept with a paused test so the clock can be shown later.
+  const [limit, setLimit] = useState(resume ? (resume.limit_seconds ?? minutes * 60) : minutes * 60);
+  // A resumed test opens paused, so the clock starts only when the student is ready.
+  const [paused, setPaused] = useState(Boolean(resume));
+  const [saveNote, setSaveNote] = useState<string | null>(null);
 
-  const [mode, setMode] = useState<TestMode>('exam');
-  const [checked, setChecked] = useState<Record<string, Graded>>({});
+  const [mode, setMode] = useState<TestMode>(resume?.mode ?? 'exam');
+  const [checked, setChecked] = useState<Record<string, Graded>>(
+    () => Object.fromEntries((resume?.checked ?? []).map((r) => [r.question_id, r])));
   const [checking, setChecking] = useState<string | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
 
@@ -129,6 +157,32 @@ export default function PracticeRunner({
   const [wrongOnly, setWrongOnly] = useState(false);
 
   const submittedRef = useRef(false);
+  // Seconds spent with the test on screen and not paused (Practice mode too).
+  const elapsedRef = useRef(resume?.elapsed_seconds ?? 0);
+  const lastTickRef = useRef(0);
+
+  // The latest state, for saves made from timers and page events.
+  const stateRef = useRef({ answers, marked, visited, index, left, limit, paused, mode, title: paperTitle });
+  useEffect(() => {
+    stateRef.current = { answers, marked, visited, index, left, limit, paused, mode, title: paperTitle };
+  });
+
+  /** Keep the test's place on the server, so it can be resumed on any device. */
+  const saveProgress = useCallback(async (pause?: boolean) => {
+    if (!attemptId || submittedRef.current) return true;
+    const st = stateRef.current;
+    const { error } = await createClient().rpc('save_test_progress', {
+      p_kind: progressKind,
+      p_id: attemptId,
+      p_state: {
+        title: st.title, seconds_left: st.mode === 'practice' ? null : st.left, limit_seconds: st.limit,
+        elapsed_seconds: elapsedRef.current, current_index: st.index,
+        answers: st.answers, marked: st.marked, visited: st.visited,
+        paused: pause ?? st.paused,
+      },
+    });
+    return !error;
+  }, [attemptId, progressKind]);
 
   const submit = useCallback(async () => {
     if (submittedRef.current || !attemptId) return;
@@ -136,7 +190,7 @@ export default function PracticeRunner({
     setSubmitting(true);
     setSubmitError(null);
 
-    const { data, error } = revision
+    const { data, error } = progressKind === 'revision'
       ? await createClient().rpc('grade_revision', { p_session: attemptId, p_answers: answers })
       : await createClient().rpc('grade_attempt', { p_attempt_id: attemptId, p_answers: answers });
 
@@ -148,18 +202,75 @@ export default function PracticeRunner({
     }
     setResults((data ?? []) as Graded[]);
     setSubmitting(false);
-  }, [attemptId, answers, revision]);
+  }, [attemptId, answers, progressKind]);
 
+  // The clock. It counts from the real time passed, so a slow or hidden tab
+  // keeps true time, and it stops while the test is paused.
   useEffect(() => {
-    if (!attemptId || results || mode === 'practice') return;
+    if (!attemptId || results || paused) return;
+    // Set when the clock first starts and on Resume; not on every re-run of this
+    // effect (it re-runs on each answer), so no part-seconds are lost.
+    if (!lastTickRef.current) lastTickRef.current = Date.now();
     const t = setInterval(() => {
+      const now = Date.now();
+      const d = Math.floor((now - lastTickRef.current) / 1000);
+      if (d <= 0) return;
+      lastTickRef.current += d * 1000;
+      elapsedRef.current += d;
+      if (mode === 'practice') return;
       setLeft((s) => {
-        if (s <= 1) { clearInterval(t); void submit(); return 0; }
-        return s - 1;
+        if (s - d <= 0) { clearInterval(t); void submit(); return 0; }
+        return s - d;
       });
     }, 1000);
     return () => clearInterval(t);
-  }, [attemptId, results, submit, mode]);
+  }, [attemptId, results, submit, mode, paused]);
+
+  // A resumed Exam test whose time had already run out submits at once.
+  useEffect(() => {
+    if (!resume || resume.mode !== 'exam' || (resume.seconds_left ?? 0) > 0) return;
+    const t = setTimeout(() => { void submit(); }, 0);
+    return () => clearTimeout(t);
+  }, [resume, submit]);
+
+  // Save the place every few seconds while the test runs.
+  useEffect(() => {
+    if (!attemptId || results || paused) return;
+    const t = setInterval(() => { void saveProgress(); }, SAVE_EVERY_MS);
+    return () => clearInterval(t);
+  }, [attemptId, results, paused, saveProgress]);
+
+  // Leaving the page (closing it, going back, opening another page) keeps the
+  // test as a paused test at the point it was left.
+  useEffect(() => {
+    if (!attemptId || results) return;
+    const onHide = () => { if (document.visibilityState === 'hidden') void saveProgress(); };
+    const onLeave = () => { void saveProgress(true); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onLeave);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onLeave);
+    };
+  }, [attemptId, results, saveProgress]);
+  useEffect(() => () => { void saveProgress(true); }, [saveProgress]);
+
+  async function pause() {
+    setPaused(true);
+    setPaletteOpen(false);
+    setConfirming(false);
+    setSaveNote('Saving…');
+    const ok = await saveProgress(true);
+    setSaveNote(ok ? 'Saved. You can resume here, or later from your dashboard on the site or in the app.'
+      : 'Could not save just now. Stay on this page, or check your internet and press Pause again.');
+  }
+
+  function resumeTest() {
+    lastTickRef.current = Date.now();
+    setPaused(false);
+    setSaveNote(null);
+    void saveProgress(false);
+  }
 
   async function start(chosen: TestMode = 'exam') {
     setMode(chosen);
@@ -197,6 +308,8 @@ export default function PracticeRunner({
       setIndex(0);
       // A revision test gets a minute a question for the questions actually drawn.
       setLeft((revision ? picked.length : minutes) * 60);
+      setLimit((revision ? picked.length : minutes) * 60);
+      elapsedRef.current = 0;
       setAttemptId(picked[0].attempt_id ?? picked[0].session_id ?? null);
       setStarting(false);
       return;
@@ -209,6 +322,7 @@ export default function PracticeRunner({
       .single();
 
     if (error) { setStartError(error.message); setStarting(false); return; }
+    elapsedRef.current = 0;
     setAttemptId(data.id);
     setStarting(false);
   }
@@ -245,12 +359,17 @@ export default function PracticeRunner({
   // ---------- before the test ----------
   if (!attemptId) {
     const count = drawn ? (plannedCount ?? questions.length) : questions.length;
+    const pausedMatch: PausedMatch | undefined = slug && !drawn ? { paperSlug: slug }
+      : topicSet ? { topicSet } : custom ? { custom: true } : revision ? { revision: true } : undefined;
     return (
       <div className="bg-gradient-to-b from-brand-soft to-bg">
         <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
           <div className="card p-6 sm:p-8">
             <span className="tag tag-brand">{revision ? 'Revision test' : custom ? 'Mock test' : topicSet ? 'Topic-wise test' : 'Practice test'}</span>
             <h1 className="mt-3 text-2xl sm:text-3xl">{paperTitle}</h1>
+            {pausedMatch && (
+              <PausedTests match={pausedMatch} heading="Carry on where you paused" className="mt-5" />
+            )}
             <dl className="mt-6 grid grid-cols-3 gap-3 text-center">
               {[['Questions', String(count), 'questions'], [canPractise ? 'Exam minutes' : 'Minutes', String(minutes), 'clock'], ['Negative marks', 'None', 'check']].map(([k, v, icon]) => (
                 <div key={k} className="rounded-lg border border-line bg-bg py-3">
@@ -504,12 +623,24 @@ export default function PracticeRunner({
               <Icon name="clock" size={15} />{mmss(left)}
             </span>
           )}
-          <button onClick={() => setPaletteOpen((o) => !o)} className="lg:hidden rounded-md border border-white/30 px-3 py-1.5 font-medium">
-            {paletteOpen ? 'Close' : 'Questions'}
-          </button>
-          <button onClick={() => setConfirming(true)} className="btn btn-success btn-sm">{practice ? 'Finish' : 'Submit'}</button>
+          {paused ? (
+            <button onClick={resumeTest} className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 font-semibold text-navy">
+              <Icon name="play" size={14} />Resume
+            </button>
+          ) : (
+            <>
+              <button onClick={() => void pause()} aria-label="Pause the test"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-2.5 py-1.5 font-medium">
+                <Icon name="pause" size={14} /><span className="hidden sm:inline">Pause</span>
+              </button>
+              <button onClick={() => setPaletteOpen((o) => !o)} className="lg:hidden rounded-md border border-white/30 px-3 py-1.5 font-medium">
+                {paletteOpen ? 'Close' : 'Questions'}
+              </button>
+              <button onClick={() => setConfirming(true)} className="btn btn-success btn-sm">{practice ? 'Finish' : 'Submit'}</button>
+            </>
+          )}
         </div>
-        {paletteOpen && (
+        {paletteOpen && !paused && (
           <div className="lg:hidden bg-surface text-ink border-b border-line">
             <div className="mx-auto max-w-6xl px-4 py-4 max-h-[65vh] overflow-y-auto space-y-4">
               {legend}
@@ -519,6 +650,30 @@ export default function PracticeRunner({
         )}
       </div>
 
+      {paused ? (
+        <div className="mx-auto max-w-xl px-4 py-10">
+          <div className="card p-6 text-center sm:p-8">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-warn-soft text-warn">
+              <Icon name="pause" size={22} />
+            </span>
+            <h1 className="mt-3 text-2xl">Test paused</h1>
+            <p className="mt-2 text-ink-2">
+              {practice ? 'Practice mode' : <>The clock has stopped at <strong className="tabular-nums">{mmss(left)}</strong> left</>}
+              {' '}· {answeredCount} of {questions.length} answered
+            </p>
+            {saveNote && <p className="mt-3 text-sm text-muted" aria-live="polite">{saveNote}</p>}
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              <button onClick={resumeTest} className="btn btn-primary !px-6 !py-3">
+                <Icon name="play" size={16} />Resume the test
+              </button>
+              <Link href="/dashboard" className="btn btn-outline !py-3">Leave for now</Link>
+            </div>
+            <p className="mt-4 text-xs text-muted">
+              The questions are hidden while the test is paused. Your paused tests are listed on your dashboard and in the app.
+            </p>
+          </div>
+        </div>
+      ) : (<>
       <div className="mx-auto max-w-6xl px-4">
         {confirming && (
           <div className="mt-4 card border-brand-line p-4 text-sm flex flex-wrap items-center gap-3">
@@ -674,6 +829,7 @@ export default function PracticeRunner({
           )}
         </div>
       </div>
+      </>)}
     </div>
   );
 }

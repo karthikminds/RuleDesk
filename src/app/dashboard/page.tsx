@@ -9,6 +9,7 @@ import {
 } from '@/lib/study';
 import DailyQuestionCard from './DailyQuestionCard';
 import GoalPanel from './GoalPanel';
+import PausedTests from '@/components/PausedTests';
 
 export const metadata = { title: 'My dashboard' };
 
@@ -132,6 +133,7 @@ export default async function DashboardPage() {
 
       <div className="mx-auto max-w-6xl px-4 py-6 grid gap-5 lg:grid-cols-[1fr_22rem] items-start">
         <div className="space-y-5 min-w-0">
+          <PausedTests />
           <section>
             <h2 className="text-lg">What to do next</h2>
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">

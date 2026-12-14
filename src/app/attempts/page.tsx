@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import PausedTests from '@/components/PausedTests';
 
 export const metadata = { title: 'My attempts' };
 
@@ -34,6 +35,8 @@ export default async function AttemptsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl sm:text-3xl">My attempts</h1>
+
+      <PausedTests className="mt-5" />
 
       {done.length === 0 ? (
         <div className="mt-5 card p-6">

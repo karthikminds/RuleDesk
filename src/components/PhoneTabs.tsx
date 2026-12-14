@@ -7,7 +7,7 @@ import Icon from './Icon';
 import { isActive, type MenuItem } from './menuItems';
 
 // Test screens have their own bar at the bottom, so the tab bar steps aside there.
-const TEST_SCREEN = /^\/(paper\/[^/]+\/practice|revision\/test|custom-test\/start|topic-tests\/[^/]+)/;
+const TEST_SCREEN = /^\/(paper\/[^/]+\/practice|revision\/test|custom-test\/start|topic-tests\/[^/]+|resume\/)/;
 
 const NOTES: Record<string, string> = {
   '/custom-test': 'Exam patterns, 100 questions each',

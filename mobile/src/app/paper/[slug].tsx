@@ -49,28 +49,31 @@ export default function PaperScreen() {
     const p = data as unknown as Paper;
     setPaper(p);
 
-    let ok = false;
-    if (session) {
-      const { data: c } = await supabase.rpc('can_open_paper', { p_paper: p.id });
-      ok = Boolean(c);
-    }
-    setCanOpen(ok);
-
-    if (p.paper_type === 'objective') {
-      const { count } = await supabase.from('questions').select('id', { count: 'exact', head: true }).eq('paper_id', p.id);
-      setQCount(count ?? 0);
-    } else if (p.paper_type === 'descriptive' && ok) {
-      const { data: d } = await supabase.rpc('descriptive_paper', { p_paper: p.id });
-      setDesc((d ?? []) as DescQ[]);
-    }
-
-    const { data: sib } = await supabase
+    // Everything after the paper itself is fetched at the same time: each
+    // request goes to the database in Tokyo, so one after another was slow.
+    const sibQ = supabase
       .from('papers')
       .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,question_count,duration_min,organisations(name)')
       .eq('org_id', p.org_id).neq('id', p.id).eq('status', 'published')
       .not('code', 'like', 'RD-MCQ-CH%')
       .order('exam_year', { ascending: false }).limit(4);
-    setSiblings((sib ?? []) as unknown as PaperRowT[]);
+    const countQ = p.paper_type === 'objective'
+      ? supabase.from('questions').select('id', { count: 'exact', head: true }).eq('paper_id', p.id)
+      : null;
+    const [okRes, countRes, sibRes] = await Promise.all([
+      session ? supabase.rpc('can_open_paper', { p_paper: p.id }) : Promise.resolve({ data: false }),
+      countQ,
+      sibQ,
+    ]);
+    const ok = Boolean(okRes.data);
+    setCanOpen(ok);
+    if (countRes) setQCount(countRes.count ?? 0);
+    setSiblings((sibRes.data ?? []) as unknown as PaperRowT[]);
+
+    if (p.paper_type === 'descriptive' && ok) {
+      const { data: d } = await supabase.rpc('descriptive_paper', { p_paper: p.id });
+      setDesc((d ?? []) as DescQ[]);
+    }
   }, [slug, session]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));

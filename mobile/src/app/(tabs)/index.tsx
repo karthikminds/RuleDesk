@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PaperRow from '../../components/PaperRow';
 import { Button, Card, Icon, Notice, SectionTitle, s, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { isFresh, readCache, writeCache } from '../../lib/cache';
 import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
 import { C, fmt } from '../../lib/theme';
 import type { PaperRowT } from '../../lib/types';
@@ -33,7 +34,26 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const [offline, setOffline] = useState(false);
 
-  const load = useCallback(async () => {
+  const uid = session?.user.id ?? null;
+  type Pub = { recent: PaperRowT[]; counts: { papers: number; questions: number } };
+  type Mine = { dash: Dash | null; name: string | null };
+
+  // Show the last copy at once, then refresh it.
+  useEffect(() => {
+    void readCache<Pub>('home').then((c) => {
+      if (c) { setRecent((r) => (r.length ? r : c.recent)); setCounts((x) => x ?? c.counts); }
+    });
+  }, []);
+  useEffect(() => {
+    if (!uid) { setDash(null); setName(null); return; }
+    void readCache<Mine>(`u:${uid}:home`).then((c) => {
+      if (c) { setDash((d) => d ?? c.dash); setName((n) => n ?? c.name); }
+    });
+  }, [uid]);
+
+  /** Papers list and totals: the same for everyone, so refreshed at most every 5 minutes. */
+  const loadPublic = useCallback(async (force: boolean) => {
+    if (!force && isFresh('home', 300_000)) return;
     const [{ data: rows, error: e1 }, { data: all }] = await Promise.all([
       supabase.from('papers')
         .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,question_count,duration_min,organisations(name)')
@@ -44,29 +64,39 @@ export default function Home() {
     ]);
     setOffline(Boolean(e1));
     if (e1) return;
-    setRecent((rows ?? []) as unknown as PaperRowT[]);
+    const recentRows = (rows ?? []) as unknown as PaperRowT[];
+    setRecent(recentRows);
     if (all) {
-      setCounts({
+      const c = {
         papers: all.length,
         questions: all.filter((r) => r.paper_type === 'objective').reduce((t, r) => t + (r.question_count ?? 0), 0),
-      });
+      };
+      setCounts(c);
+      writeCache('home', { recent: recentRows, counts: c });
     }
-    if (session) {
-      const [{ data: d }, { data: prof }] = await Promise.all([
-        supabase.rpc('my_dashboard'),
-        supabase.from('profiles').select('full_name').eq('id', session.user.id).maybeSingle(),
-      ]);
-      setDash((d ?? null) as Dash | null);
-      setName(prof?.full_name?.split(' ')[0] ?? null);
-    } else {
-      setDash(null);
-      setName(null);
-    }
-  }, [session]);
+  }, []);
+
+  /** Your progress: changes after every test, so loaded each time Home is shown. */
+  const loadMine = useCallback(async () => {
+    if (!uid) return;
+    const [{ data: d, error: e }, { data: prof }] = await Promise.all([
+      supabase.rpc('my_dashboard'),
+      supabase.from('profiles').select('full_name').eq('id', uid).maybeSingle(),
+    ]);
+    if (e) return;
+    const mine = { dash: (d ?? null) as Dash | null, name: prof?.full_name?.split(' ')[0] ?? null };
+    setDash(mine.dash);
+    setName(mine.name);
+    writeCache(`u:${uid}:home`, mine);
+  }, [uid]);
+
+  const load = useCallback(async (force = false) => {
+    await Promise.all([loadPublic(force), loadMine()]);
+  }, [loadPublic, loadMine]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
+  const onRefresh = async () => { setRefreshing(true); await load(true); setRefreshing(false); };
   const search = () => {
     const term = q.trim();
     if (term) router.navigate({ pathname: '/papers', params: { q: term } });

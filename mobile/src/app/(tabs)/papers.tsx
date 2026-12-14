@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollVi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PaperRow from '../../components/PaperRow';
 import { Empty, Icon, Notice, s } from '../../components/ui';
+import { readCache, writeCache } from '../../lib/cache';
 import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
 import { C, fmt } from '../../lib/theme';
 import type { PaperRowT } from '../../lib/types';
@@ -43,12 +44,17 @@ export default function Papers() {
   useEffect(() => {
     (async () => {
       if (orgs.length) return;
-      const [{ data: o }, { data: used }] = await Promise.all([
+      const saved = await readCache<Org[]>('papers:orgs');
+      if (saved?.length) setOrgs((x) => (x.length ? x : saved));
+      const [{ data: o, error: e1 }, { data: used, error: e2 }] = await Promise.all([
         supabase.from('organisations').select('id,slug,name').order('name'),
         supabase.from('papers').select('org_id').eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999),
       ]);
+      if (e1 || e2) return;
       const have = new Set((used ?? []).map((r) => r.org_id));
-      setOrgs(((o ?? []) as Org[]).filter((x) => have.has(x.id)));
+      const list = ((o ?? []) as Org[]).filter((x) => have.has(x.id));
+      setOrgs(list);
+      writeCache('papers:orgs', list);
     })();
   }, [reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -67,17 +73,34 @@ export default function Papers() {
     return query;
   }, [filter, org, term]);
 
+  // The first page of the plain list is saved, so it shows at once next time.
+  const plain = filter === 'all' && !org && !clean(term);
+
   useEffect(() => {
     const id = ++reqId.current;
-    if (!refreshing) setLoading(true);
+    let showedSaved = false;
     setError(null);
+    if (!refreshing) {
+      setLoading(true);
+      if (plain) {
+        void readCache<{ rows: PaperRowT[]; total: number }>('papers:first').then((c) => {
+          if (c && id === reqId.current && c.rows.length) { showedSaved = true; setRows(c.rows); setTotal(c.total); setLoading(false); }
+        });
+      }
+    }
     fetchPage(0).then(({ data, error: e, count }) => {
       if (id !== reqId.current) return;
-      if (e) setError('Could not load papers. Check your internet and pull down to try again.');
-      setRows((data ?? []) as unknown as PaperRowT[]);
-      setTotal(e ? null : count ?? null);
-      setLoading(false);
       setRefreshing(false);
+      setLoading(false);
+      if (e) {
+        setError('Could not load papers. Check your internet and pull down to try again.');
+        if (!showedSaved) { setRows([]); setTotal(null); }
+        return; // a saved copy that is already showing stays on screen
+      }
+      const list = (data ?? []) as unknown as PaperRowT[];
+      setRows(list);
+      setTotal(count ?? null);
+      if (plain) writeCache('papers:first', { rows: list, total: count ?? list.length });
     });
   }, [fetchPage, reload]); // eslint-disable-line react-hooks/exhaustive-deps
 

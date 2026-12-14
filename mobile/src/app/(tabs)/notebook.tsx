@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { Button, Card, Empty, Icon, Notice, Tag, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -54,7 +54,14 @@ export default function Notebook() {
     setLoading(false);
   }, [fetchPage, session]);
 
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  // Coming back to the same list refreshes it quietly instead of blanking it.
+  const shown = useRef('');
+  useFocusEffect(useCallback(() => {
+    const key = `${session?.user.id ?? ''}|${tab}`;
+    const quiet = shown.current === key;
+    shown.current = key;
+    void load(quiet);
+  }, [load, tab, session]));
 
   async function loadMore() {
     if (more || loading || items.length >= total) return;

@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Card, Icon, Notice, SectionTitle, Tag, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { isFresh, readCache, writeCache } from '../../lib/cache';
 import { rpcFlag, supabase } from '../../lib/supabase';
 import { C, fmt } from '../../lib/theme';
 import { EXAM_MODELS, modelTotal } from '../../lib/mockTests';
@@ -32,7 +33,27 @@ export default function Topics() {
   const [searchError, setSearchError] = useState(false);
   const [offline, setOffline] = useState(false);
 
-  const load = useCallback(async () => {
+  type Saved = {
+    visible: boolean; mocksOn: boolean; sets: TopicSet[]; counts: [string, number][];
+    cfg: { questions: number; minutes: number }; chapters: Chapter[];
+  };
+  const show = (d: Saved) => {
+    setVisible(d.visible);
+    setMocksOn(d.mocksOn);
+    setSets(d.sets);
+    setCounts(new Map(d.counts));
+    setCfg(d.cfg);
+    setChapters(d.chapters);
+  };
+
+  // Show the last copy at once, then refresh it.
+  useEffect(() => {
+    void readCache<Saved>('topics').then((c) => { if (c) show(c); });
+  }, []);
+
+  /** Topic lists change rarely, so they are refreshed at most every 5 minutes (or on pull-down). */
+  const load = useCallback(async (force = false) => {
+    if (!force && isFresh('topics', 300_000)) return;
     const [vis, mocks, { data: setRows }, { data: c }, { data: conf }, { data: ch }] = await Promise.all([
       rpcFlag('topic_tests_visible'),
       rpcFlag('custom_tests_visible'),
@@ -43,13 +64,17 @@ export default function Topics() {
     ]);
     setOffline(!setRows && !ch);
     if (!setRows && !ch) return; // offline: keep what is already on screen
-    setVisible(vis);
-    setMocksOn(mocks);
-    setSets((setRows ?? []) as TopicSet[]);
-    setCounts(new Map(((c ?? []) as { code: string; questions: number }[]).map((r) => [r.code, Number(r.questions)])));
     const row = (Array.isArray(conf) ? conf[0] : conf) as { questions?: number; minutes?: number } | null;
-    setCfg({ questions: Number(row?.questions ?? 25) || 25, minutes: Number(row?.minutes ?? 25) || 25 });
-    setChapters((ch ?? []) as Chapter[]);
+    const d: Saved = {
+      visible: vis,
+      mocksOn: mocks,
+      sets: (setRows ?? []) as TopicSet[],
+      counts: ((c ?? []) as { code: string; questions: number }[]).map((r) => [r.code, Number(r.questions)]),
+      cfg: { questions: Number(row?.questions ?? 25) || 25, minutes: Number(row?.minutes ?? 25) || 25 },
+      chapters: (ch ?? []) as Chapter[],
+    };
+    show(d);
+    writeCache('topics', d);
   }, []);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
@@ -93,7 +118,7 @@ export default function Topics() {
       style={s.screen}
       contentContainerStyle={s.pad}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[C.brand]} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(true); setRefreshing(false); }} colors={[C.brand]} />}
     >
       <Card>
         <Text style={s.h3}>Search a rule or concept</Text>

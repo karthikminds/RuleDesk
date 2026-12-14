@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
+import { clearUserCache } from './cache';
 import { SITE, supabase } from './supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -37,11 +38,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    // Screens reload when the session changes, so keep the same session object
+    // while the same person stays signed in. Token refreshes (which happen on
+    // open and every hour) used to make every screen load its data again.
+    const keep = (s: Session | null) => setSession((prev) => (prev?.user.id === s?.user.id ? prev ?? s : s));
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+      keep(data.session);
       setReady(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      keep(s);
+      if (!s) void clearUserCache();
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
 

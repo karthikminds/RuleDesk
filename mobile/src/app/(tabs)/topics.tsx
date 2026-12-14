@@ -5,6 +5,7 @@ import { Button, Card, Icon, Notice, SectionTitle, Tag, s } from '../../componen
 import { useAuth } from '../../lib/auth';
 import { rpcFlag, supabase } from '../../lib/supabase';
 import { C, fmt } from '../../lib/theme';
+import { EXAM_MODELS, modelTotal } from '../../lib/mockTests';
 import { chapterLabel, type Chapter, type TopicSet } from '../../lib/types';
 
 type Hit = {
@@ -21,22 +22,29 @@ export default function Topics() {
   const [counts, setCounts] = useState<Map<string, number>>(new Map());
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [visible, setVisible] = useState(true);
+  const [mocksOn, setMocksOn] = useState(false);
   const [cfg, setCfg] = useState({ questions: 25, minutes: 25 });
   const [openSet, setOpenSet] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [searchError, setSearchError] = useState(false);
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
-    const [vis, { data: setRows }, { data: c }, { data: conf }, { data: ch }] = await Promise.all([
+    const [vis, mocks, { data: setRows }, { data: c }, { data: conf }, { data: ch }] = await Promise.all([
       rpcFlag('topic_tests_visible'),
+      rpcFlag('custom_tests_visible'),
       supabase.from('topic_sets').select('code,slug,title,description,sort_order,topic_codes').order('sort_order'),
       supabase.rpc('topic_set_counts'),
       supabase.rpc('topic_test_config'),
       supabase.rpc('concept_chapters'),
     ]);
+    setOffline(!setRows && !ch);
+    if (!setRows && !ch) return; // offline: keep what is already on screen
     setVisible(vis);
+    setMocksOn(mocks);
     setSets((setRows ?? []) as TopicSet[]);
     setCounts(new Map(((c ?? []) as { code: string; questions: number }[]).map((r) => [r.code, Number(r.questions)])));
     const row = (Array.isArray(conf) ? conf[0] : conf) as { questions?: number; minutes?: number } | null;
@@ -51,7 +59,8 @@ export default function Topics() {
     setQ(term);
     if (!t) { setHits(null); return; }
     setSearching(true);
-    const { data } = await supabase.rpc('search_concepts', { p_query: t, p_limit: 30 });
+    const { data, error } = await supabase.rpc('search_concepts', { p_query: t, p_limit: 30 });
+    setSearchError(Boolean(error));
     setHits((data ?? []) as Hit[]);
     setSearching(false);
   }
@@ -109,8 +118,12 @@ export default function Topics() {
       {searching && <ActivityIndicator color={C.brand} style={{ marginTop: 16 }} />}
       {hits !== null && !searching && (
         <>
-          <SectionTitle title={hits.length ? `${hits.length} matching questions` : 'No matches'} />
-          {hits.length === 0 && <Text style={s.muted}>Try a shorter word, a rule number, or another spelling.</Text>}
+          {searchError ? <Notice text="Could not search. Check your internet and try again." /> : (
+            <>
+              <SectionTitle title={hits.length ? `${hits.length} matching questions` : 'No matches'} />
+              {hits.length === 0 && <Text style={s.muted}>Try a shorter word, a rule number, or another spelling.</Text>}
+            </>
+          )}
           {hits.map((h) => (
             <Card key={h.question_id} style={{ marginBottom: 10 }}>
               <View style={[s.row, { gap: 6, flexWrap: 'wrap' }]}>
@@ -164,13 +177,35 @@ export default function Topics() {
               })}
             </>
           )}
+          {mocksOn && (
+            <>
+              <SectionTitle title="Mock tests" />
+              <Text style={[s.muted, { marginBottom: 10 }]}>Full tests mixed from several subjects, in practice or exam mode. These follow the topic mix of past papers, not an official pattern.</Text>
+              {EXAM_MODELS.map((m) => (
+                <Card key={m.code} style={{ marginBottom: 10 }}>
+                  <Text style={s.h3}>{m.title}</Text>
+                  <Text style={[s.muted, { marginTop: 4, fontSize: 13 }]}>{m.forPosts}</Text>
+                  <Text style={[s.muted, { marginTop: 6, fontSize: 13 }]}>{modelTotal(m)} questions · {m.minutes} minutes</Text>
+                  <Button
+                    title="Start mock test"
+                    kind="outline"
+                    style={{ marginTop: 10 }}
+                    onPress={() => session
+                      ? router.push({ pathname: '/test', params: { kind: 'mock', model: m.code } })
+                      : router.push('/login')}
+                  />
+                </Card>
+              ))}
+            </>
+          )}
           {loose.length > 0 && (
             <>
               <SectionTitle title="Chapter practice" />
               <Card>{loose.map(chapterRow)}</Card>
             </>
           )}
-          {!visible && sets.length === 0 && chapters.length === 0 && <Notice text="Topics are loading. Pull down to refresh." tone="brand" />}
+          {offline && <Notice text="No internet connection. Pull down to try again." />}
+          {!offline && !visible && sets.length === 0 && chapters.length === 0 && <Notice text="Topics are loading. Pull down to refresh." tone="brand" />}
         </>
       )}
     </ScrollView>

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PaperRow from '../../components/PaperRow';
 import { Empty, Icon, Notice, s } from '../../components/ui';
@@ -33,6 +33,8 @@ export default function Papers() {
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reqId = useRef(0);
+  const [reload, setReload] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (params.q !== undefined) { setQ(params.q); setTerm(params.q); }
@@ -40,6 +42,7 @@ export default function Papers() {
 
   useEffect(() => {
     (async () => {
+      if (orgs.length) return;
       const [{ data: o }, { data: used }] = await Promise.all([
         supabase.from('organisations').select('id,slug,name').order('name'),
         supabase.from('papers').select('org_id').eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999),
@@ -47,7 +50,7 @@ export default function Papers() {
       const have = new Set((used ?? []).map((r) => r.org_id));
       setOrgs(((o ?? []) as Org[]).filter((x) => have.has(x.id)));
     })();
-  }, []);
+  }, [reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchPage = useCallback(async (from: number) => {
     let query = supabase
@@ -66,23 +69,24 @@ export default function Papers() {
 
   useEffect(() => {
     const id = ++reqId.current;
-    setLoading(true);
+    if (!refreshing) setLoading(true);
     setError(null);
     fetchPage(0).then(({ data, error: e, count }) => {
       if (id !== reqId.current) return;
-      if (e) setError('Could not load papers. Pull down to try again.');
+      if (e) setError('Could not load papers. Check your internet and pull down to try again.');
       setRows((data ?? []) as unknown as PaperRowT[]);
-      setTotal(count ?? null);
+      setTotal(e ? null : count ?? null);
       setLoading(false);
+      setRefreshing(false);
     });
-  }, [fetchPage]);
+  }, [fetchPage, reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadMore() {
     if (more || loading || total === null || rows.length >= total) return;
     setMore(true);
     const id = reqId.current;
-    const { data } = await fetchPage(rows.length);
-    if (id === reqId.current) setRows((r) => [...r, ...((data ?? []) as unknown as PaperRowT[])]);
+    const { data, error: e } = await fetchPage(rows.length);
+    if (id === reqId.current && !e) setRows((r) => [...r, ...((data ?? []) as unknown as PaperRowT[])]);
     setMore(false);
   }
 
@@ -133,6 +137,7 @@ export default function Papers() {
           contentContainerStyle={s.pad}
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setReload((n) => n + 1); }} colors={[C.brand]} />}
           ListHeaderComponent={
             <>
               {error && <Notice text={error} />}

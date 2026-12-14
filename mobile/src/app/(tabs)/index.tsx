@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PaperRow from '../../components/PaperRow';
-import { Button, Card, Icon, SectionTitle, s, type IconName } from '../../components/ui';
+import { Button, Card, Icon, Notice, SectionTitle, s, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
 import { C, fmt } from '../../lib/theme';
@@ -31,9 +31,10 @@ export default function Home() {
   const [counts, setCounts] = useState<{ papers: number; questions: number } | null>(null);
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
-    const [{ data: rows }, { data: all }] = await Promise.all([
+    const [{ data: rows, error: e1 }, { data: all }] = await Promise.all([
       supabase.from('papers')
         .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,question_count,duration_min,organisations(name)')
         .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
@@ -41,6 +42,8 @@ export default function Home() {
       supabase.from('papers').select('paper_type,question_count')
         .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999),
     ]);
+    setOffline(Boolean(e1));
+    if (e1) return;
     setRecent((rows ?? []) as unknown as PaperRowT[]);
     if (all) {
       setCounts({
@@ -106,6 +109,7 @@ export default function Home() {
       </View>
 
       <View style={s.pad}>
+        {offline && <View style={{ marginBottom: 12 }}><Notice text="No internet connection. Pull down to try again." /></View>}
         {session && dash ? (
           <Card>
             <Text style={s.h2}>Hello{name ? `, ${name}` : ''}</Text>

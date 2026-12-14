@@ -6,17 +6,19 @@ import { Button, Card, Empty, Icon, Loading, Notice, Tag, s, type IconName } fro
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
+import { EXAM_MODELS, modelCounts, modelTotal } from '../lib/mockTests';
 import type { Graded, TestQuestion } from '../lib/types';
 
-type Kind = 'paper' | 'topic' | 'revision';
+type Kind = 'paper' | 'topic' | 'revision' | 'mock';
 type Mode = 'exam' | 'practice';
-type Params = { kind?: Kind; slug?: string; set?: string; title?: string; mode?: string; count?: string; topic?: string };
+type Params = { kind?: Kind; slug?: string; set?: string; title?: string; mode?: string; count?: string; topic?: string; model?: string };
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
 const START_ERRORS: Record<string, string> = {
   PASS_REQUIRED: 'This test is part of RuleDesk Pass.',
   TOPIC_TESTS_OFF: 'Topic tests are not open yet.',
-  NO_QUESTIONS: 'There are no questions on this topic yet.',
+  CUSTOM_TESTS_OFF: 'Mock tests are not open yet.',
+  NO_QUESTIONS: 'There are no questions on these topics yet.',
   NOT_SIGNED_IN: 'Your session ended. Please log in again.',
   NOTHING_TO_REVISE: 'There is nothing to revise yet. Take a test first.',
 };
@@ -58,7 +60,8 @@ function RuleBox({ r }: { r: Graded }) {
 
 export default function TestScreen() {
   const p = useLocalSearchParams<Params>();
-  const kind: Kind = p.kind === 'topic' || p.kind === 'revision' ? p.kind : 'paper';
+  const kind: Kind = p.kind === 'topic' || p.kind === 'revision' || p.kind === 'mock' ? p.kind : 'paper';
+  const model = kind === 'mock' ? EXAM_MODELS.find((m) => m.code === p.model) : undefined;
   const insets = useSafeAreaInsets();
   const { session, ready } = useAuth();
 
@@ -93,7 +96,7 @@ export default function TestScreen() {
   const [wrongOnly, setWrongOnly] = useState(false);
   const submitted = useRef(false);
 
-  const canPractise = kind === 'topic';
+  const canPractise = kind === 'topic' || kind === 'mock';
 
   // Load what the intro card needs.
   useEffect(() => {
@@ -101,15 +104,19 @@ export default function TestScreen() {
     if (!session) { setLoaded(true); return; }
     (async () => {
       if (kind === 'paper') {
-        const { data: paper } = await supabase.from('papers').select('id,title,duration_min').eq('slug', p.slug ?? '').maybeSingle();
+        const OFFLINE = 'Could not load this paper. Check your internet and try again.';
+        const { data: paper, error: pErr } = await supabase.from('papers').select('id,title,duration_min').eq('slug', p.slug ?? '').maybeSingle();
+        if (pErr) { setSetupError(OFFLINE); setLoaded(true); return; }
         if (!paper) { setSetupError('This paper could not be found.'); setLoaded(true); return; }
-        const { data: ok } = await supabase.rpc('can_open_paper', { p_paper: paper.id });
+        const { data: ok, error: oErr } = await supabase.rpc('can_open_paper', { p_paper: paper.id });
+        if (oErr) { setSetupError(OFFLINE); setLoaded(true); return; }
         if (!ok) { setSetupError('Open this paper on its page first.'); setLoaded(true); return; }
         // `correct` is not readable before the test is graded, so it is not asked for.
-        const { data: rows } = await supabase
+        const { data: rows, error: qErr } = await supabase
           .from('questions')
           .select('id,q_no,question,option_a,option_b,option_c,option_d,topic_code,difficulty')
           .eq('paper_id', paper.id).order('q_no');
+        if (qErr) { setSetupError(OFFLINE); setLoaded(true); return; }
         const qs = (rows ?? []) as TestQuestion[];
         setTitle(paper.title);
         setPaperId(paper.id);
@@ -117,6 +124,11 @@ export default function TestScreen() {
         setPlanned(qs.length);
         setMinutes(paper.duration_min || Math.max(1, qs.length));
         if (qs.length === 0) setSetupError("This paper's questions are not loaded yet.");
+      } else if (kind === 'mock') {
+        if (!model) { setSetupError('This mock test could not be found.'); setLoaded(true); return; }
+        setTitle(model.title);
+        setPlanned(modelTotal(model));
+        setMinutes(model.minutes);
       } else if (kind === 'topic') {
         const { data } = await supabase.rpc('topic_test_config');
         const row = (Array.isArray(data) ? data[0] : data) as { questions?: number; minutes?: number } | null;
@@ -130,7 +142,7 @@ export default function TestScreen() {
       }
       setLoaded(true);
     })();
-  }, [ready, session, kind, p.slug, p.count]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, session, kind, p.slug, p.count, p.model]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- clock ----
   useEffect(() => {
@@ -160,8 +172,9 @@ export default function TestScreen() {
   }, [attemptId, answers, kind]);
 
   useEffect(() => {
-    if (attemptId && !results && mode === 'exam' && deadline && left <= 0) void submit();
-  }, [left, attemptId, results, mode, deadline, submit]);
+    // Time is up: submit. If that fails (no internet), try again every 10 seconds.
+    if (attemptId && !results && mode === 'exam' && deadline && left <= 0 && (!submitError || (-left) % 10 === 0)) void submit();
+  }, [left, attemptId, results, mode, deadline, submit, submitError]);
 
   // Leaving in the middle of a test asks first. "Leave" must switch the guard off and then
   // repeat the blocked step with `repeat()`; dispatching the action again while the guard is
@@ -203,11 +216,13 @@ export default function TestScreen() {
     }
     const { data: rows, error } = kind === 'revision'
       ? await supabase.rpc('start_revision_test', { p_mode: p.mode ?? 'mistakes', p_count: planned, p_topic: p.topic ?? null })
-      : await supabase.rpc('start_topic_test', { p_set: p.set, p_mode: chosen });
+      : kind === 'mock' && model
+        ? await supabase.rpc('start_custom_test', { p_title: model.title, p_counts: modelCounts(model), p_mode: chosen })
+        : await supabase.rpc('start_topic_test', { p_set: p.set, p_mode: chosen });
     setStarting(false);
     if (error) {
       const code = Object.keys(START_ERRORS).find((k) => error.message.includes(k));
-      setStartError(code ? START_ERRORS[code] : 'Could not start the test. Please try again.');
+      setStartError(code ? START_ERRORS[code] : /network|fetch/i.test(error.message) ? 'No internet connection. Please try again.' : 'Could not start the test. Please try again.');
       return;
     }
     type Row = TestQuestion & { attempt_id?: string; session_id?: string; question_id: string; pos: number };
@@ -230,7 +245,9 @@ export default function TestScreen() {
   }
 
   async function pick(qid: string, letter: string) {
+    if (submitted.current) return;
     if (mode === 'exam') {
+      if (deadline && Date.now() >= deadline) return; // time is up: answers are locked
       setAnswers((a) => (a[qid] === letter ? (({ [qid]: _, ...rest }) => rest)(a) : { ...a, [qid]: letter }));
       return;
     }
@@ -260,6 +277,9 @@ export default function TestScreen() {
   }
 
   const qById = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
+  // Number results by their place in this test (a topic test mixes papers, so the
+  // source paper's question number would read like "Q47 of 25").
+  const posById = useMemo(() => new Map(questions.map((q, i) => [q.id, i + 1])), [questions]);
 
   // ---------- states before the test ----------
   if (!ready || !loaded) return <Loading />;
@@ -269,7 +289,7 @@ export default function TestScreen() {
   if (setupError) return <Empty icon="alert-circle-outline" title={setupError} action={<Button title="Go back" kind="outline" onPress={() => router.back()} />} />;
 
   if (!attemptId) {
-    const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : 'Practice test';
+    const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : kind === 'mock' ? 'Mock test' : 'Practice test';
     const facts: [string, string, IconName][] = [
       ['Questions', String(planned), 'list'],
       [canPractise ? 'Exam minutes' : 'Minutes', String(minutes), 'time'],
@@ -331,7 +351,8 @@ export default function TestScreen() {
     const score = results.filter((r) => r.is_correct).length;
     const attempted = results.filter((r) => r.chosen).length;
     const pct = results.length ? Math.round((100 * score) / results.length) : 0;
-    const shown = wrongOnly ? results.filter((r) => !r.is_correct) : results;
+    const ordered = [...results].sort((a, b) => (posById.get(a.question_id) ?? a.q_no) - (posById.get(b.question_id) ?? b.q_no));
+    const shown = wrongOnly ? ordered.filter((r) => !r.is_correct) : ordered;
     return (
       <View style={s.screen}>
         <Stack.Screen options={{ title: 'Your result', headerBackVisible: false, headerLeft: () => null }} />
@@ -370,7 +391,7 @@ export default function TestScreen() {
             return (
               <Card style={{ marginBottom: 10 }}>
                 <View style={[s.row, { justifyContent: 'space-between' }]}>
-                  <Text style={[s.h3, { color: C.brand }]}>Q{r.q_no}</Text>
+                  <Text style={[s.h3, { color: C.brand }]}>Q{posById.get(r.question_id) ?? r.q_no}</Text>
                   <Tag text={r.is_correct ? 'Correct' : r.chosen ? 'Wrong' : 'Skipped'} tone={r.is_correct ? 'ok' : r.chosen ? 'bad' : 'muted'} />
                 </View>
                 {q && <Text style={[s.body, { marginTop: 6 }]}>{q.question}</Text>}

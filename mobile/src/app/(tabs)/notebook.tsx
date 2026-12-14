@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
-import { Button, Card, Empty, Icon, Tag, s } from '../../components/ui';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { Button, Card, Empty, Icon, Notice, Tag, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { C } from '../../lib/theme';
@@ -30,19 +30,27 @@ export default function Notebook() {
   const [more, setMore] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const fetchPage = useCallback(async (offset: number) => {
     const t = TABS.find((x) => x.key === tab)!;
-    const { data } = await supabase.rpc('my_questions', { p_view: t.view, p_kind: t.kind, p_limit: PAGE, p_offset: offset });
+    const { data, error: e } = await supabase.rpc('my_questions', { p_view: t.view, p_kind: t.kind, p_limit: PAGE, p_offset: offset });
+    if (e) return null;
     return (data ?? []) as Item[];
   }, [tab]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (quiet = false) => {
     if (!session) { setLoading(false); return; }
-    setLoading(true);
+    if (!quiet) setLoading(true);
     const rows = await fetchPage(0);
-    setItems(rows);
-    setTotal(rows[0]?.total_count ?? 0);
+    if (rows === null) {
+      setError('Could not load your questions. Check your internet and pull down to try again.');
+    } else {
+      setError(null);
+      setItems(rows);
+      setTotal(Number(rows[0]?.total_count ?? 0));
+    }
     setLoading(false);
   }, [fetchPage, session]);
 
@@ -52,7 +60,7 @@ export default function Notebook() {
     if (more || loading || items.length >= total) return;
     setMore(true);
     const rows = await fetchPage(items.length);
-    setItems((x) => [...x, ...rows]);
+    if (rows) setItems((x) => [...x, ...rows]);
     setMore(false);
   }
 
@@ -61,6 +69,7 @@ export default function Notebook() {
     const { error } = await supabase.rpc('mark_mistake_learned', { p_question: id, p_learned: learned });
     setBusy(null);
     if (!error) { setItems((x) => x.filter((i) => i.question_id !== id)); setTotal((n) => Math.max(0, n - 1)); }
+    else Alert.alert('Could not save that', 'Please check your internet and try again.');
   }
 
   if (!session) {
@@ -84,7 +93,8 @@ export default function Notebook() {
           contentContainerStyle={s.pad}
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
-          ListHeaderComponent={tab === 'wrong' && total > 0 ? (
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(true); setRefreshing(false); }} colors={[C.brand]} />}
+          ListHeaderComponent={error ? <Notice text={error} /> : tab === 'wrong' && total > 0 ? (
             <Card style={{ backgroundColor: C.brandSoft, borderColor: C.brandLine, marginBottom: 12 }}>
               <Text style={s.h3}>{total} {total === 1 ? 'question' : 'questions'} to revise</Text>
               <Text style={[s.muted, { marginTop: 4 }]}>Take a short test from your mistakes. Get one right and it leaves this list.</Text>
@@ -92,7 +102,7 @@ export default function Notebook() {
                 onPress={() => router.push({ pathname: '/test', params: { kind: 'revision', mode: 'mistakes', count: String(Math.min(20, Math.max(5, total))) } })} />
             </Card>
           ) : undefined}
-          ListEmptyComponent={
+          ListEmptyComponent={error ? undefined :
             <Empty icon="checkmark-done-outline"
               title={tab === 'wrong' ? 'Nothing to revise' : tab === 'skipped' ? 'No skipped questions' : 'Nothing marked as learned'}
               body={tab === 'wrong' ? 'Questions you get wrong in any test appear here.' : undefined} />

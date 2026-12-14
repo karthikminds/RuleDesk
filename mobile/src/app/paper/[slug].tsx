@@ -34,14 +34,17 @@ export default function PaperScreen() {
   const [siblings, setSiblings] = useState<PaperRowT[]>([]);
   const [opening, setOpening] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('papers')
       // Never select('*'): some columns are not readable by visitors.
       .select('id,code,slug,org_id,title,post,exam_year,exam_date_text,paper_type,focus,access,has_pdf,has_answer_pdf,duration_min,question_count,organisations(name,slug)')
       .eq('slug', slug)
       .maybeSingle();
+    if (error) { setOffline(true); return; }
+    setOffline(false);
     if (!data) { setMissing(true); return; }
     const p = data as unknown as Paper;
     setPaper(p);
@@ -89,9 +92,13 @@ export default function PaperScreen() {
   }
 
   if (missing) return <Empty title="Paper not found" body="It may have been moved or taken down." />;
+  if (offline && !paper) {
+    return <Empty icon="cloud-offline-outline" title="Could not load this paper" body="Check your internet and try again." action={<Button title="Try again" onPress={() => void load()} />} />;
+  }
   if (!paper || canOpen === null) return <Loading />;
 
-  const minutes = paper.duration_min ?? Math.max(10, Math.ceil(qCount / 5) * 5);
+  // Same rule as the test screen: the paper's own time, else one minute a question.
+  const minutes = paper.duration_min || Math.max(1, qCount);
   const facts: [string, string][] = [
     ['Paper type', PAPER_TYPE_LABEL[paper.paper_type]],
     ...(paper.paper_type === 'objective' && qCount > 0 ? [['Questions', String(qCount)] as [string, string]] : []),
@@ -148,6 +155,9 @@ export default function PaperScreen() {
               icon="open-outline"
               onPress={() => WebBrowser.openBrowserAsync(`${SITE}/paper/${paper.slug}`)}
             />
+          )}
+          {(paper.has_pdf || paper.has_answer_pdf) && (
+            <Text style={[s.muted, { fontSize: 12 }]}>The PDF opens on the website. If it asks, log in there with the same account.</Text>
           )}
         </View>
       </Card>

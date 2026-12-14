@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Card, Icon, s, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { appUpdateLabel } from '../../lib/updates';
 import { SITE, supabase } from '../../lib/supabase';
 import { C } from '../../lib/theme';
 
@@ -73,7 +74,7 @@ export default function More() {
         />
       )}
       <Text style={[s.muted, { textAlign: 'center', marginTop: 20, fontSize: 12 }]}>
-        RuleDesk app {Constants.expoConfig?.version ?? ''}
+        RuleDesk app {Constants.expoConfig?.version ?? ''} ({appUpdateLabel()})
       </Text>
     </ScrollView>
   );

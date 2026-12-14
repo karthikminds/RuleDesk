@@ -3,14 +3,14 @@
     "name": "RuleDesk",
     "slug": "ruledesk",
     "scheme": "ruledesk",
-    "version": "2.0.2",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#f5f7fb",
     "android": {
       "package": "in.ruledesk.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#1c3f9c",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -39,7 +39,18 @@
           "imageWidth": 160
         }
       ],
-      "expo-font"
-    ]
+      "expo-font",
+      "expo-updates"
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "checkAutomatically": "ON_ERROR_RECOVERY",
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    }
   }
 }

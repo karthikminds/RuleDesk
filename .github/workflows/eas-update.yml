@@ -1,0 +1,57 @@
+name: App update (sent to installed apps)
+
+# Every push to native-app that changes the app sends the new app code to
+# installed RuleDesk apps through EAS Update. Phones pick it up when the app
+# opens. Apps only take updates made for their own version (runtimeVersion =
+# app version), so a change that needs a new APK must also raise "version".
+on:
+  push:
+    branches: [native-app]
+    paths: ['mobile/**', '.github/workflows/eas-update.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eas-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is app updating set up yet?
+        id: ready
+        run: |
+          if [ -n "$EXPO_TOKEN" ] && grep -q '"projectId"' app.json && grep -q 'u.expo.dev' app.json; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "App updates are not set up yet (no EXPO_TOKEN or no project id); skipping."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install
+        if: steps.ready.outputs.ok == 'true'
+        run: npm ci
+      - name: Check the code
+        if: steps.ready.outputs.ok == 'true'
+        run: npx tsc --noEmit
+      - name: Send the update
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          npx --yes eas-cli@28.3.1 update --channel production --environment production \
+            --platform android --non-interactive \
+            --message "$(git log -1 --pretty=%s | cut -c1-200)"

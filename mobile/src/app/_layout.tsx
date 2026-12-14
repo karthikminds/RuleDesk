@@ -2,9 +2,11 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../lib/auth';
+import { useAppUpdates } from '../lib/updates';
 import { C } from '../lib/theme';
 
 export default function RootLayout() {
+  useAppUpdates();
   return (
     <SafeAreaProvider>
       <AuthProvider>

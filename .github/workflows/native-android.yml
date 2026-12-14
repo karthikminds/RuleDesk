@@ -5,7 +5,14 @@ name: Native Android app (test build)
 on:
   push:
     branches: [native-app]
-    paths: ['mobile/**', '.github/workflows/native-android.yml']
+    # Only changes that need a new APK. Code-only changes reach phones as app
+    # updates (eas-update.yml) instead.
+    paths:
+      - 'mobile/app.json'
+      - 'mobile/package.json'
+      - 'mobile/package-lock.json'
+      - 'mobile/assets/**'
+      - '.github/workflows/native-android.yml'
   workflow_dispatch:
 
 permissions:
@@ -45,7 +52,9 @@ jobs:
       - name: Put the APK on the android-build-output branch
         run: |
           mkdir -p /tmp/out
+          v=$(node -p 'require("./app.json").expo.version')
           cp android/app/build/outputs/apk/release/app-release.apk /tmp/out/ruledesk-native-test.apk
+          echo "$v" > /tmp/out/version.txt
           cd /tmp/out
           git init -q -b android-build-output
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" add -A

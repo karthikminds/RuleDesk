@@ -50,7 +50,19 @@
       "fallbackToCacheTimeout": 0,
       "requestHeaders": {
         "expo-channel-name": "production"
+      },
+      "url": "https://u.expo.dev/b449471c-c56b-4544-914d-a973007aa9a2"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "b449471c-c56b-4544-914d-a973007aa9a2"
       }
-    }
+    },
+    "owner": "ruledesk.in"
   }
 }

@@ -9,6 +9,7 @@ import { isFresh, readCache, writeCache } from '../../lib/cache';
 import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
 import { C, fmt } from '../../lib/theme';
 import type { PaperRowT } from '../../lib/types';
+import { PausedTests } from '../../components/PausedTests';
 
 type Dash = {
   tests_done: number; answered: number; correct: number; answered_today: number;
@@ -185,6 +186,8 @@ export default function Home() {
             <Button title="Log in or sign up" style={{ marginTop: 14 }} onPress={() => router.push('/login')} />
           </Card>
         ) : null}
+
+        {session && <PausedTests />}
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
           {TILES.map((t) => (

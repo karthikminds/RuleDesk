@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
-import { Button, Card, Empty, Loading, Notice, Tag, s } from '../components/ui';
+import { Button, Card, Empty, Loading, Notice, SectionTitle, Tag, s } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
+import { PausedTests } from '../components/PausedTests';
 
 type Attempt = {
   id: string; submitted_at: string; score: number | null; total: number | null;
@@ -70,9 +71,6 @@ export default function History() {
     return <Empty icon="log-in-outline" title="Log in to see your tests" body="Your scores are saved to your account." action={<Button title="Log in" onPress={() => router.push('/login')} />} />;
   }
   if (!rows) return <Loading />;
-  if (rows.length === 0 && !error) {
-    return <Empty icon="stats-chart-outline" title="No finished tests yet" body="Take any paper or topic test and your score shows here." action={<Button title="Browse papers" onPress={() => router.navigate('/papers')} />} />;
-  }
   return (
     <FlatList
       style={s.screen}
@@ -80,7 +78,16 @@ export default function History() {
       keyExtractor={(r) => `${r.kind}-${r.id}`}
       contentContainerStyle={s.pad}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[C.brand]} />}
-      ListHeaderComponent={error ? <Notice text={error} /> : undefined}
+      ListHeaderComponent={
+        <>
+          {error ? <Notice text={error} /> : null}
+          <PausedTests />
+          {rows.length > 0 ? <SectionTitle title="Finished tests" /> : null}
+        </>
+      }
+      ListEmptyComponent={error ? undefined : (
+        <Empty icon="stats-chart-outline" title="No finished tests yet" body="Take any paper or topic test and your score shows here." action={<Button title="Browse papers" onPress={() => router.navigate('/papers')} />} />
+      )}
       renderItem={({ item: r }) => {
         const pct = r.total ? Math.round((100 * r.score) / r.total) : 0;
         return (

@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, AppState, FlatList, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Empty, Icon, Loading, Notice, Tag, s, type IconName } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -8,10 +8,34 @@ import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { EXAM_MODELS, modelCounts, modelTotal } from '../lib/mockTests';
 import type { Graded, TestQuestion } from '../lib/types';
+import { PausedTests, type PausedMatch } from '../components/PausedTests';
 
 type Kind = 'paper' | 'topic' | 'revision' | 'mock';
 type Mode = 'exam' | 'practice';
-type Params = { kind?: Kind; slug?: string; set?: string; title?: string; mode?: string; count?: string; topic?: string; model?: string };
+type Params = {
+  kind?: Kind; slug?: string; set?: string; title?: string; mode?: string; count?: string; topic?: string; model?: string;
+  /** Resume a paused test: resume = 'attempt' | 'revision', id = its id. */
+  resume?: string; id?: string;
+};
+
+/** A paused test as resume_test returns it. */
+type Resumed = {
+  kind: 'attempt' | 'revision'; id: string; mode: Mode; title: string;
+  paper_id: string | null; paper_slug: string | null; topic_set: string | null; custom: boolean;
+  seconds_left: number | null; limit_seconds: number | null; elapsed_seconds: number; current_index: number;
+  answers: Record<string, string>; marked: Record<string, boolean>; visited: Record<string, boolean>;
+  questions: TestQuestion[]; checked: Graded[];
+};
+
+const RESUME_ERRORS: Record<string, string> = {
+  TEST_NOT_OPEN: 'This test has already been submitted.',
+  NOT_PAUSED: 'This test was not paused, so there is nothing saved to resume.',
+  PASS_REQUIRED: 'This test is part of RuleDesk Pass.',
+  PAPER_NOT_OPEN: 'This paper is not open to your account right now.',
+};
+
+/** How often a running test saves its place (also saved on pause and when the app is left). */
+const SAVE_EVERY_MS = 20_000;
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
 const START_ERRORS: Record<string, string> = {
@@ -60,7 +84,8 @@ function RuleBox({ r }: { r: Graded }) {
 
 export default function TestScreen() {
   const p = useLocalSearchParams<Params>();
-  const kind: Kind = p.kind === 'topic' || p.kind === 'revision' || p.kind === 'mock' ? p.kind : 'paper';
+  const resumeKind = p.resume === 'attempt' || p.resume === 'revision' ? p.resume : null;
+  const [kind, setKind] = useState<Kind>(p.kind === 'topic' || p.kind === 'revision' || p.kind === 'mock' ? p.kind : 'paper');
   const model = kind === 'mock' ? EXAM_MODELS.find((m) => m.code === p.model) : undefined;
   const insets = useSafeAreaInsets();
   const { session, ready } = useAuth();
@@ -83,8 +108,13 @@ export default function TestScreen() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [marked, setMarked] = useState<Record<string, boolean>>({});
   const [visited, setVisited] = useState<Record<string, boolean>>({});
-  const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
+  // The clock: time left and time spent at the last start or pause, and when it
+  // last started running (null while paused). It only counts while running.
+  const clock = useRef<{ left: number; elapsed: number; since: number | null }>({ left: 0, elapsed: 0, since: null });
+  const [paused, setPaused] = useState(false);
+  const [limitSec, setLimitSec] = useState(0);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
   const [checked, setChecked] = useState<Record<string, Graded>>({});
   const [checking, setChecking] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -103,6 +133,43 @@ export default function TestScreen() {
     if (!ready) return;
     if (!session) { setLoaded(true); return; }
     (async () => {
+      if (resumeKind) {
+        const { data, error } = await supabase.rpc('resume_test', { p_kind: resumeKind, p_id: p.id ?? '' });
+        const r = data as Resumed | null;
+        if (error || !r || r.questions.length === 0) {
+          const code = error ? Object.keys(RESUME_ERRORS).find((k) => error.message.includes(k)) : undefined;
+          setSetupError(code ? RESUME_ERRORS[code] : 'Could not load this test. Check your internet and try again.');
+          setLoaded(true);
+          return;
+        }
+        setKind(r.paper_slug ? 'paper' : r.topic_set ? 'topic' : r.custom ? 'mock' : r.kind === 'revision' ? 'revision' : 'paper');
+        setTitle(r.title);
+        setPaperId(r.paper_id);
+        setQuestions(r.questions);
+        setPlanned(r.questions.length);
+        const limit = r.limit_seconds ?? r.questions.length * 60;
+        setLimitSec(limit);
+        setMinutes(Math.round(limit / 60));
+        setMode(r.mode);
+        setAnswers({
+          ...r.answers,
+          // In Practice mode the answers checked on the server are the ones that count.
+          ...Object.fromEntries(r.checked.filter((c) => c.chosen).map((c) => [c.question_id, c.chosen as string])),
+        });
+        setMarked(r.marked);
+        setVisited(r.visited);
+        setChecked(Object.fromEntries(r.checked.map((c) => [c.question_id, c])));
+        setIndex(Math.min(Math.max(0, r.current_index), r.questions.length - 1));
+        const left = r.seconds_left ?? 0;
+        // An Exam test whose time ran out goes straight to submitting; any other opens paused.
+        const expired = r.mode === 'exam' && left <= 0;
+        clock.current = { left, elapsed: r.elapsed_seconds, since: expired ? Date.now() : null };
+        setPaused(!expired);
+        setNow(Date.now());
+        setAttemptId(r.id);
+        setLoaded(true);
+        return;
+      }
       if (kind === 'paper') {
         const OFFLINE = 'Could not load this paper. Check your internet and try again.';
         const { data: paper, error: pErr } = await supabase.from('papers').select('id,title,duration_min').eq('slug', p.slug ?? '').maybeSingle();
@@ -142,15 +209,24 @@ export default function TestScreen() {
       }
       setLoaded(true);
     })();
-  }, [ready, session, kind, p.slug, p.count, p.model]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, session, p.kind, p.slug, p.count, p.model, resumeKind, p.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- clock ----
+  const leftAt = (t: number) => {
+    const c = clock.current;
+    return c.since ? c.left - Math.floor(Math.max(0, t - c.since) / 1000) : c.left;
+  };
+  const elapsedNow = () => {
+    const c = clock.current;
+    return c.since ? c.elapsed + Math.floor(Math.max(0, Date.now() - c.since) / 1000) : c.elapsed;
+  };
+  const running = Boolean(attemptId) && !results && !paused;
   useEffect(() => {
-    if (!attemptId || results || mode === 'practice' || !deadline) return;
+    if (!running || mode === 'practice') return;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [attemptId, results, mode, deadline]);
-  const left = deadline ? Math.round((deadline - now) / 1000) : 0;
+  }, [running, mode]);
+  const left = leftAt(now);
 
   const submit = useCallback(async () => {
     if (submitted.current || !attemptId) return;
@@ -173,23 +249,88 @@ export default function TestScreen() {
 
   useEffect(() => {
     // Time is up: submit. If that fails (no internet), try again every 10 seconds.
-    if (attemptId && !results && mode === 'exam' && deadline && left <= 0 && (!submitError || (-left) % 10 === 0)) void submit();
-  }, [left, attemptId, results, mode, deadline, submit, submitError]);
+    if (running && mode === 'exam' && left <= 0 && (!submitError || (-left) % 10 === 0)) void submit();
+  }, [left, running, mode, submit, submitError]);
+
+  // ---- saving the place ----
+  const latest = useRef({ title, answers, marked, visited, index, mode, limitSec, paused });
+  useEffect(() => { latest.current = { title, answers, marked, visited, index, mode, limitSec, paused }; });
+
+  /** Keep the test's place on the server, so it can be resumed later, here or on the website. */
+  const saveProgress = useCallback(async (pause?: boolean) => {
+    if (!attemptId || submitted.current) return true;
+    const st = latest.current;
+    const { error } = await supabase.rpc('save_test_progress', {
+      p_kind: kind === 'revision' ? 'revision' : 'attempt',
+      p_id: attemptId,
+      p_state: {
+        title: st.title, seconds_left: st.mode === 'practice' ? null : Math.max(0, leftAt(Date.now())),
+        limit_seconds: st.limitSec, elapsed_seconds: elapsedNow(), current_index: st.index,
+        answers: st.answers, marked: st.marked, visited: st.visited, paused: pause ?? st.paused,
+      },
+    });
+    return !error;
+  }, [attemptId, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pauseTest = useCallback(async () => {
+    const c = clock.current;
+    if (!c.since) return saveProgress(true); // already paused
+    // Time already up in Exam mode: nothing to pause, the test is submitting.
+    if (latest.current.mode === 'exam' && leftAt(Date.now()) <= 0) return true;
+    clock.current = { left: leftAt(Date.now()), elapsed: elapsedNow(), since: null };
+    latest.current = { ...latest.current, paused: true };
+    setPaused(true);
+    setPaletteOpen(false);
+    setSaveNote('Saving…');
+    const ok = await saveProgress(true);
+    setSaveNote(ok ? 'Saved. Carry on now, or later from Home or My tests, in the app or on ruledesk.in.'
+      : 'Could not save just now. Check your internet, then press Resume and Pause again.');
+    return ok;
+  }, [saveProgress]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function resumeTest() {
+    clock.current = { ...clock.current, since: Date.now() };
+    latest.current = { ...latest.current, paused: false };
+    setNow(Date.now());
+    setPaused(false);
+    setSaveNote(null);
+    void saveProgress(false);
+  }
+
+  // Save every few seconds while the test runs.
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => { void saveProgress(); }, SAVE_EVERY_MS);
+    return () => clearInterval(t);
+  }, [running, saveProgress]);
+
+  // Leaving the app (home button, a call, another app) pauses the test and saves it.
+  useEffect(() => {
+    if (!attemptId || results) return;
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'background') void pauseTest(); });
+    return () => sub.remove();
+  }, [attemptId, results, pauseTest]);
 
   // Leaving in the middle of a test asks first. "Leave" must switch the guard off and then
   // repeat the blocked step with `repeat()`; dispatching the action again while the guard is
   // still on only blocks it a second time, so the test screen stayed open.
   const inTest = Boolean(attemptId) && !results;
   const [leaving, setLeaving] = useState(false);
+  // Leaving pauses the test, so it can be resumed later from Home or My tests.
   usePreventRemove(inTest && !leaving, ({ repeat }) => {
-    Alert.alert('Leave the test?', 'Your answers so far will not be saved.', [
+    const leave = () => { setLeaving(true); repeat(); };
+    const failed = () => Alert.alert('Could not save your place', 'Check your internet. If you leave now, this test cannot be resumed.', [
+      { text: 'Stay', style: 'cancel' },
+      { text: 'Leave anyway', style: 'destructive', onPress: leave },
+    ]);
+    // Already paused: save once more and go, no need to ask.
+    if (latest.current.paused) { void pauseTest().then((ok) => (ok ? leave() : failed())); return; }
+    Alert.alert('Pause and leave?', 'Your answers and the time left are kept. Carry on later from Home or My tests, in the app or on ruledesk.in.', [
       { text: 'Stay', style: 'cancel' },
       {
-        text: 'Leave',
-        style: 'destructive',
-        onPress: () => {
-          setLeaving(true);
-          repeat();
+        text: 'Pause and leave',
+        onPress: async () => {
+          if (await pauseTest()) leave(); else failed();
         },
       },
     ]);
@@ -209,9 +350,11 @@ export default function TestScreen() {
       const { data, error } = await supabase.from('attempts').insert({ user_id: session.user.id, paper_id: paperId }).select('id').single();
       setStarting(false);
       if (error) { setStartError('Could not start the test. Please try again.'); return; }
-      setAttemptId(data.id);
-      setDeadline(Date.now() + minutes * 60_000);
+      clock.current = { left: minutes * 60, elapsed: 0, since: Date.now() };
+      setLimitSec(minutes * 60);
+      setPaused(false);
       setNow(Date.now());
+      setAttemptId(data.id);
       return;
     }
     const { data: rows, error } = kind === 'revision'
@@ -239,7 +382,9 @@ export default function TestScreen() {
     setIndex(0);
     const mins = kind === 'revision' ? picked.length : minutes;
     setMinutes(mins);
-    setDeadline(Date.now() + mins * 60_000);
+    clock.current = { left: mins * 60, elapsed: 0, since: Date.now() };
+    setLimitSec(mins * 60);
+    setPaused(false);
     setNow(Date.now());
     setAttemptId(picked[0].attempt_id ?? picked[0].session_id ?? null);
   }
@@ -247,12 +392,12 @@ export default function TestScreen() {
   async function pick(qid: string, letter: string) {
     if (submitted.current) return;
     if (mode === 'exam') {
-      if (deadline && Date.now() >= deadline) return; // time is up: answers are locked
+      if (paused || leftAt(Date.now()) <= 0) return; // paused, or time is up: answers are locked
       setAnswers((a) => (a[qid] === letter ? (({ [qid]: _, ...rest }) => rest)(a) : { ...a, [qid]: letter }));
       return;
     }
     // Practice mode: the first pick counts, then the answer shows.
-    if (!attemptId || checked[qid] || checking) return;
+    if (!attemptId || paused || checked[qid] || checking) return;
     setAnswers((a) => ({ ...a, [qid]: letter }));
     setChecking(qid);
     const { data, error } = await supabase.rpc('check_practice_answer', { p_attempt: attemptId, p_question: qid, p_choice: letter });
@@ -289,6 +434,10 @@ export default function TestScreen() {
   if (setupError) return <Empty icon="alert-circle-outline" title={setupError} action={<Button title="Go back" kind="outline" onPress={() => router.back()} />} />;
 
   if (!attemptId) {
+    const pausedMatch: PausedMatch | undefined = kind === 'paper' && p.slug ? { paperSlug: p.slug }
+      : kind === 'topic' && p.set ? { topicSet: p.set }
+      : kind === 'mock' ? { custom: true }
+      : kind === 'revision' ? { revision: true } : undefined;
     const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : kind === 'mock' ? 'Mock test' : 'Practice test';
     const facts: [string, string, IconName][] = [
       ['Questions', String(planned), 'list'],
@@ -342,6 +491,11 @@ export default function TestScreen() {
           )}
           {startError && <Notice text={startError} />}
         </Card>
+        {pausedMatch && (
+          <View style={{ marginTop: 8 }}>
+            <PausedTests match={pausedMatch} title="Carry on where you paused" replace />
+          </View>
+        )}
       </ScrollView>
     );
   }
@@ -430,20 +584,47 @@ export default function TestScreen() {
         options={{
           title: `Q ${index + 1} of ${questions.length}`,
           headerRight: () => (
-            mode === 'exam' ? (
-              <View style={[s.row, { gap: 4, backgroundColor: low ? C.bad : 'rgba(255,255,255,0.16)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }]}>
-                <Icon name="time-outline" size={16} color="#fff" />
-                <Text style={{ color: '#fff', fontWeight: '800', fontVariant: ['tabular-nums'] }}>{mmss(left)}</Text>
-              </View>
-            ) : (
-              <Text style={{ color: '#fff', fontWeight: '700' }}>Practice</Text>
-            )
+            <View style={[s.row, { gap: 8 }]}>
+              {mode === 'exam' ? (
+                <View style={[s.row, { gap: 4, backgroundColor: low && !paused ? C.bad : 'rgba(255,255,255,0.16)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }]}>
+                  <Icon name="time-outline" size={16} color="#fff" />
+                  <Text style={{ color: '#fff', fontWeight: '800', fontVariant: ['tabular-nums'] }}>{mmss(left)}</Text>
+                </View>
+              ) : (
+                <Text style={{ color: '#fff', fontWeight: '700' }}>Practice</Text>
+              )}
+              {!paused && !submitting && (
+                <Pressable onPress={() => void pauseTest()} hitSlop={8} accessibilityLabel="Pause the test"
+                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="pause" size={18} color="#fff" />
+                </Pressable>
+              )}
+            </View>
           ),
         }}
       />
       <View style={{ height: 4, backgroundColor: C.line }}>
         <View style={{ height: 4, width: `${(100 * answeredCount) / questions.length}%`, backgroundColor: C.brand }} />
       </View>
+      {paused ? (
+        <ScrollView contentContainerStyle={[s.pad, { paddingBottom: insets.bottom + 24 }]}>
+          <Card style={{ alignItems: 'center', paddingVertical: 24 }}>
+            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="pause" size={28} color={C.brand} />
+            </View>
+            <Text style={[s.h2, { marginTop: 12 }]}>Test paused</Text>
+            <Text style={[s.muted, { marginTop: 6, textAlign: 'center' }]}>
+              {mode === 'exam' ? `The clock is stopped at ${mmss(left)}. ` : ''}{answeredCount} of {questions.length} answered.
+            </Text>
+            <Text style={[s.muted, { marginTop: 6, textAlign: 'center', fontSize: 13 }]}>
+              {saveNote ?? 'Your place is saved. Carry on now, or later from Home or My tests, in the app or on ruledesk.in.'}
+            </Text>
+            <Button title="Resume the test" icon="play" style={{ marginTop: 16, alignSelf: 'stretch' }} onPress={resumeTest} />
+            <Button title="Leave for now" kind="outline" style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={() => router.back()} />
+            <Text style={[s.muted, { marginTop: 12, textAlign: 'center', fontSize: 12 }]}>Questions are hidden while the test is paused.</Text>
+          </Card>
+        </ScrollView>
+      ) : (<>
       <ScrollView contentContainerStyle={[s.pad, { paddingBottom: 24 }]}>
         <View style={[s.row, { justifyContent: 'space-between' }]}>
           <Text style={s.muted}>{answeredCount} of {questions.length} answered</Text>
@@ -504,6 +685,7 @@ export default function TestScreen() {
           )}
         </View>
       </View>
+      </>)}
 
       <Modal visible={paletteOpen} transparent animationType="slide" onRequestClose={() => setPaletteOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(15,27,45,0.45)' }} onPress={() => setPaletteOpen(false)} />

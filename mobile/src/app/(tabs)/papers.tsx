@@ -79,17 +79,19 @@ export default function Papers() {
   useEffect(() => {
     const id = ++reqId.current;
     let showedSaved = false;
+    let fetched = false;
     setError(null);
     if (!refreshing) {
       setLoading(true);
       if (plain) {
         void readCache<{ rows: PaperRowT[]; total: number }>('papers:first').then((c) => {
-          if (c && id === reqId.current && c.rows.length) { showedSaved = true; setRows(c.rows); setTotal(c.total); setLoading(false); }
+          if (c && !fetched && id === reqId.current && c.rows.length) { showedSaved = true; setRows(c.rows); setTotal(c.total); setLoading(false); }
         });
       }
     }
     fetchPage(0).then(({ data, error: e, count }) => {
       if (id !== reqId.current) return;
+      fetched = true;
       setRefreshing(false);
       setLoading(false);
       if (e) {

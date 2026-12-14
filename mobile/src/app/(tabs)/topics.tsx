@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Card, Icon, Notice, SectionTitle, Tag, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -46,9 +46,10 @@ export default function Topics() {
     setChapters(d.chapters);
   };
 
-  // Show the last copy at once, then refresh it.
+  // Show the last copy at once, then refresh it (never over fresher data).
+  const gotFresh = useRef(false);
   useEffect(() => {
-    void readCache<Saved>('topics').then((c) => { if (c) show(c); });
+    void readCache<Saved>('topics').then((c) => { if (c && !gotFresh.current) show(c); });
   }, []);
 
   /** Topic lists change rarely, so they are refreshed at most every 5 minutes (or on pull-down). */
@@ -73,6 +74,7 @@ export default function Topics() {
       cfg: { questions: Number(row?.questions ?? 25) || 25, minutes: Number(row?.minutes ?? 25) || 25 },
       chapters: (ch ?? []) as Chapter[],
     };
+    gotFresh.current = true;
     show(d);
     writeCache('topics', d);
   }, []);

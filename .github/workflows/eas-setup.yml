@@ -1,0 +1,57 @@
+name: App updates - one-time setup
+
+# Run once, after the EXPO_TOKEN secret is added: creates the RuleDesk project
+# in the Expo account that owns the token, and saves its id and update address
+# in mobile/app.json on the native-app branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: native-app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Check the Expo token is there
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "::error::Add the EXPO_TOKEN repository secret first."; exit 1; fi
+      - name: Install
+        run: npm ci
+      - name: Who the token belongs to
+        run: npx --yes eas-cli@28.3.1 whoami
+      - name: Create or link the Expo project
+        run: npx --yes eas-cli@28.3.1 init --non-interactive --force
+      - name: Point app updates at the project
+        run: |
+          node -e '
+            const fs = require("fs");
+            const a = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            const id = a.expo.extra && a.expo.extra.eas && a.expo.extra.eas.projectId;
+            if (!id) { console.error("No project id after eas init"); process.exit(1); }
+            a.expo.updates = Object.assign({}, a.expo.updates, { url: "https://u.expo.dev/" + id });
+            fs.writeFileSync("app.json", JSON.stringify(a, null, 2) + "\n");
+            console.log("Project id:", id, "owner:", a.expo.owner || "(default)");
+          '
+          git diff -- app.json
+      - name: Save to the native-app branch
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add app.json
+          git diff --cached --quiet && { echo "Nothing to save"; exit 0; }
+          git commit -m "Native app: link Expo project for app updates"
+          git push origin HEAD:native-app

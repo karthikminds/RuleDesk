@@ -12,6 +12,7 @@ import MainMenu, { MainMenuFallback, MainPhoneTabs } from '@/components/MainMenu
 import FooterPlansLink from '@/components/FooterPlansLink';
 import ThemeToggle from '@/components/ThemeToggle';
 import ServiceWorker from '@/components/ServiceWorker';
+import AppBanner from '@/components/AppBanner';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { infoPagesPublished } from '@/lib/siteInfo';
 
@@ -49,6 +50,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-screen flex flex-col">
+        <AppBanner />
         {/* RuleDesk.in banner: scrolls away with the page; the menu row under it stays. */}
         <header className="bg-masthead text-white">
           <div className="mx-auto max-w-7xl px-3 sm:px-4 h-16 sm:h-[84px] flex items-center gap-3 lg:gap-7">

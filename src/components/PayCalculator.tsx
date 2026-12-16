@@ -115,9 +115,9 @@ export default function PayCalculator({ initial }: { initial: PayInput }) {
               <label className="block">
                 <span className={label}>HRA class of the city</span>
                 <select className={field} value={p.hra} onChange={(e) => set({ hra: e.target.value as HraClass })}>
-                  <option value="X">X class: 30%</option>
-                  <option value="Y">Y class: 20%</option>
-                  <option value="Z">Z class or other: 10%</option>
+                  <option value="Z">Z class or other: 10% now, 8% after 8th CPC</option>
+                  <option value="Y">Y class: 20% now, 16% after 8th CPC</option>
+                  <option value="X">X class: 30% now, 24% after 8th CPC</option>
                   <option value="none">No HRA (government quarters)</option>
                 </select>
               </label>
@@ -376,7 +376,7 @@ function Notes() {
         <ul className="mt-1 list-disc pl-5 space-y-1">
           <li>Basic pay cells follow the 7th CPC pay matrix (Government resolution of 25 July 2016).</li>
           <li>DA is 63% of basic pay from 1 July 2026, up from 60% (Cabinet decision announced by PIB).</li>
-          <li>HRA is 30%, 20% or 10% of basic pay for X, Y and Z class cities, the rates that apply once DA passes 50% (DoE OM of 7 July 2017).</li>
+          <li>HRA is 10%, 20% or 30% of basic pay for Z, Y and X class cities, the rates that apply once DA passes 50% (DoE OM of 7 July 2017).</li>
           <li>Transport Allowance is ₹7,200 / ₹3,600 (Level 9 and above), ₹3,600 / ₹1,800 (Levels 3 to 8, and Levels 1 to 2 drawing ₹24,200 or more) and ₹1,350 / ₹900 (Levels 1 and 2), for higher TA cities / other places, plus DA on it (DoE OM of 7 July 2017).</li>
           <li>NPA for doctors is 20% of basic pay, with basic pay plus NPA capped at ₹2,37,500, and DA is paid on it.</li>
           <li>NPS takes 10% of basic pay plus DA (and NPA); the Government adds 14%. UPS takes the same 10%.</li>
@@ -389,7 +389,7 @@ function Notes() {
         <ul className="mt-1 list-disc pl-5 space-y-1">
           <li>New basic pay is basic pay now times the fitment factor you choose. 1.92 is a common guess; others quote 1.83 to 2.86.</li>
           <li>DA starts again at 0%, as it did after the 7th CPC.</li>
-          <li>HRA drops to 24%, 16% and 8%, the 7th CPC&rsquo;s starting rates while DA was low.</li>
+          <li>HRA drops to 8%, 16% and 24% for Z, Y and X class cities, the 7th CPC&rsquo;s starting rates while DA was low.</li>
           <li>Transport Allowance is multiplied by the same fitment factor, with no DA on it yet. NPA stays at 20% of the new basic pay.</li>
           <li>Other allowances and deductions you add stay the same. CGHS rates and tax slabs stay as they are today.</li>
           <li>Arrears assume the new pay counts from 1 January 2026 and cover 12 months at the difference shown.</li>

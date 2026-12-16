@@ -111,7 +111,7 @@ export default function PayCalculator({ initial }: { initial: PayInput }) {
               </select>
               <span className={`${hint} block`}>Lists the 19 cities with the higher Transport Allowance.</span>
             </label>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4">
               <label className="block">
                 <span className={label}>HRA class of the city</span>
                 <select className={field} value={p.hra} onChange={(e) => set({ hra: e.target.value as HraClass })}>

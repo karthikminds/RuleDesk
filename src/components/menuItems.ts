@@ -1,7 +1,7 @@
 import type { IconName } from './Icon';
 
 export type MenuTone =
-  'home' | 'papers' | 'topic' | 'mock' | 'concept' | 'discuss' | 'feedback' | 'plans' | 'more';
+  'home' | 'papers' | 'topic' | 'mock' | 'concept' | 'discuss' | 'feedback' | 'plans' | 'pay' | 'more';
 
 export type MenuItem = { href: string; label: string; icon: IconName; tone: MenuTone };
 
@@ -15,6 +15,8 @@ export function menuItems(f: Flags): MenuItem[] {
     { href: '/concepts', label: 'Topics & concepts', icon: 'layers', tone: 'topic' },
     f.customTests && { href: '/custom-test', label: 'Mock tests', icon: 'target', tone: 'mock' },
     f.discussions && { href: '/discuss', label: 'Discussion Desk', icon: 'chat', tone: 'discuss' },
+    // Open to everyone, signed in or not, so shared links work.
+    { href: '/pay-calculator', label: 'Pay calculator', icon: 'calc', tone: 'pay' },
     f.plansInMenu && { href: '/plans', label: 'Plans', icon: 'key', tone: 'plans' },
   ];
   return items.filter((i): i is MenuItem => Boolean(i));

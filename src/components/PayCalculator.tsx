@@ -7,8 +7,8 @@ import {
   type Extra, type HraClass, type PayInput, type TaCity, type Tax,
 } from '@/lib/payCalc';
 
-const box = 'w-full rounded-lg border border-line bg-input px-3 py-2.5 text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft';
-const field = `mt-1 ${box}`;
+const box = 'min-w-0 rounded-lg border border-line bg-input px-3 py-2.5 text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft';
+const field = `mt-1 w-full ${box}`;
 const label = 'text-sm font-semibold text-ink';
 const hint = 'mt-1 text-xs text-muted';
 
@@ -239,13 +239,13 @@ export default function PayCalculator({ initial }: { initial: PayInput }) {
                   <Row k="DA on TA" a={res.now.daOnTa} b={res.next.daOnTa} />
                   {p.npa && <Row k="NPA (20% of basic)" a={res.now.npa} b={res.next.npa} />}
                   {p.npa && <Row k="DA on NPA" a={res.now.daOnNpa} b={res.next.daOnNpa} />}
-                  {p.allowances.map((x, i) => <Row key={`a${i}`} k={x.name || 'Other allowance'} a={x.amount} b={x.amount} />)}
+                  {p.allowances.filter((x) => x.amount > 0).map((x, i) => <Row key={`a${i}`} k={x.name || 'Other allowance'} a={x.amount} b={x.amount} />)}
                   <Row k="Gross pay" a={res.now.gross} b={res.next.gross} strong />
                   <Group title="Taken out of pay" />
                   <Row k="NPS, your 10%" a={-res.now.nps} b={-res.next.nps} />
                   <Row k="CGHS" a={-res.now.cghs} b={-res.next.cghs} />
                   <Row k="Income tax (TDS)" a={-res.now.tax.monthly} b={-res.next.tax.monthly} />
-                  {p.deductions.map((x, i) => <Row key={`d${i}`} k={x.name || 'Other deduction'} a={-x.amount} b={-x.amount} />)}
+                  {p.deductions.filter((x) => x.amount > 0).map((x, i) => <Row key={`d${i}`} k={x.name || 'Other deduction'} a={-x.amount} b={-x.amount} />)}
                   <Row k="Total taken out" a={-res.now.totalCut} b={-res.next.totalCut} strong />
                   <Row k="Pay in hand" a={res.now.net} b={res.next.net} strong highlight />
                   <Group title="Not in your pay" />
@@ -351,12 +351,12 @@ function ExtraList({ title, note, items, onAdd, onChange, onRemove }: {
       <p className={label}>{title}</p>
       <p className={hint}>{note}</p>
       {items.map((x, i) => (
-        <div key={i} className="mt-2 flex gap-2">
+        <div key={i} className="mt-2 grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-2">
           <input aria-label={`${title} ${i + 1} name`} placeholder="Name" maxLength={40} value={x.name}
-            onChange={(e) => onChange(i, { name: e.target.value })} className={`${box} flex-1 min-w-0`} />
+            onChange={(e) => onChange(i, { name: e.target.value })} className={box} />
           <input aria-label={`${title} ${i + 1} amount`} placeholder="₹ a month" inputMode="numeric" value={x.amount || ''}
             onChange={(e) => onChange(i, { amount: Math.min(1000000, Math.max(0, Math.round(Number(e.target.value.replace(/\D/g, '')) || 0))) })}
-            className={`${box} w-28 shrink-0`} />
+            className={box} />
           <button type="button" onClick={() => onRemove(i)} className="btn btn-ghost btn-sm" aria-label={`Remove ${x.name || 'row'}`}>✕</button>
         </div>
       ))}

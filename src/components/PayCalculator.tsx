@@ -224,10 +224,10 @@ export default function PayCalculator({ initial }: { initial: PayInput }) {
               <table className="mt-3 w-full text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-muted">
-                    <th className="px-5 py-2 font-medium">Part of pay</th>
-                    <th className="px-3 py-2 text-right font-medium">Now</th>
-                    <th className="px-3 py-2 text-right font-medium">8th CPC</th>
-                    <th className="px-5 py-2 text-right font-medium">Change</th>
+                    <th className="py-2 pl-4 pr-2 font-medium sm:px-5">Part of pay</th>
+                    <th className="whitespace-nowrap px-2 py-2 text-right font-medium sm:px-3">Now</th>
+                    <th className="whitespace-nowrap px-2 py-2 text-right font-medium sm:px-3">8th CPC</th>
+                    <th className="whitespace-nowrap py-2 pl-2 pr-4 text-right font-medium sm:px-5">Change</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -303,7 +303,7 @@ function Stat({ k, v, note }: { k: string; v: string; note?: string }) {
 
 function Group({ title }: { title: string }) {
   return (
-    <tr><td colSpan={4} className="px-5 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-muted">{title}</td></tr>
+    <tr><td colSpan={4} className="px-4 pt-4 pb-1 text-xs sm:px-5 font-semibold uppercase tracking-wide text-muted">{title}</td></tr>
   );
 }
 
@@ -311,10 +311,10 @@ function Row({ k, a, b, strong, highlight }: { k: string; a: number; b: number; 
   const d = b - a;
   return (
     <tr className={`border-b border-line ${highlight ? 'bg-ok-soft' : ''} ${strong ? 'font-semibold text-ink' : 'text-ink-2'}`}>
-      <td className="px-5 py-2">{k}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{inr(a)}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{inr(b)}</td>
-      <td className={`px-5 py-2 text-right tabular-nums ${d > 0 ? 'text-ok' : d < 0 ? 'text-bad' : 'text-muted'}`}>
+      <td className="py-2 pl-4 pr-2 sm:px-5">{k}</td>
+      <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums sm:px-3">{inr(a)}</td>
+      <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums sm:px-3">{inr(b)}</td>
+      <td className={`whitespace-nowrap py-2 pl-2 pr-4 text-right tabular-nums sm:px-5 ${d > 0 ? 'text-ok' : d < 0 ? 'text-bad' : 'text-muted'}`}>
         {d === 0 ? '—' : `${d > 0 ? '+' : ''}${inr(d)}`}
       </td>
     </tr>

@@ -160,12 +160,14 @@ h2, h3 { font-weight: 700; }
 .tone-feedback { --c: #b7791f; }
 .tone-plans { --c: var(--ok); }
 .tone-pay { --c: #6b4fd8; }
+.tone-jobs { --c: var(--teal); }
 .tone-more { --c: var(--ink-2); }
 .dark .tone-home { --c: #8aa4ff; }
 .dark .tone-mock { --c: #f08a55; }
 .dark .tone-discuss { --c: #e46bb0; }
 .dark .tone-feedback { --c: #e0a030; }
 .dark .tone-pay { --c: #a993ff; }
+.dark .tone-jobs { --c: #2ba3b2; }
 [class*="tone-"] { --tint: color-mix(in srgb, var(--c) 13%, var(--surface)); }
 
 .menu-link {

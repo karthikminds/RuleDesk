@@ -14,6 +14,7 @@ const NOTES: Record<string, string> = {
   '/concepts': 'Topic tests, chapters and rule search',
   '/discuss': 'Ask other candidates about a question',
   '/pay-calculator': '8th Pay Commission salary estimate',
+  '/vacancies': 'Current central government job openings',
   '/contribute': 'Share a paper we don\'t have',
 };
 

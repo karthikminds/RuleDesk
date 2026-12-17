@@ -197,7 +197,7 @@ export default async function VacanciesPage({
         {list.length > 0 && (
           <section className="mt-8">
             <h2 className="mb-3 text-lg font-bold text-ink">Full details</h2>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid items-start gap-4 lg:grid-cols-2">
               {list.map((a) => <AdvertDetail key={a.n} a={a} today={today} />)}
             </div>
           </section>

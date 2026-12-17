@@ -3,6 +3,7 @@ import Icon, { type IconName } from '@/components/Icon';
 import PaperCard from '@/components/PaperCard';
 import HomeCards from '@/components/HomeCards';
 import HomeQuestion from '@/components/HomeQuestion';
+import HomeTickers, { type TickerPaper } from '@/components/HomeTickers';
 import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { EXAM_MODELS } from '@/lib/customTests';
 import { navFlags } from '@/lib/navFlags';
@@ -10,6 +11,7 @@ import { createClient } from '@/lib/supabase/server';
 import { isOpenAccess } from '@/lib/trial';
 import { topicSetCounts, topicSettings, topicTestsVisible, type TopicSet } from '@/lib/topicTests';
 import type { Paper } from '@/lib/types';
+import { CURRENT_ISSUE, statusOf, todayIST } from '@/lib/vacancies';
 
 export const metadata = { alternates: { canonical: '/' } };
 
@@ -37,6 +39,9 @@ const POSTS: [string, string][] = [
 // Topic sets featured on the home page, by code.
 const FEATURED_SETS = ['TW-02', 'TW-01', 'TW-03', 'TW-06', 'TW-09', 'TW-10'];
 
+// Cards in each moving row on top of the page.
+const TICKER_CARDS = 20;
+
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-IN');
 const initials = (s: string) => s.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
 
@@ -50,7 +55,7 @@ export default async function Home() {
 
   const [
     { data: paperRows }, { data: orgs }, { data: latest }, { data: sample },
-    openAccess, topicsVisible, postCounts,
+    openAccess, topicsVisible, postCounts, { data: tickerRows },
   ] = await Promise.all([
     supabase.from('papers').select('code,org_id,paper_type,question_count').eq('status', 'published').range(0, 9999),
     supabase.from('organisations').select('id,slug,name').order('name'),
@@ -62,7 +67,23 @@ export default async function Home() {
     isOpenAccess(supabase),
     topicTestsVisible(supabase),
     Promise.all(POSTS.map(([p]) => supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).or(postFilter(p)))),
+    supabase.from('papers')
+      .select('id,code,slug,title,post,question_count,org_id,organisations(name)')
+      .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
+      .order('created_at', { ascending: false }).order('code').range(0, 999),
   ]);
+
+  // Moving vacancy cards: adverts still open, the ones closing soonest first.
+  const today = todayIST();
+  const tickerAdverts = CURRENT_ISSUE.adverts
+    .filter((a) => statusOf(a, today).status !== 'closed')
+    .sort((x, y) => (x.close ?? '9999').localeCompare(y.close ?? '9999') || x.n - y.n)
+    .slice(0, TICKER_CARDS);
+  // Moving paper cards: the newest paper of each organisation, so the row isn't one series.
+  const seenOrgs = new Set<string>();
+  const tickerPapers = ((tickerRows ?? []) as unknown as (TickerPaper & { org_id: string })[])
+    .filter((p) => !seenOrgs.has(p.org_id) && Boolean(seenOrgs.add(p.org_id)))
+    .slice(0, TICKER_CARDS);
 
   const allPaperRows = (paperRows ?? []) as { code: string; org_id: string; paper_type: string; question_count: number }[];
   // Chapter practice sits on the Concepts page: its questions count, its papers don't.
@@ -162,6 +183,8 @@ export default async function Home() {
 
   return (
     <>
+      <HomeTickers adverts={tickerAdverts} issueTitle={CURRENT_ISSUE.title} total={CURRENT_ISSUE.adverts.length}
+        papers={tickerPapers} today={today} />
       <section className="mx-auto max-w-7xl px-4 pt-6">
         <div className="rounded-2xl border border-brand-line bg-gradient-to-b from-brand-soft to-hero-end px-5 py-8 sm:px-10 sm:py-11 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] items-center">
           <div>

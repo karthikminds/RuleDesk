@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { infoPagesPublished } from '@/lib/siteInfo';
+import { CURRENT_ISSUE, advertHref } from '@/lib/vacancies';
 
 const BASE = 'https://ruledesk.in';
 
@@ -21,6 +22,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/privacy`, changeFrequency: 'yearly', priority: 0.1 },
     { url: `${BASE}/terms`, changeFrequency: 'yearly', priority: 0.1 },
   ];
+  for (const a of CURRENT_ISSUE.adverts) {
+    pages.push({ url: `${BASE}${advertHref(a)}`, changeFrequency: 'weekly', priority: 0.5 });
+  }
   if (infoPagesPublished()) {
     pages.push(
       { url: `${BASE}/about`, changeFrequency: 'yearly', priority: 0.2 },

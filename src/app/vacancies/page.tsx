@@ -1,8 +1,6 @@
 import Link from 'next/link';
-import {
-  CURRENT_ISSUE, linkText, safeLink, statusOf, todayIST,
-  type Advert, type Status,
-} from '@/lib/vacancies';
+import { StatusTag } from '@/components/VacancyBits';
+import { CURRENT_ISSUE, advertHref, statusOf, todayIST, type Advert } from '@/lib/vacancies';
 
 export const metadata = {
   title: 'Employment vacancies',
@@ -20,74 +18,6 @@ const FILTERS: { key: Show; label: string }[] = [
   { key: 'steno', label: '⭐ Steno & clerical' },
   { key: 'soon', label: 'Closing within 7 days' },
 ];
-
-function StatusTag({ status, days }: { status: Status; days: number | null }) {
-  switch (status) {
-    case 'closed': return <span className="tag tag-muted">Closed</span>;
-    case 'today': return <span className="tag tag-bad">Closes today</span>;
-    case 'soon':
-      return <span className="tag tag-warn">{days === 1 ? 'Closes tomorrow' : `${days} days left`}</span>;
-    case 'open': return <span className="tag tag-ok">Open</span>;
-    default: return <span className="tag tag-brand">See last date</span>;
-  }
-}
-
-function Website({ site }: { site: string }) {
-  const link = safeLink(site);
-  if (!link) return <span className="break-words">{site}</span>;
-  return (
-    <a href={link} target="_blank" rel="noopener noreferrer nofollow"
-      className="break-all font-medium text-brand hover:underline">
-      {linkText(site)}
-    </a>
-  );
-}
-
-function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <tr className="border-t border-line first:border-t-0">
-      <th scope="row"
-        className="w-[34%] bg-bg px-3 py-2.5 text-left align-top text-xs font-semibold text-muted sm:w-44 sm:text-sm">
-        {label}
-      </th>
-      <td className="px-3 py-2.5 align-top text-sm text-ink-2 break-words">{children}</td>
-    </tr>
-  );
-}
-
-function AdvertDetail({ a, today }: { a: Advert; today: string }) {
-  const { status, days } = statusOf(a, today);
-  return (
-    <section id={`ad-${a.n}`} className="card scroll-mt-24 overflow-hidden">
-      <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-muted">
-            #{String(a.n).padStart(3, '0')}
-            {a.star && <span className="ml-2 text-warn">⭐ Steno / clerical</span>}
-          </p>
-          <h3 className="mt-0.5 text-base font-bold text-ink sm:text-lg">{a.org}</h3>
-        </div>
-        <StatusTag status={status} days={days} />
-      </header>
-      <table className="w-full table-fixed border-collapse">
-        <tbody>
-          <DetailRow label="Post(s)">{a.post}</DetailRow>
-          <DetailRow label="Total vacancies">{a.vac}</DetailRow>
-          <DetailRow label="Eligibility">{a.elig}</DetailRow>
-          <DetailRow label="Age limit">{a.age}</DetailRow>
-          <DetailRow label="Last date to apply">
-            <span className="font-semibold text-ink">{a.last}</span>
-          </DetailRow>
-          <DetailRow label="Official website"><Website site={a.site} /></DetailRow>
-          <DetailRow label="Employment News">Page {a.page}</DetailRow>
-        </tbody>
-      </table>
-      <div className="border-t border-line px-4 py-2 text-right">
-        <a href="#list" className="text-xs font-medium text-brand hover:underline">Back to the list ↑</a>
-      </div>
-    </section>
-  );
-}
 
 export default async function VacanciesPage({
   searchParams,
@@ -146,7 +76,7 @@ export default async function VacanciesPage({
             ))}
           </div>
           <p className="mt-3 text-sm text-muted">
-            Showing {list.length} of {all.length}. Tap a name for the full details.
+            Showing {list.length} of {all.length}. Tap a name to open its full details.
             ⭐ marks steno, clerical, PA, PS and assistant posts.
           </p>
 
@@ -169,16 +99,19 @@ export default async function VacanciesPage({
                   {list.map((a) => {
                     const { status, days } = statusOf(a, today);
                     return (
-                      <tr key={a.n}
+                      <tr key={a.n} id={`ad-${a.n}`}
                         className={`border-t border-line align-top ${status === 'closed' ? 'opacity-60' : ''}`}>
                         <td className="px-3 py-2.5 text-muted">
                           {a.n}
                           {a.star && <span className="block text-xs" title="Steno or clerical post">⭐</span>}
                         </td>
                         <td className="px-3 py-2.5">
-                          <a href={`#ad-${a.n}`} className="font-semibold text-ink hover:text-brand">{a.org}</a>
+                          <Link href={advertHref(a)} className="font-semibold text-ink hover:text-brand">{a.org}</Link>
                           <p className="mt-0.5 text-ink-2">{a.post}</p>
                           <p className="mt-0.5 text-xs text-muted sm:hidden">Vacancies: {a.vac}</p>
+                          <Link href={advertHref(a)} className="mt-1 inline-block text-xs font-semibold text-brand hover:underline">
+                            Full details →
+                          </Link>
                         </td>
                         <td className="hidden px-3 py-2.5 text-ink-2 sm:table-cell">{a.vac}</td>
                         <td className="px-3 py-2.5">
@@ -193,15 +126,6 @@ export default async function VacanciesPage({
             </div>
           )}
         </section>
-
-        {list.length > 0 && (
-          <section className="mt-8">
-            <h2 className="mb-3 text-lg font-bold text-ink">Full details</h2>
-            <div className="grid items-start gap-4 lg:grid-cols-2">
-              {list.map((a) => <AdvertDetail key={a.n} a={a} today={today} />)}
-            </div>
-          </section>
-        )}
 
         <p className="mt-6 text-xs text-muted">
           Source: {issue.title} ({issue.volume}). RuleDesk lists these openings for information

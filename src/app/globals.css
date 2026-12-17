@@ -320,6 +320,27 @@ h2, h3 { font-weight: 700; }
   .app-banner-static { display: flex; }
 }
 
+/* Moving rows of cards on the home page (src/components/Marquee.tsx). */
+@keyframes marquee-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  overflow: hidden;
+  padding: 2px 0 6px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+}
+.marquee-track { display: flex; width: max-content; animation: marquee-scroll var(--marquee-duration, 90s) linear infinite; }
+.marquee-reverse .marquee-track { animation-direction: reverse; }
+.marquee-group { display: flex; align-items: stretch; gap: 0.75rem; padding-right: 0.75rem; }
+.marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
+/* Less motion: the row stands still and can be swiped instead. */
+@media (prefers-reduced-motion: reduce) {
+  .marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .marquee-copy { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

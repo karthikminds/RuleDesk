@@ -73,3 +73,30 @@ export function statusOf(a: Advert, today = todayIST()): { status: Status; days:
   if (days <= 7) return { status: 'soon', days };
   return { status: 'open', days };
 }
+
+/** Words for an address: 'drdo-centre-for-airborne-systems-cabs-bengaluru'. */
+function slugify(s: string): string {
+  const full = s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (full.length <= 60) return full;
+  // Cut at the last whole word before 60 letters.
+  const cut = full.slice(0, 61);
+  return cut.slice(0, cut.lastIndexOf('-')).replace(/-+$/, '');
+}
+
+/** The advert's own page: '/vacancies/84-drdo-centre-for-airborne-systems-cabs-bengaluru'. */
+export function advertSlug(a: Advert): string {
+  const words = slugify(a.org);
+  return words ? `${a.n}-${words}` : String(a.n);
+}
+
+export function advertHref(a: Advert): string {
+  return `/vacancies/${advertSlug(a)}`;
+}
+
+/** Finds an advert in the current issue from its page address (only the leading number counts). */
+export function findAdvert(slug: string): Advert | null {
+  const m = /^(\d{1,4})(?:-|$)/.exec(slug);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return CURRENT_ISSUE.adverts.find((a) => a.n === n) ?? null;
+}

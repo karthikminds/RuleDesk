@@ -1,17 +1,16 @@
 import Link from 'next/link';
-import Icon, { type IconName } from '@/components/Icon';
-import PaperCard from '@/components/PaperCard';
+import Icon from '@/components/Icon';
 import HomeCards from '@/components/HomeCards';
 import HomeQuestion from '@/components/HomeQuestion';
 import HomeTickers, { type TickerPaper } from '@/components/HomeTickers';
+import RecentPapers, { type RecentRow, type RecentTab } from '@/components/RecentPapers';
 import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { EXAM_MODELS } from '@/lib/customTests';
 import { navFlags } from '@/lib/navFlags';
 import { createClient } from '@/lib/supabase/server';
 import { isOpenAccess } from '@/lib/trial';
 import { topicSetCounts, topicSettings, topicTestsVisible, type TopicSet } from '@/lib/topicTests';
-import type { Paper } from '@/lib/types';
-import { CURRENT_ISSUE, statusOf, todayIST } from '@/lib/vacancies';
+import { advertHref, CURRENT_ISSUE, statusOf, todayIST, type Advert } from '@/lib/vacancies';
 
 export const metadata = { alternates: { canonical: '/' } };
 
@@ -24,17 +23,25 @@ type Hit = {
 // The sample question on the home page rotates through these rule topics, one a day.
 const SAMPLE_TERMS = ['FR 56', 'casual leave', 'noting', 'GFR', 'RTI', 'CCS conduct', 'LTC'];
 
-// Posts shown as tiles, with the colours of their initials tile.
+// Posts in "Papers by post": the search word, and a shorter name for the small tiles.
 const POSTS: [string, string][] = [
-  ['Superintendent', 'bg-brand-soft text-brand'],
-  ['Technician', 'bg-ok-soft text-ok'],
-  ['Junior Assistant', 'bg-warn-soft text-warn'],
-  ['Assistant Registrar', 'bg-review-soft text-review'],
-  ['Section Officer', 'bg-bad-soft text-bad'],
-  ['Technical Assistant', 'bg-teal-soft text-teal'],
-  ['Junior Secretariat Assistant', 'bg-brand-soft text-brand'],
-  ['Stenographer', 'bg-ok-soft text-ok'],
+  ['Superintendent', 'Superintendent'],
+  ['Technician', 'Technician'],
+  ['Junior Assistant', 'Jr. Assistant'],
+  ['Assistant Registrar', 'Asst. Registrar'],
+  ['Section Officer', 'Section Officer'],
+  ['Technical Assistant', 'Tech. Assistant'],
+  ['Junior Secretariat Assistant', 'Jr. Secretariat Asst.'],
+  ['Stenographer', 'Stenographer'],
 ];
+
+// Tabs over "Recently added papers", by organisation.
+const IIT_NIT = /^(IIT|NIT|IIT \(ISM\)|SVNIT|MANIT)\b/;
+const RECENT_ROWS = 6;
+// Adverts in the Employment News panel.
+const NEWS_ROWS = 5;
+// Organisations listed in the panel before "Show all".
+const ORG_ROWS = 6;
 
 // Topic sets featured on the home page, by code.
 const FEATURED_SETS = ['TW-02', 'TW-01', 'TW-03', 'TW-06', 'TW-09', 'TW-10'];
@@ -43,7 +50,6 @@ const FEATURED_SETS = ['TW-02', 'TW-01', 'TW-03', 'TW-06', 'TW-09', 'TW-10'];
 const TICKER_CARDS = 20;
 
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-IN');
-const initials = (s: string) => s.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
 
 export default async function Home() {
   const supabase = await createClient();
@@ -55,22 +61,18 @@ export default async function Home() {
 
   const [
     { data: paperRows }, { data: orgs }, { data: latest }, { data: sample },
-    openAccess, topicsVisible, postCounts, { data: tickerRows },
+    openAccess, topicsVisible, postCounts,
   ] = await Promise.all([
     supabase.from('papers').select('code,org_id,paper_type,question_count').eq('status', 'published').range(0, 9999),
     supabase.from('organisations').select('id,slug,name').order('name'),
     supabase.from('papers')
-      .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,access,question_count,duration_min,has_answer_key,organisations(name)')
+      .select('id,code,slug,title,post,org_id,paper_type,question_count,duration_min,organisations(name,slug)')
       .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
-      .order('created_at', { ascending: false }).limit(5),
+      .order('created_at', { ascending: false }).order('code').range(0, 999),
     supabase.rpc('search_concepts', { p_query: term, p_limit: 5 }),
     isOpenAccess(supabase),
     topicTestsVisible(supabase),
     Promise.all(POSTS.map(([p]) => supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).or(postFilter(p)))),
-    supabase.from('papers')
-      .select('id,code,slug,title,post,question_count,org_id,organisations(name)')
-      .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
-      .order('created_at', { ascending: false }).order('code').range(0, 999),
   ]);
 
   // Moving vacancy cards: adverts still open, the ones closing soonest first.
@@ -81,7 +83,7 @@ export default async function Home() {
     .slice(0, TICKER_CARDS);
   // Moving paper cards: the newest paper of each organisation, so the row isn't one series.
   const seenOrgs = new Set<string>();
-  const tickerPapers = ((tickerRows ?? []) as unknown as (TickerPaper & { org_id: string })[])
+  const tickerPapers = ((latest ?? []) as unknown as (TickerPaper & { org_id: string })[])
     .filter((p) => !seenOrgs.has(p.org_id) && Boolean(seenOrgs.add(p.org_id)))
     .slice(0, TICKER_CARDS);
 
@@ -104,11 +106,12 @@ export default async function Home() {
   const orgsWithPapers = orgList.filter((o) => byOrg.has(o.id));
   const topOrgs = [...orgsWithPapers]
     .sort((a, b) => (byOrg.get(b.id)!.papers - byOrg.get(a.id)!.papers) || a.name.localeCompare(b.name))
-    .slice(0, 8);
+    .slice(0, ORG_ROWS);
 
   const posts = POSTS
-    .map(([name, tone], i) => ({ name, tone, count: postCounts[i]?.count ?? 0 }))
+    .map(([name, short], i) => ({ name, short, count: postCounts[i]?.count ?? 0 }))
     .filter((p) => p.count > 0);
+  const postsByCount = [...posts].sort((a, b) => b.count - a.count);
 
   let sets: (TopicSet & { questions: number })[] = [];
   let setTotal = 0;
@@ -154,71 +157,106 @@ export default async function Home() {
   }
   // Some papers print the letter inside the option ("b) ..."); the card shows its own letters.
   const optText = (l: string, t: string) => t.replace(new RegExp(`^\\s*\\(?${l}\\s*[).:]\\s*`, 'i'), '');
-  const recent = (latest ?? []) as unknown as Paper[];
+
+  // Recently added papers, newest first: "All" shows the newest paper of each organisation,
+  // so one long series doesn't fill the table; each other tab its own newest papers.
+  type Latest = {
+    id: string; code: string; slug: string; title: string | null; post: string | null; org_id: string;
+    paper_type: string; question_count: number | null; duration_min: number | null;
+    organisations: { name?: string; slug?: string } | null;
+  };
+  const latestRows = (latest ?? []) as unknown as Latest[];
+  const toRow = (p: Latest): RecentRow => ({
+    id: p.id, code: p.code, slug: p.slug, title: p.title || p.post || p.code,
+    org: p.organisations?.name ?? '', questions: p.question_count ?? 0, minutes: p.duration_min, type: p.paper_type,
+  });
+  const seenRecent = new Set<string>();
+  const groups: [string, string, (p: Latest) => boolean][] = [
+    ['ssc', 'SSC', (p) => p.organisations?.slug === 'ssc'],
+    ['iit', 'IITs & NITs', (p) => IIT_NIT.test(p.organisations?.name ?? '')],
+    ['upsc', 'UPSC', (p) => p.organisations?.slug === 'upsc'],
+  ];
+  const recentTabs: RecentTab[] = [
+    {
+      key: 'all', label: 'All',
+      rows: latestRows.filter((p) => !seenRecent.has(p.org_id) && Boolean(seenRecent.add(p.org_id))).slice(0, RECENT_ROWS).map(toRow),
+    },
+    ...groups.map(([key, label, test]) => ({ key, label, rows: latestRows.filter(test).slice(0, RECENT_ROWS).map(toRow) })),
+  ].filter((t) => t.rows.length > 0);
+
+  // Employment News panel: open adverts with a fixed last date, closing soonest first.
+  const newsAdverts = CURRENT_ISSUE.adverts
+    .filter((a) => a.close && statusOf(a, today).status !== 'closed')
+    .sort((x, y) => x.close!.localeCompare(y.close!) || x.n - y.n)
+    .slice(0, NEWS_ROWS);
+  const issueDates = CURRENT_ISSUE.title.replace(/^Employment News,\s*/, '');
 
 
   const qotd = hit ? (
-            <figure className="card !rounded-2xl overflow-hidden shadow-[0_12px_30px_rgba(33,85,214,.12)]">
-              <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <span className="tag tag-brand">Question of the day</span>
-                <Link href={`/paper/${hit.paper_slug}`} className="code hover:text-brand">{hit.paper_code}</Link>
-              </div>
-              <div className="p-4">
-                <p className="font-semibold leading-snug">{hit.question}</p>
-                <HomeQuestion
-                  options={hitOptions.map(([l, t]) => [l, optText(l, t)] as [string, string])}
-                  answer={hitOptions.find(([, t]) => t === hit.correct_text)?.[0] ?? ''}
-                  answerText={hit.correct_text ?? ''}
-                  rule={hit.rule_citation ?? ''}
-                />
-                <figcaption className="mt-3 flex items-center justify-between gap-3 text-sm">
-                  <span className="text-muted">One of {n(questionCount)} questions</span>
-                  <Link href={`/concepts?q=${encodeURIComponent(term)}`} className="text-brand font-semibold hover:underline">
-                    More on {term} →
-                  </Link>
-                </figcaption>
-              </div>
-            </figure>
+    <article className="rounded-lg border border-line bg-surface p-4 sm:p-6 flex flex-col gap-4">
+      <header className="flex items-center justify-between gap-2">
+        <span className="rounded-sm bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Question of the day</span>
+        <Link href={`/paper/${hit.paper_slug}`} className="font-mono text-xs text-muted hover:text-brand">{hit.paper_code}</Link>
+      </header>
+      <h2 className="font-sans text-sm font-semibold leading-5 tracking-normal text-ink">{hit.question}</h2>
+      <HomeQuestion
+        options={hitOptions.map(([l, t]) => [l, optText(l, t)] as [string, string])}
+        answer={hitOptions.find(([, t]) => t === hit.correct_text)?.[0] ?? ''}
+        answerText={hit.correct_text ?? ''}
+        rule={hit.rule_citation ?? ''}
+      />
+      <footer className="flex items-center justify-between gap-3 border-t border-line pt-2 text-xs">
+        <span className="text-muted">One of {n(questionCount)} questions</span>
+        <Link href={`/concepts?q=${encodeURIComponent(term)}`} className="font-medium text-brand hover:underline">
+          More on {term} →
+        </Link>
+      </footer>
+    </article>
   ) : null;
 
   return (
     <>
       <HomeTickers adverts={tickerAdverts} issueTitle={CURRENT_ISSUE.title} total={CURRENT_ISSUE.adverts.length}
         papers={tickerPapers} today={today} />
-      <section className="mx-auto max-w-7xl px-4 pt-6">
-        <div className="rounded-2xl border border-brand-line bg-gradient-to-b from-brand-soft to-hero-end px-5 py-8 sm:px-10 sm:py-11 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] items-center">
-          <div>
-            <h1 className="text-[1.7rem] sm:text-[2.35rem] leading-[1.18]">
+
+      {/* Soft blue hero band: what RuleDesk is, search, and the question of the day. */}
+      <section className="mt-5 bg-brand-soft border-y border-line py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 flex flex-col gap-4">
+            <h1 className="text-[1.875rem] leading-9 sm:text-[2.5rem] sm:leading-[3rem] tracking-[-0.02em] text-ink">
               Reference question papers for central government jobs, with the rule behind every answer
             </h1>
-            <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-ink-2">
+            <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
               {['Practise', 'Check the rule', 'Improve', 'Get selected'].map((s, i, a) => (
-                <span key={s} className="inline-flex items-center gap-2.5">
-                  {s}
-                  {i < a.length - 1 && <span aria-hidden className="text-ok text-xs">▶</span>}
+                <span key={s} className="inline-flex items-center gap-2">
+                  <span className={i === 0 ? 'text-brand' : ''}>{s}</span>
+                  {i < a.length - 1 && <span aria-hidden>▸</span>}
                 </span>
               ))}
             </p>
-            <p className="mt-4 text-muted max-w-xl">
-              Reference papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take them as
-              timed tests and see the FR, GFR, CCS or CSMOP provision each answer rests on.
+            <p className="max-w-2xl text-sm text-muted">
+              Papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take them as timed tests
+              and see the FR, GFR, CCS or CSMOP provision each answer rests on.
             </p>
 
-            <form action="/papers" className="mt-6 flex max-w-xl rounded-xl border border-brand-line bg-surface p-1.5 shadow-card focus-within:border-brand">
-              <span className="pl-2.5 grid place-items-center text-muted"><Icon name="search" size={18} /></span>
-              <input
-                name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…"
-                aria-label="Search papers"
-                className="flex-1 min-w-0 px-2.5 py-2 bg-transparent outline-none"
-              />
-              <button className="btn btn-primary">Search<span className="hidden sm:inline"> papers</span></button>
+            <form action="/papers" className="flex max-w-xl flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <span className="relative flex-1">
+                <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <input
+                  name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…"
+                  aria-label="Search papers"
+                  className="w-full rounded-md border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand focus:ring-1 focus:ring-brand"
+                />
+              </span>
+              <button className="btn btn-primary shrink-0">Search papers</button>
             </form>
 
             {posts.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-muted">Popular:</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted">Popular:</span>
                 {posts.slice(0, 5).map((p) => (
-                  <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`} className="chip !text-[0.8rem] !py-1">
+                  <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`}
+                    className="rounded-sm border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink hover:border-brand">
                     {p.name}
                   </Link>
                 ))}
@@ -226,158 +264,183 @@ export default async function Home() {
             )}
           </div>
 
-          {qotd && <div className="hidden lg:block">{qotd}</div>}
+          {qotd && <aside className="lg:col-span-5">{qotd}</aside>}
         </div>
-
-        <HomeCards d={{
-            papers: paperCount, questions: questionCount, orgs: orgsWithPapers.length,
-            topicSets: topicsVisible ? setTotal : null,
-            examModels: customVisible ? EXAM_MODELS.length : null,
-            discussions: discussionCount,
-            plansFrom: plansFrom === null ? null : plansFrom / 100,
-            signedIn, openAccess,
-          }} />
-        {qotd && <div className="mt-6 lg:hidden">{qotd}</div>}
       </section>
 
-      {posts.length > 0 && (
-        <Section title="Papers by post" note="Pick your post and practise every paper set for it." more={['/papers', 'All papers']}>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {posts.map((p) => (
-              <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`}
-                className="card flex items-center gap-3 p-3 sm:p-3.5 hover:border-brand transition-colors">
-                <span className={`icon-tile font-display text-sm font-bold ${p.tone}`}>{initials(p.name)}</span>
-                <span className="min-w-0">
-                  <span className="block font-semibold text-sm sm:text-[0.95rem] leading-tight">{p.name}</span>
-                  <span className="text-xs sm:text-sm text-muted">{p.count} paper{p.count === 1 ? '' : 's'}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </Section>
-      )}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 flex flex-col gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left: everything on RuleDesk, the newest papers, topic-wise tests. */}
+          <div className="lg:col-span-8 flex flex-col gap-8 min-w-0">
+            <HomeCards d={{
+              papers: paperCount, orgs: orgsWithPapers.length,
+              topicSets: topicsVisible ? setTotal : null,
+              examModels: customVisible ? EXAM_MODELS.length : null,
+              discussions: discussionCount,
+              plansFrom: plansFrom === null ? null : plansFrom / 100,
+              vacancies: CURRENT_ISSUE.adverts.length,
+              signedIn,
+            }} />
 
-      {sets.length > 0 && (
-        <Section
-          title="Topic-wise tests"
-          note={`${topicQuestions} questions on one subject, drawn from every paper, against a ${topicMinutes}-minute clock.`}
-          more={['/concepts#topic-tests', `All ${setTotal} topics`]}
-        >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {sets.map((s) => (
-              <div key={s.code} className="card p-4 sm:p-5 flex flex-col gap-3">
-                <span><span className="tag tag-ok">Free</span></span>
-                <h3 className="text-base leading-snug">{s.title}</h3>
-                <p className="flex flex-wrap gap-x-4 gap-y-1 text-[0.8rem] text-muted">
-                  <span className="inline-flex items-center gap-1.5"><Icon name="questions" size={14} />{topicQuestions} Questions</span>
-                  <span className="inline-flex items-center gap-1.5"><Icon name="clock" size={14} />{topicMinutes} Mins</span>
-                  <span className="inline-flex items-center gap-1.5"><Icon name="layers" size={14} />{n(s.questions)} in the bank</span>
-                </p>
-                <div className="mt-auto pt-3 border-t border-line flex items-center justify-between">
-                  <span className="code">{s.code}</span>
-                  <Link href={`/topic-tests/${s.slug}`} className="btn btn-primary btn-sm">{signedIn ? 'Start now' : 'Log in to start'}</Link>
+            <RecentPapers tabs={recentTabs} />
+
+            {sets.length > 0 && (
+              <section className="flex flex-col gap-4" aria-labelledby="topic-tests">
+                <div className="flex items-center justify-between gap-4">
+                  <h2 id="topic-tests" className="text-[1.375rem] leading-7">
+                    Topic-wise tests <span className="text-muted font-normal text-base">({topicQuestions} Qs · {topicMinutes} Mins)</span>
+                  </h2>
+                  <Link href="/concepts#topic-tests" className="shrink-0 text-xs font-medium text-brand hover:underline">All {setTotal} topics →</Link>
                 </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {sets.map((s) => (
+                    <Link key={s.code} href={`/topic-tests/${s.slug}`}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface p-4 hover:border-brand transition-colors">
+                      <span className="flex flex-col min-w-0">
+                        <span className="text-[0.8125rem] font-semibold text-ink">{s.title}</span>
+                        <span className="text-xs text-muted tabular-nums">
+                          {n(s.questions)} in bank · Free{signedIn ? '' : ' · Log in to start'}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-mono text-xs text-brand">{s.code} →</span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* Right: Employment News, papers by post, papers by organisation. */}
+          <aside className="lg:col-span-4 flex flex-col gap-6">
+            {newsAdverts.length > 0 && (
+              <Panel title="Employment News" sub={issueDates} more={['/vacancies', `All ${CURRENT_ISSUE.adverts.length}`]}>
+                <div className="divide-y divide-line">
+                  {newsAdverts.map((a) => <NewsRow key={a.n} a={a} today={today} />)}
+                </div>
+              </Panel>
+            )}
+
+            {postsByCount.length > 0 && (
+              <Panel title="Papers by post" more={['/papers', 'All']}>
+                <div className="grid grid-cols-2 gap-2 p-4">
+                  {postsByCount.map((p) => (
+                    <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`} title={p.name}
+                      className="flex items-center justify-between gap-2 rounded-sm border border-line bg-bg px-2 py-1.5 hover:border-brand">
+                      <span className="truncate text-xs text-ink">{p.short}</span>
+                      <span className="font-mono text-xs text-muted tabular-nums">{p.count}</span>
+                    </Link>
+                  ))}
+                </div>
+              </Panel>
+            )}
+
+            {topOrgs.length > 0 && (
+              <Panel title="Papers by organisation" more={['/papers', `All ${orgsWithPapers.length}`]}>
+                <div className="divide-y divide-line">
+                  {topOrgs.map((o) => {
+                    const c = byOrg.get(o.id)!;
+                    return (
+                      <Link key={o.slug} href={`/papers?org=${o.slug}`}
+                        className="flex items-center justify-between gap-3 px-6 py-2 text-xs hover:bg-bg">
+                        <span className="text-ink">{o.name}</span>
+                        <span className="text-muted tabular-nums whitespace-nowrap">
+                          {c.papers} paper{c.papers === 1 ? '' : 's'}{c.questions > 0 && <> · {n(c.questions)} Qs</>}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+                {orgsWithPapers.length > topOrgs.length && (
+                  <details className="border-t border-line">
+                    <summary className="cursor-pointer list-none px-6 py-2.5 text-xs font-medium text-brand hover:underline">
+                      Show all {orgsWithPapers.length} organisations
+                    </summary>
+                    <ul className="max-h-80 overflow-y-auto border-t border-line px-6 py-2 text-xs">
+                      {orgsWithPapers.map((o) => (
+                        <li key={o.slug} className="py-1">
+                          <Link href={`/papers?org=${o.slug}`} className="hover:text-brand">
+                            {o.name} <span className="text-muted">({byOrg.get(o.id)!.papers})</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </Panel>
+            )}
+          </aside>
+        </div>
+
+        <section className="border-t border-line pt-8 flex flex-col gap-4" aria-labelledby="why">
+          <h2 id="why" className="text-[1.375rem] leading-7">Why RuleDesk</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              ['Reference question papers', 'Reference papers from central recruitment, not made-up mocks.'],
+              ['The rule behind the answer', 'Answers cite the FR, GFR, CCS or CSMOP provision they rest on.'],
+              ['Real exam conditions', 'Timed tests with a question palette, mark for review and a submit check.'],
+              ['Know where you lost marks', 'Score, accuracy and a view of only the questions you got wrong.'],
+            ].map(([t, d]) => (
+              <div key={t} className="rounded-lg border border-line bg-surface p-4 flex flex-col gap-1">
+                <h3 className="font-sans text-[0.8125rem] font-semibold tracking-normal text-ink">{t}</h3>
+                <p className="text-xs text-muted">{d}</p>
               </div>
             ))}
           </div>
-        </Section>
-      )}
+        </section>
 
-      <Section title="Recently added papers" note="New papers are checked against the official answer key before they go up." more={['/papers', 'See all']}>
-        <div className="space-y-2.5">
-          {recent.map((p) => <PaperCard key={p.id} p={p} openAccess={openAccess} />)}
-        </div>
-      </Section>
-
-      {topOrgs.length > 0 && (
-        <Section title="Papers by organisation">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {topOrgs.map((o) => {
-              const c = byOrg.get(o.id)!;
-              return (
-                <Link key={o.slug} href={`/papers?org=${o.slug}`}
-                  className="card flex items-center gap-3 p-3 sm:p-3.5 hover:border-brand transition-colors">
-                  <span className="icon-tile bg-brand-soft text-brand"><Icon name="building" size={18} /></span>
-                  <span className="min-w-0">
-                    <span className="block font-semibold text-sm sm:text-[0.95rem] leading-tight">{o.name}</span>
-                    <span className="text-xs sm:text-sm text-muted">
-                      {c.papers} paper{c.papers === 1 ? '' : 's'}{c.questions > 0 && <> · {n(c.questions)} Qs</>}
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-          <details className="mt-4 group">
-            <summary className="cursor-pointer text-sm font-semibold text-brand list-none">
-              Show all {orgsWithPapers.length} organisations
-            </summary>
-            <ul className="mt-3 card p-4 columns-1 sm:columns-2 lg:columns-3 gap-8 text-sm">
-              {orgsWithPapers.map((o) => (
-                <li key={o.slug} className="break-inside-avoid py-1">
-                  <Link href={`/papers?org=${o.slug}`} className="hover:text-brand">
-                    {o.name} <span className="text-muted">({byOrg.get(o.id)!.papers})</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </Section>
-      )}
-
-      <Section title="Why RuleDesk">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {([
-            ['doc', 'Reference question papers', 'Reference papers from central recruitment, not made-up mocks.', 'bg-brand-soft text-brand'],
-            ['book', 'The rule behind the answer', 'Answers cite the FR, GFR, CCS or CSMOP provision they rest on.', 'bg-ok-soft text-ok'],
-            ['clock', 'Real exam conditions', 'Timed tests with a question palette, mark for review and a submit check.', 'bg-warn-soft text-warn'],
-            ['chart', 'Know where you lost marks', 'Score, accuracy and a view of only the questions you got wrong.', 'bg-review-soft text-review'],
-          ] as [IconName, string, string, string][]).map(([icon, t, d, tone]) => (
-            <div key={t} className="card p-5">
-              <span className={`icon-tile ${tone}`}><Icon name={icon} size={20} /></span>
-              <h3 className="mt-3 text-base">{t}</h3>
-              <p className="mt-1 text-sm text-muted">{d}</p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <section className="mx-auto max-w-7xl px-4 pt-10">
-        <div className="rounded-2xl bg-brand text-white px-6 py-7 sm:px-9 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div>
-            <h2 className="text-xl sm:text-2xl">Have a question paper we don&rsquo;t?</h2>
-            <p className="mt-1 text-white/85">
+        <section className="rounded-lg bg-masthead text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-[1.375rem] leading-7 text-white">Have a question paper we don&rsquo;t?</h2>
+            <p className="text-sm text-masthead-muted">
               {openAccess
                 ? 'Upload it and help other candidates prepare.'
                 : <>Upload it. Once it&rsquo;s checked, you get a week of full access.</>}
             </p>
           </div>
-          <Link href="/contribute" className="btn bg-white text-brand hover:bg-brand-soft">
+          <Link href="/contribute" className="btn shrink-0 bg-white text-[#132957] hover:bg-[#eff6ff]">
             <Icon name="upload" /> Upload a paper
           </Link>
-        </div>
-      </section>
+        </section>
+      </div>
     </>
   );
 }
 
-function Section({ title, note, more, children }: {
-  title: string; note?: string; more?: [string, string]; children: React.ReactNode;
+/** A box in the home page's right column, with a grey title bar. */
+function Panel({ title, sub, more, children }: {
+  title: string; sub?: string; more?: [string, string]; children: React.ReactNode;
 }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-10 sm:pt-12">
-      <div className="flex items-end justify-between gap-4 mb-4">
+    <section className="rounded-lg border border-line bg-surface overflow-hidden">
+      <header className="flex items-center justify-between gap-3 border-b border-line bg-muted-soft px-6 py-3">
         <div>
-          <h2 className="text-xl sm:text-[1.45rem]">{title}</h2>
-          {note && <p className="mt-1 text-sm text-muted">{note}</p>}
+          <h2 className="font-sans text-sm font-semibold tracking-normal text-ink">{title}</h2>
+          {sub && <p className="text-xs text-muted">{sub}</p>}
         </div>
-        {more && (
-          <Link href={more[0]} className="shrink-0 text-sm font-semibold text-brand hover:underline">
-            {more[1]} →
-          </Link>
-        )}
-      </div>
+        {more && <Link href={more[0]} className="shrink-0 text-xs font-medium text-brand hover:underline">{more[1]} →</Link>}
+      </header>
       {children}
     </section>
+  );
+}
+
+/** One advert in the Employment News panel, with how long is left to apply. */
+function NewsRow({ a, today }: { a: Advert; today: string }) {
+  const { status, days } = statusOf(a, today);
+  const [label, tone] = status === 'today' ? ['Today', 'bg-bad-soft text-bad']
+    : days === 1 ? ['Tomorrow', 'bg-brand-soft text-brand']
+    : [`${days} days`, status === 'soon' ? 'bg-warn-soft text-warn' : 'bg-muted-soft text-muted'];
+  const vac = /^\d+$/.test(a.vac.trim()) ? Number(a.vac) : null;
+  return (
+    <Link href={advertHref(a)} className="flex items-center justify-between gap-2 p-4 hover:bg-bg">
+      <span className="flex min-w-0 flex-col">
+        <span className="line-clamp-2 text-[0.8125rem] font-semibold leading-snug text-ink">{a.org}</span>
+        <span className="flex min-w-0 gap-1 text-xs text-muted">
+          <span className="truncate">{a.post}</span>
+          {vac !== null && <span className="shrink-0">· {vac} post{vac === 1 ? '' : 's'}</span>}
+        </span>
+      </span>
+      <span className={`shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-medium ${tone}`} title={`Last date: ${a.last}`}>{label}</span>
+    </Link>
   );
 }

@@ -19,7 +19,7 @@ const NOTES: Record<string, string> = {
 };
 
 /**
- * Phones only: Home, Papers, Tests, Discuss and More, fixed at the bottom
+ * Phones and tablets: Home, Papers, Tests, Discuss and More, fixed at the bottom
  * of the screen. More opens the rest of the menu as a list.
  */
 export default function PhoneTabs({ items }: { items: MenuItem[] }) {
@@ -56,10 +56,10 @@ export default function PhoneTabs({ items }: { items: MenuItem[] }) {
   return (
     <>
       {/* Room under the footer, so the bar never covers it. */}
-      <div aria-hidden className="h-[72px] md:hidden" />
+      <div aria-hidden className="h-[72px] lg:hidden" />
 
       {open && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="More on RuleDesk">
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="More on RuleDesk">
           <button aria-label="Close" className="absolute inset-0 bg-navy/45" onClick={() => setOpen(false)} />
           <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-surface px-4 pt-2.5 pb-[calc(84px+env(safe-area-inset-bottom))]">
             <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-line-strong" />
@@ -82,7 +82,7 @@ export default function PhoneTabs({ items }: { items: MenuItem[] }) {
 
       <nav aria-label="Main"
         style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}
-        className="fixed inset-x-0 bottom-0 z-50 grid border-t border-line bg-surface px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] shadow-[0_-6px_18px_rgba(15,27,45,.06)] md:hidden">
+        className="fixed inset-x-0 bottom-0 z-50 grid border-t border-line bg-surface px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] shadow-[0_-6px_18px_rgba(15,27,45,.06)] lg:hidden">
         {tabs.map((t) => {
           const active = t.href === tests?.href ? testsActive : isActive(t.href, path);
           return (

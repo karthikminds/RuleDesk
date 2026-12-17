@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import { Geist, Geist_Mono, Outfit } from 'next/font/google';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import './globals.css';
@@ -16,10 +16,9 @@ import AppBanner from '@/components/AppBanner';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { infoPagesPublished } from '@/lib/siteInfo';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-jakarta',
-});
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist' });
+const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
+const outfit = Outfit({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-outfit' });
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://ruledesk.in'),
@@ -35,74 +34,56 @@ export const metadata: Metadata = {
   icons: { apple: '/icons/apple-touch-icon.png' },
 };
 
-// Colours the phone's status bar and the installed app's title bar like the RuleDesk.in banner.
+// Colours the phone's status bar and the installed app's title bar in RuleDesk blue.
 export const viewport: Viewport = {
-  themeColor: '#1c3f9c',
+  themeColor: '#1d4ed8',
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${outfit.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets night mode before the page paints, so there is no white flash. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-screen flex flex-col">
         <AppBanner />
-        {/* RuleDesk.in banner: scrolls away with the page; the menu row under it stays. */}
-        <header className="bg-masthead text-white">
-          <div className="mx-auto max-w-7xl px-3 sm:px-4 h-16 sm:h-[84px] flex items-center gap-3 lg:gap-7">
-            <Link href="/" className="flex items-center gap-2.5 sm:gap-3.5 min-w-0" aria-label="RuleDesk.in home">
-              <Logo size={46} className="max-sm:hidden" inverse />
-              <Logo size={34} className="sm:hidden" inverse />
+        {/* One header row: RuleDesk.in, the menu (computers), log in and day/night. Stays on top. */}
+        <header className="sticky top-0 z-40 bg-surface border-b border-line">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:gap-6">
+            <Link href="/" className="flex items-center gap-2.5 min-w-0 lg:shrink-0" aria-label="RuleDesk.in home">
+              <Logo size={32} />
               <span className="flex flex-col gap-0.5 min-w-0">
-                <span className="font-display font-extrabold tracking-tight leading-none text-[1.3rem] sm:text-[1.875rem]">
-                  RuleDesk<span className="text-gold">.in</span>
-                </span>
-                <span className="text-[0.7rem] sm:text-[0.8rem] text-masthead-muted truncate">
-                  <span className="max-sm:hidden">Reference question papers · </span>The rule behind every answer
-                </span>
+                <span className="font-display font-semibold text-base leading-none text-ink">RuleDesk.in</span>
+                <span className="text-xs text-muted leading-tight truncate">The rule behind every answer</span>
               </span>
             </Link>
 
-            <form action="/papers" className="hidden lg:flex flex-1 max-w-[340px] ml-auto h-[42px] items-center gap-2.5 rounded-[10px] border border-white/15 bg-white/10 px-3.5 focus-within:border-gold">
-              <Icon name="search" size={18} className="text-masthead-muted" />
-              <input
-                name="q" type="search" placeholder="Search papers, posts, RD codes"
-                aria-label="Search papers"
-                className="w-full bg-transparent text-sm text-white outline-none placeholder:text-masthead-muted"
-              />
-            </form>
+            <Suspense fallback={<MainMenuFallback />}>
+              <MainMenu />
+            </Suspense>
 
-            <div className="ml-auto lg:ml-0 flex items-center gap-0.5 sm:gap-1.5 text-sm shrink-0">
-              <Link href="/papers" className="lg:hidden p-2 text-masthead-muted hover:text-white" aria-label="Search papers">
-                <Icon name="search" size={20} />
+            <div className="flex items-center gap-0.5 sm:gap-1 text-sm shrink-0">
+              <Link href="/papers" className="p-2 rounded-md text-muted hover:text-brand hover:bg-brand-soft" aria-label="Search papers" title="Search papers">
+                <Icon name="search" size={19} />
               </Link>
-              <Suspense fallback={<span className="text-masthead-muted">…</span>}>
-                <HeaderAuth tone="dark" />
+              <Suspense fallback={<span className="text-muted">…</span>}>
+                <HeaderAuth />
               </Suspense>
-              <ThemeToggle tone="dark" />
+              <ThemeToggle />
             </div>
           </div>
         </header>
 
-        {/* Main menu (Menu bar 1): a row of coloured sections on computers and tablets.
-            Phones get a tab bar at the bottom of the screen instead (PhoneTabs). */}
-        <nav className="sticky top-0 z-40 bg-surface border-b border-line shadow-[0_6px_18px_rgba(15,27,45,.05)] max-md:hidden" aria-label="Main">
-          <Suspense fallback={<MainMenuFallback />}>
-            <MainMenu />
-          </Suspense>
-        </nav>
-
         <main className="flex-1">{children}</main>
 
-        <footer className="bg-navy text-[#c5cfdc] mt-16">
+        <footer className="bg-navy text-[#cbd5e1] mt-16">
           <div className="mx-auto max-w-7xl px-4 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] text-sm">
             <div>
-              <p className="flex items-center gap-2 font-display text-lg font-extrabold text-white">
-                <Logo /> RuleDesk
+              <p className="flex items-center gap-2 font-display text-lg font-semibold text-white">
+                <Logo /> RuleDesk.in
               </p>
               <p className="mt-3 max-w-xs">
                 Reference question papers for central government recruitment, with the rule
@@ -148,8 +129,8 @@ export default function RootLayout({
               </ul>
             </div>
           </div>
-          <div className="border-t border-[#23324a]">
-            <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-[#8796ab]">© 2026 RuleDesk.in</p>
+          <div className="border-t border-[#1e293b]">
+            <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-[#94a3b8]">© 2026 RuleDesk.in</p>
           </div>
         </footer>
 

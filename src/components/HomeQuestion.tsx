@@ -21,14 +21,14 @@ export default function HomeQuestion({
   return (
     <>
       {options.length >= 2 && answer ? (
-        <div className="mt-3 space-y-2 text-[0.95rem]" role="radiogroup" aria-label="Options">
+        <div className="space-y-1.5 text-sm" role="radiogroup" aria-label="Options">
           {options.map(([l, t]) => {
             const cls = !done ? '' : l === answer ? 'ok' : l === pick ? 'bad' : '';
             return (
               <button
                 key={l} type="button" role="radio" aria-checked={pick === l} disabled={done}
                 onClick={() => setPick(l)}
-                className={`opt ${cls} w-full text-left ${done ? '' : 'cursor-pointer hover:border-brand-line'}`}
+                className={`opt ${cls} w-full text-left !py-1.5 !gap-2 ${done ? '' : 'cursor-pointer hover:border-brand'}`}
               >
                 <span className="opt-l" aria-hidden>{l}</span>
                 <span className="flex-1">{t}</span>
@@ -41,13 +41,13 @@ export default function HomeQuestion({
         </div>
       ) : (
         <button type="button" onClick={() => setPick('shown')} disabled={done}
-          className={`opt ${done ? 'ok' : 'cursor-pointer hover:border-brand-line'} mt-3 w-full text-left text-[0.95rem]`}>
+          className={`opt ${done ? 'ok' : 'cursor-pointer hover:border-brand'} w-full text-left text-sm`}>
           <span className="opt-l" aria-hidden>{done ? '✓' : '?'}</span>
           <span>{done ? answerText : 'Show the answer'}</span>
         </button>
       )}
       {done && (
-        <div className="rulebox mt-3" aria-live="polite">
+        <div className="rulebox" aria-live="polite">
           <p className="text-xs font-semibold text-brand">Rule position</p>
           <p className="mt-0.5">{rule}</p>
         </div>

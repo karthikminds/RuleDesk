@@ -1,44 +1,44 @@
 @import "tailwindcss";
 
 /*
- * RuleDesk Design 3: a clean exam-portal look.
- * Light grey page, white cards, one confident blue for actions and links,
- * green for free and correct, red for wrong, purple for "marked for review".
- * Inter for text, Plus Jakarta Sans for headings.
+ * Blue layout (Dec 17 2026, from Karthik's "Complete Blue Layout" file):
+ * slate-white page, white cards with thin borders and no shadow, one strong
+ * blue (#1D4ED8) for actions and links, deep navy for the footer and the
+ * upload banner. Outfit for headings, Geist for text, Geist Mono for codes.
  */
 :root {
-  --bg: #f5f7fb;          /* page */
-  --surface: #ffffff;     /* cards */
-  --ink: #0f1b2d;
-  --ink-2: #2b3a4f;
-  --muted: #5b6b80;
+  --bg: #f8fafc;          /* page */
+  --surface: #ffffff;     /* cards, header */
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --muted: #475569;
   --line: #e2e8f0;
-  --brand: #2155d6;       /* actions, links, current item */
-  --brand-dark: #1946b8;
+  --brand: #1d4ed8;       /* actions, links, current item */
+  --brand-dark: #1e3a8a;
   --brand-ink: #ffffff;
-  --brand-soft: #eef3ff;
-  --brand-line: #dbe6ff;
-  --buff: #eef3ff;        /* tinted panels */
-  --ok: #12945a;
-  --ok-soft: #e7f6ee;
-  --warn: #b77400;
-  --warn-soft: #fff5e0;
-  --bad: #d23b3b;
-  --bad-soft: #fdecec;
+  --brand-soft: #eff6ff;  /* hero band, tinted panels */
+  --brand-line: #dbeafe;
+  --buff: #eff6ff;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --warn: #a16207;
+  --warn-soft: #fef9c3;
+  --bad: #b91c1c;
+  --bad-soft: #fee2e2;
   --review: #6d3fd6;
   --review-soft: #f1ecfd;
-  --navy: #0f1b2d;
-  --line-strong: #cdd5e0; /* input and checkbox edges */
-  --muted-soft: #eef1f5;  /* grey tag */
-  --code-bg: #f1f4f8;
-  --rule-bg: #f7f9fc;
-  --input-bg: #fafbfd;
-  --hero-end: #f6f9ff;
+  --navy: #0f172a;        /* footer */
+  --line-strong: #cbd5e1; /* input and checkbox edges */
+  --muted-soft: #f1f5f9;  /* grey tag, table head */
+  --code-bg: #f1f5f9;
+  --rule-bg: #f8fafc;
+  --input-bg: #ffffff;
+  --hero-end: #eff6ff;
   --teal: #0d7d8c;
   --teal-soft: #e6f6f8;
-  --gold: #ffc43d;        /* ".in" and Sign up on the dark RuleDesk.in banner */
-  --masthead: #1c3f9c;    /* royal blue RuleDesk.in banner */
-  --masthead-muted: #c9d6f5; /* tagline and icons on the banner */
+  --gold: #facc15;
+  --masthead: #132957;    /* deep navy: upload banner */
+  --masthead-muted: #dbeafe;
   color-scheme: light;
 }
 
@@ -77,8 +77,8 @@
   --hero-end: #101a2c;
   --teal: #4cc3d0;
   --teal-soft: #0f2d33;
-  --gold: #ffc43d;
-  --masthead: #19347c;
+  --gold: #facc15;
+  --masthead: #152a5c;
   --masthead-muted: #bccaea;
   color-scheme: dark;
 }
@@ -116,11 +116,11 @@
   --color-masthead: var(--masthead);
   --color-masthead-muted: var(--masthead-muted);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --shadow-card: 0 1px 2px rgba(15, 27, 45, .05), 0 2px 8px rgba(15, 27, 45, .05);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, .04);
 }
 
 @layer base {
@@ -134,9 +134,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4 { text-wrap: balance; font-family: var(--font-display); letter-spacing: -0.01em; }
-h1 { font-weight: 800; }
-h2, h3 { font-weight: 700; }
+h1, h2, h3, h4 { text-wrap: balance; font-family: var(--font-display); letter-spacing: -0.01em; font-weight: 600; }
 
 ::selection { background: var(--brand-line); }
 
@@ -183,6 +181,18 @@ h2, h3 { font-weight: 700; }
 }
 .menu-link[aria-current=page] { background: var(--tint); color: var(--c); }
 
+/* Links in the header on computers (src/components/HeaderNav.tsx). */
+.head-link {
+  position: relative; display: inline-flex; align-items: center; height: 4rem; flex-shrink: 0;
+  font-size: .875rem; font-weight: 500; color: var(--muted); white-space: nowrap;
+  transition: color .1s ease-out;
+}
+.head-link:hover { color: var(--ink); }
+.head-link[aria-current=page] { color: var(--brand); }
+.head-link[aria-current=page]::after {
+  content: ''; position: absolute; inset: auto 0 -1px 0; height: 2px; border-radius: 2px; background: var(--brand);
+}
+
 /* Phone tab bar at the bottom of the screen. */
 .tab-link {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem;
@@ -202,14 +212,14 @@ h2, h3 { font-weight: 700; }
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
   box-shadow: var(--shadow-card);
 }
 
 /* Buttons. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-  border-radius: 0.5rem; padding: 0.6rem 1.1rem; font-weight: 600; font-size: 0.925rem;
+  border-radius: 0.375rem; padding: 0.6rem 1.1rem; font-weight: 500; font-size: 0.925rem;
   border: 1px solid transparent; transition: background-color .15s, border-color .15s, color .15s;
   white-space: nowrap; cursor: pointer;
 }
@@ -242,7 +252,7 @@ h2, h3 { font-weight: 700; }
 .chip {
   display: inline-flex; align-items: center; gap: .3rem;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
-  border-radius: 999px; padding: .35rem .8rem; font-size: .85rem; white-space: nowrap;
+  border-radius: .375rem; padding: .35rem .8rem; font-size: .85rem; white-space: nowrap;
   transition: border-color .15s, color .15s;
 }
 .chip:hover { border-color: var(--brand); color: var(--brand); }

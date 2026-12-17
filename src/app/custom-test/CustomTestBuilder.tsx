@@ -74,7 +74,7 @@ export default function CustomTestBuilder({
   const href = signedIn ? startHref : `/login?next=${encodeURIComponent(startHref)}`;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="mx-auto max-w-6xl px-4 pt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <section aria-labelledby="models">
         <h2 id="models" className="text-xl">1. Choose an exam model</h2>
         <p className="text-sm text-muted mt-1">
@@ -156,7 +156,7 @@ export default function CustomTestBuilder({
               <span className="text-muted">Add a topic</span>
               <select
                 value="" onChange={(e) => add(e.target.value)}
-                className="flex-1 min-w-[12rem] rounded-lg border border-line bg-surface px-3 py-2 outline-none focus:border-brand"
+                className="flex-1 min-w-0 max-w-full sm:min-w-[12rem] rounded-lg border border-line bg-surface px-3 py-2 outline-none focus:border-brand"
               >
                 <option value="">Choose a topic…</option>
                 {unused.map((t) => <option key={t.code} value={t.code}>{t.title}</option>)}

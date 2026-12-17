@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 type Show = 'all' | 'steno' | 'soon';
 const FILTERS: { key: Show; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'steno', label: '⭐ Steno & clerical' },
+  { key: 'steno', label: 'Steno & clerical' },
   { key: 'soon', label: 'Closing within 7 days' },
 ];
 
@@ -55,7 +55,7 @@ export default async function VacanciesPage({
             </div>
             <div className="card px-3 py-2.5">
               <p className="text-xl font-bold text-ink">{stenoCount}</p>
-              <p className="text-xs text-muted">⭐ Steno & clerical</p>
+              <p className="text-xs text-muted">Steno & clerical</p>
             </div>
             <div className="card px-3 py-2.5">
               <p className="text-xl font-bold text-ink">{soonCount}</p>
@@ -77,7 +77,6 @@ export default async function VacanciesPage({
           </div>
           <p className="mt-3 text-sm text-muted">
             Showing {list.length} of {all.length}. Tap a name to open its full details.
-            ⭐ marks steno, clerical, PA, PS and assistant posts.
           </p>
 
           {list.length === 0 ? (
@@ -103,7 +102,6 @@ export default async function VacanciesPage({
                         className={`border-t border-line align-top ${status === 'closed' ? 'opacity-60' : ''}`}>
                         <td className="px-3 py-2.5 text-muted">
                           {a.n}
-                          {a.star && <span className="block text-xs" title="Steno or clerical post">⭐</span>}
                         </td>
                         <td className="px-3 py-2.5">
                           <Link href={advertHref(a)} className="font-semibold text-ink hover:text-brand">{a.org}</Link>

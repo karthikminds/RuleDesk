@@ -43,7 +43,7 @@ export default function HomeTickers({ adverts, issueTitle, total, papers, today 
                 <Link key={a.n} href={advertHref(a)}
                   className="card flex w-60 shrink-0 flex-col gap-1.5 p-3 hover:border-brand transition-colors sm:w-64">
                   <span className="flex items-center justify-between gap-2 text-[0.7rem] font-semibold text-muted">
-                    <span>#{num(a.n)}{a.star && <span className="ml-1.5 text-warn">⭐ Steno</span>}</span>
+                    <span>#{num(a.n)}</span>
                     <StatusTag status={status} days={days} />
                   </span>
                   <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{a.org}</span>

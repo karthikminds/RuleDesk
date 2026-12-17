@@ -59,7 +59,6 @@ export default async function VacancyPage({ params }: Params) {
           </nav>
           <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-muted">
             <span>Advertisement #{num(a.n)}</span>
-            {a.star && <span className="text-warn">⭐ Steno / clerical</span>}
             <StatusTag status={status} days={days} />
           </p>
           <h1 className="mt-2 text-2xl sm:text-3xl">{a.org}</h1>

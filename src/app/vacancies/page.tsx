@@ -1,72 +1,107 @@
 import Link from 'next/link';
-import Icon from '@/components/Icon';
-import { safeLink, showDate, vacancyLists, type Vacancy } from '@/lib/vacancies';
+import {
+  CURRENT_ISSUE, linkText, safeLink, statusOf, todayIST,
+  type Advert, type Status,
+} from '@/lib/vacancies';
 
 export const metadata = {
   title: 'Employment vacancies',
   description:
-    'Current central government and institutional job vacancies: post, number of posts, pay level, qualification, age limit and last date, with the official notification.',
+    'Central government job vacancies from Employment News, 12–18 December 2026: post, vacancies, eligibility, age limit, last date and the official website, in tables.',
   alternates: { canonical: '/vacancies' },
 };
 
-// "Closes in N days" is worked out on each visit, so it never goes stale.
+// The status of each last date is worked out on each visit, so it never goes stale.
 export const dynamic = 'force-dynamic';
 
-function closesIn(days: number) {
-  if (days === 0) return <span className="tag tag-bad">Closes today</span>;
-  if (days <= 7) return <span className="tag tag-warn">{days === 1 ? 'Closes tomorrow' : `Closes in ${days} days`}</span>;
-  return <span className="tag tag-ok">Open</span>;
+type Show = 'all' | 'steno' | 'soon';
+const FILTERS: { key: Show; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'steno', label: '⭐ Steno & clerical' },
+  { key: 'soon', label: 'Closing within 7 days' },
+];
+
+function StatusTag({ status, days }: { status: Status; days: number | null }) {
+  switch (status) {
+    case 'closed': return <span className="tag tag-muted">Closed</span>;
+    case 'today': return <span className="tag tag-bad">Closes today</span>;
+    case 'soon':
+      return <span className="tag tag-warn">{days === 1 ? 'Closes tomorrow' : `${days} days left`}</span>;
+    case 'open': return <span className="tag tag-ok">Open</span>;
+    default: return <span className="tag tag-brand">See last date</span>;
+  }
 }
 
-function Row({ label, value }: { label: string; value?: string }) {
-  if (!value) return null;
+function Website({ site }: { site: string }) {
+  const link = safeLink(site);
+  if (!link) return <span className="break-words">{site}</span>;
   return (
-    <div className="min-w-0">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-sm text-ink-2 break-words">{value}</dd>
-    </div>
+    <a href={link} target="_blank" rel="noopener noreferrer nofollow"
+      className="break-all font-medium text-brand hover:underline">
+      {linkText(site)}
+    </a>
   );
 }
 
-function VacancyCard({ v, days, closed = false }: { v: Vacancy; days: number; closed?: boolean }) {
-  const link = safeLink(v.link);
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <article className="card p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <tr className="border-t border-line first:border-t-0">
+      <th scope="row"
+        className="w-[34%] bg-bg px-3 py-2.5 text-left align-top text-xs font-semibold text-muted sm:w-44 sm:text-sm">
+        {label}
+      </th>
+      <td className="px-3 py-2.5 align-top text-sm text-ink-2 break-words">{children}</td>
+    </tr>
+  );
+}
+
+function AdvertDetail({ a, today }: { a: Advert; today: string }) {
+  const { status, days } = statusOf(a, today);
+  return (
+    <section id={`ad-${a.n}`} className="card scroll-mt-24 overflow-hidden">
+      <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
         <div className="min-w-0">
-          <p className="text-sm text-muted">{v.organisation}</p>
-          <h2 className="mt-0.5 text-lg font-bold text-ink">{v.post}</h2>
+          <p className="text-xs font-semibold text-muted">
+            #{String(a.n).padStart(3, '0')}
+            {a.star && <span className="ml-2 text-warn">⭐ Steno / clerical</span>}
+          </p>
+          <h3 className="mt-0.5 text-base font-bold text-ink sm:text-lg">{a.org}</h3>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {closed ? <span className="tag tag-muted">Closed</span> : closesIn(days)}
-          {v.posts && <span className="tag tag-brand">Posts: {v.posts}</span>}
-        </div>
+        <StatusTag status={status} days={days} />
+      </header>
+      <table className="w-full table-fixed border-collapse">
+        <tbody>
+          <DetailRow label="Post(s)">{a.post}</DetailRow>
+          <DetailRow label="Total vacancies">{a.vac}</DetailRow>
+          <DetailRow label="Eligibility">{a.elig}</DetailRow>
+          <DetailRow label="Age limit">{a.age}</DetailRow>
+          <DetailRow label="Last date to apply">
+            <span className="font-semibold text-ink">{a.last}</span>
+          </DetailRow>
+          <DetailRow label="Official website"><Website site={a.site} /></DetailRow>
+          <DetailRow label="Employment News">Page {a.page}</DetailRow>
+        </tbody>
+      </table>
+      <div className="border-t border-line px-4 py-2 text-right">
+        <a href="#list" className="text-xs font-medium text-brand hover:underline">Back to the list ↑</a>
       </div>
-
-      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
-        <Row label="Last date" value={showDate(v.lastDate)} />
-        <Row label="Pay" value={v.pay} />
-        <Row label="Qualification" value={v.qualification} />
-        <Row label="Age limit" value={v.age} />
-        <Row label="Place of posting" value={v.location} />
-        <Row label="How to apply" value={v.mode} />
-        <Row label="Notified in" value={v.source} />
-      </dl>
-
-      {v.note && <p className="mt-3 text-sm text-muted">{v.note}</p>}
-
-      {link && (
-        <a href={link} target="_blank" rel="noopener noreferrer nofollow"
-          className="btn btn-outline btn-sm mt-4">
-          Official notification <Icon name="arrow" size={15} />
-        </a>
-      )}
-    </article>
+    </section>
   );
 }
 
-export default function VacanciesPage() {
-  const { open, closed } = vacancyLists();
+export default async function VacanciesPage({
+  searchParams,
+}: { searchParams: Promise<{ show?: string }> }) {
+  const sp = await searchParams;
+  const show: Show = sp.show === 'steno' || sp.show === 'soon' ? sp.show : 'all';
+  const today = todayIST();
+  const issue = CURRENT_ISSUE;
+  const all = issue.adverts;
+
+  const closingSoon = (a: Advert) => ['today', 'soon'].includes(statusOf(a, today).status);
+  const soonCount = all.filter(closingSoon).length;
+  const stenoCount = all.filter((a) => a.star).length;
+  const list = all.filter((a) => (show === 'steno' ? a.star : show === 'soon' ? closingSoon(a) : true));
 
   return (
     <>
@@ -78,51 +113,101 @@ export default function VacanciesPage() {
           </nav>
           <h1 className="mt-3 text-2xl sm:text-3xl">Employment vacancies</h1>
           <p className="text-muted mt-2 max-w-2xl">
-            Current openings in central government offices and institutions, with the post, pay,
-            eligibility and last date in one place. Always read the official notification before
-            you apply.
+            Every recruitment advertisement in {issue.title} ({issue.volume}), with the post,
+            vacancies, eligibility, age limit, last date and official website. Always read the
+            official notification before you apply.
           </p>
+
+          <div className="mt-4 grid max-w-xl grid-cols-3 gap-2">
+            <div className="card px-3 py-2.5">
+              <p className="text-xl font-bold text-ink">{all.length}</p>
+              <p className="text-xs text-muted">Advertisements</p>
+            </div>
+            <div className="card px-3 py-2.5">
+              <p className="text-xl font-bold text-ink">{stenoCount}</p>
+              <p className="text-xs text-muted">⭐ Steno & clerical</p>
+            </div>
+            <div className="card px-3 py-2.5">
+              <p className="text-xl font-bold text-ink">{soonCount}</p>
+              <p className="text-xs text-muted">Closing in 7 days</p>
+            </div>
+          </div>
         </div>
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-6">
-        {open.length === 0 ? (
-          <div className="card p-6 sm:p-8 text-center">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-teal-soft text-teal">
-              <Icon name="briefcase" size={24} />
-            </span>
-            <p className="mt-3 font-semibold text-ink">New vacancies will be listed here soon.</p>
-            <p className="mt-1 text-sm text-muted">
-              Meanwhile, practise with previous question papers for the posts you are aiming for.
-            </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <Link href="/papers" className="btn btn-primary btn-sm">Browse question papers</Link>
-              <Link href="/pay-calculator" className="btn btn-ghost btn-sm">Pay calculator</Link>
-            </div>
+        <section id="list" className="scroll-mt-24">
+          <div className="flex flex-wrap items-center gap-2">
+            {FILTERS.map((f) => (
+              <Link key={f.key} href={f.key === 'all' ? '/vacancies' : `/vacancies?show=${f.key}`}
+                scroll={false} className={`chip ${show === f.key ? 'on' : ''}`}>
+                {f.label}
+              </Link>
+            ))}
           </div>
-        ) : (
-          <>
-            <p className="mb-3 text-sm text-muted">
-              {open.length === 1 ? '1 vacancy open' : `${open.length} vacancies open`}, closing soonest first.
-            </p>
-            <div className="grid gap-3">
-              {open.map(({ v, days }) => <VacancyCard key={v.id} v={v} days={days} />)}
-            </div>
-          </>
-        )}
+          <p className="mt-3 text-sm text-muted">
+            Showing {list.length} of {all.length}. Tap a name for the full details.
+            ⭐ marks steno, clerical, PA, PS and assistant posts.
+          </p>
 
-        {closed.length > 0 && (
+          {list.length === 0 ? (
+            <div className="card mt-3 p-6 text-center text-sm text-muted">
+              Nothing in this list right now.
+            </div>
+          ) : (
+            <div className="card mt-3 overflow-x-auto">
+              <table className="w-full min-w-[28rem] border-collapse text-sm">
+                <thead>
+                  <tr className="bg-bg text-left text-xs uppercase tracking-wide text-muted">
+                    <th scope="col" className="w-11 px-3 py-2.5 font-semibold">#</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Organisation and post</th>
+                    <th scope="col" className="hidden w-24 px-3 py-2.5 font-semibold sm:table-cell">Vacancies</th>
+                    <th scope="col" className="w-36 px-3 py-2.5 font-semibold sm:w-48">Last date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((a) => {
+                    const { status, days } = statusOf(a, today);
+                    return (
+                      <tr key={a.n}
+                        className={`border-t border-line align-top ${status === 'closed' ? 'opacity-60' : ''}`}>
+                        <td className="px-3 py-2.5 text-muted">
+                          {a.n}
+                          {a.star && <span className="block text-xs" title="Steno or clerical post">⭐</span>}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <a href={`#ad-${a.n}`} className="font-semibold text-ink hover:text-brand">{a.org}</a>
+                          <p className="mt-0.5 text-ink-2">{a.post}</p>
+                          <p className="mt-0.5 text-xs text-muted sm:hidden">Vacancies: {a.vac}</p>
+                        </td>
+                        <td className="hidden px-3 py-2.5 text-ink-2 sm:table-cell">{a.vac}</td>
+                        <td className="px-3 py-2.5">
+                          <p className="text-ink-2">{a.last}</p>
+                          <div className="mt-1"><StatusTag status={status} days={days} /></div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {list.length > 0 && (
           <section className="mt-8">
-            <h2 className="mb-3 text-lg font-bold text-ink">Recently closed</h2>
-            <div className="grid gap-3 opacity-80">
-              {closed.map(({ v, days }) => <VacancyCard key={v.id} v={v} days={days} closed />)}
+            <h2 className="mb-3 text-lg font-bold text-ink">Full details</h2>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {list.map((a) => <AdvertDetail key={a.n} a={a} today={today} />)}
             </div>
           </section>
         )}
 
         <p className="mt-6 text-xs text-muted">
-          RuleDesk lists these openings for information only and is not the recruiting body. The
-          official notification decides eligibility, dates and how to apply.
+          Source: {issue.title} ({issue.volume}). RuleDesk lists these openings for information
+          only and is not the recruiting body. The official notification decides eligibility,
+          dates and how to apply. A website opens as a link only where the advertisement gives a
+          secure (https) address; other addresses are shown as text.
         </p>
       </div>
     </>

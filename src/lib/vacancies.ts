@@ -1,42 +1,41 @@
 /**
  * Employment vacancies shown on /vacancies.
  *
- * Add one entry per notified post. Dates are written as 'YYYY-MM-DD' (India time).
- * An entry drops off the open list the day after its last date and shows under
- * "Recently closed" for 30 days, then disappears. Links must start with https://.
+ * Each Employment News issue is one Issue, with one Advert per advertisement, copied as it is
+ * from the source file. `close` is the last date as 'YYYY-MM-DD' (India time) only where the
+ * file gives a plain date; for "within N days", "see website" and the like it is null and the
+ * page shows the file's own words. Only https links are made clickable.
  */
-export type Vacancy = {
-  /** Short unique id, e.g. 'ssc-steno-2027'. */
-  id: string;
-  /** Recruiting organisation, e.g. 'Staff Selection Commission'. */
-  organisation: string;
-  /** Post name, e.g. 'Stenographer Grade C'. */
+import { ISSUE_12_18_DEC_2026 } from './vacancyData';
+
+export type Advert = {
+  /** Number in the issue, 1, 2, 3 ... */
+  n: number;
+  /** Steno / clerical / PA / PS / Assistant post. */
+  star: boolean;
+  org: string;
   post: string;
-  /** Number of posts, as notified ('12', '120 (UR 50, OBC 32, ...)', 'Not stated'). */
-  posts?: string;
-  /** Pay level or scale, e.g. 'Level 6 (35,400 - 1,12,400)'. */
-  pay?: string;
-  /** Essential qualification, in a line. */
-  qualification?: string;
-  /** Age limit, e.g. '18 to 27 years (relaxation as per rules)'. */
-  age?: string;
-  /** Place of posting, e.g. 'Hyderabad' or 'All India'. */
-  location?: string;
-  /** How to apply: 'Online', 'Offline (by post)', 'Email'. */
-  mode?: string;
-  /** Where it was notified, e.g. 'Employment News 12-18 Dec 2026'. */
-  source?: string;
-  /** Last date to apply, 'YYYY-MM-DD'. */
-  lastDate: string;
-  /** Official notification or apply page. */
-  link?: string;
-  /** Anything else worth knowing, in a line. */
-  note?: string;
+  /** Total vacancies, as written. */
+  vac: string;
+  elig: string;
+  age: string;
+  /** Last date to apply, as written. */
+  last: string;
+  /** Last date as 'YYYY-MM-DD' where the file gives a plain date, else null. */
+  close: string | null;
+  /** Official website or contact, as written. */
+  site: string;
+  /** Page in Employment News. */
+  page: number;
 };
 
-export const VACANCIES: Vacancy[] = [
-  // Vacancy details go here.
-];
+export type Issue = {
+  title: string;
+  volume: string;
+  adverts: Advert[];
+};
+
+export const CURRENT_ISSUE: Issue = ISSUE_12_18_DEC_2026;
 
 /** Today's date in India, as 'YYYY-MM-DD'. */
 export function todayIST(now = new Date()): string {
@@ -48,16 +47,9 @@ export function daysUntil(date: string, today = todayIST()): number {
   return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
 }
 
-/** '17 Dec 2026' from '2026-12-17'. */
-export function showDate(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-}
-
-/** Only plain https links are shown. */
+/** Only plain https links are made clickable. */
 export function safeLink(url?: string): string | null {
-  if (!url) return null;
+  if (!url || !/^https:\/\/\S+$/.test(url)) return null;
   try {
     const u = new URL(url);
     return u.protocol === 'https:' ? u.toString() : null;
@@ -66,10 +58,18 @@ export function safeLink(url?: string): string | null {
   }
 }
 
-/** Open vacancies (soonest last date first) and those closed in the last 30 days. */
-export function vacancyLists(list: Vacancy[] = VACANCIES, today = todayIST()) {
-  const withDays = list.map((v) => ({ v, days: daysUntil(v.lastDate, today) }));
-  const open = withDays.filter((x) => x.days >= 0).sort((a, b) => a.days - b.days);
-  const closed = withDays.filter((x) => x.days < 0 && x.days >= -30).sort((a, b) => b.days - a.days);
-  return { open, closed };
+/** 'pharma-dept.gov.in/recruitment' from 'https://pharma-dept.gov.in/recruitment'. */
+export function linkText(url: string): string {
+  return url.replace(/^https:\/\//, '').replace(/\/$/, '');
+}
+
+export type Status = 'closed' | 'today' | 'soon' | 'open' | 'check';
+
+export function statusOf(a: Advert, today = todayIST()): { status: Status; days: number | null } {
+  if (!a.close) return { status: 'check', days: null };
+  const days = daysUntil(a.close, today);
+  if (days < 0) return { status: 'closed', days };
+  if (days === 0) return { status: 'today', days };
+  if (days <= 7) return { status: 'soon', days };
+  return { status: 'open', days };
 }

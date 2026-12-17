@@ -130,8 +130,9 @@ export default async function Home() {
     sets = FEATURED_SETS
       .map((c) => all.find((s) => s.code === c))
       .filter((s): s is TopicSet => Boolean(s))
-      .map((s) => ({ ...s, questions: counts.get(s.code) ?? 0 }))
-      .filter((s) => s.questions > 0);
+      // If the counts don't come back in time, still list the topics, without a count.
+      .map((s) => ({ ...s, questions: counts.size ? counts.get(s.code) ?? 0 : -1 }))
+      .filter((s) => s.questions !== 0);
   }
 
   const [{ data: { user } }, flags] = await Promise.all([supabase.auth.getUser(), navFlags()]);
@@ -299,7 +300,7 @@ export default async function Home() {
                       <span className="flex flex-col min-w-0">
                         <span className="text-[0.8125rem] font-semibold text-ink">{s.title}</span>
                         <span className="text-xs text-muted tabular-nums">
-                          {n(s.questions)} in bank · Free{signedIn ? '' : ' · Log in to start'}
+                          {s.questions > 0 ? `${n(s.questions)} in bank · ` : ''}Free{signedIn ? '' : ' · Log in to start'}
                         </span>
                       </span>
                       <span className="shrink-0 font-mono text-xs text-brand">{s.code} →</span>

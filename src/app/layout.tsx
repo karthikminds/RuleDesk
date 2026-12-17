@@ -57,7 +57,7 @@ export default function RootLayout({
               <Logo size={32} />
               <span className="flex flex-col gap-0.5 min-w-0">
                 <span className="font-display font-semibold text-base leading-none text-ink">RuleDesk.in</span>
-                <span className="text-xs text-muted leading-tight truncate">The rule behind every answer</span>
+                <span className="text-xs text-muted leading-tight truncate lg:max-xl:hidden">The rule behind every answer</span>
               </span>
             </Link>
 

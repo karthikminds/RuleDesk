@@ -57,7 +57,7 @@ export default function RecentPapers({ tabs }: { tabs: RecentTab[] }) {
                   <span className="font-mono text-xs text-brand whitespace-nowrap">{r.code}</span>
                 </td>
                 <td className="px-3 sm:px-4 py-3">
-                  <Link href={`/paper/${r.slug}`} className="text-[0.8125rem] font-semibold leading-snug text-ink hover:text-brand">
+                  <Link href={`/paper/${r.slug}`} className="block text-[0.8125rem] font-semibold leading-snug text-ink hover:text-brand">
                     {r.title}
                   </Link>
                   <span className="mt-0.5 block text-xs text-muted md:hidden">

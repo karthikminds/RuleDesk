@@ -4,8 +4,10 @@ import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { isActive, type MenuItem } from './menuItems';
 
-// Shorter names where the menu's own name is too long for one header row.
+// Shorter names so the menu fits one header row: VERY_SHORT on small computer screens
+// (1024-1279px), SHORT from 1280px up.
 const SHORT: Record<string, string> = { '/vacancies': 'Vacancies' };
+const VERY_SHORT: Record<string, string> = { ...SHORT, '/concepts': 'Topics', '/discuss': 'Discussion' };
 
 /**
  * The main menu as plain links in the header row, on computers (lg and up).
@@ -14,11 +16,12 @@ const SHORT: Record<string, string> = { '/vacancies': 'Vacancies' };
 export default function HeaderNav({ items }: { items: MenuItem[] }) {
   const path = usePathname() ?? '/';
   return (
-    <nav aria-label="Main" className="no-scrollbar hidden lg:flex min-w-0 items-center gap-5 xl:gap-6 overflow-x-auto">
+    <nav aria-label="Main" className="no-scrollbar hidden lg:flex min-w-0 items-center gap-4 xl:gap-6 overflow-x-auto">
       {items.map((item) => (
         <Link key={item.href} href={item.href} className="head-link"
           aria-current={isActive(item.href, path) ? 'page' : undefined}>
-          {SHORT[item.href] ?? item.label}
+          <span className="xl:hidden">{VERY_SHORT[item.href] ?? item.label}</span>
+          <span className="max-xl:hidden">{SHORT[item.href] ?? item.label}</span>
           <Pending />
         </Link>
       ))}

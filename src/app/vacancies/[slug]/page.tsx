@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { StatusTag, Website } from '@/components/VacancyBits';
+import ShareButtons from '@/components/ShareButtons';
 import {
   CURRENT_ISSUE, advertHref, advertSlug, findAdvert, safeLink, statusOf, todayIST,
 } from '@/lib/vacancies';
@@ -64,11 +65,18 @@ export default async function VacancyPage({ params }: Params) {
           <h1 className="mt-2 text-2xl sm:text-3xl">{a.org}</h1>
           <p className="mt-2 text-ink-2 max-w-3xl">{a.post}</p>
           <p className="mt-2 text-sm text-muted">{issue.title} ({issue.volume}), page {a.page}</p>
-          {link && (
-            <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-primary mt-4">
-              Open the official website ↗
-            </a>
-          )}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {link && (
+              <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-primary btn-sm">
+                Open the official website ↗
+              </a>
+            )}
+            <ShareButtons
+              title={`${a.org} vacancy`}
+              text={`${a.org}: ${a.post.length > 120 ? `${a.post.slice(0, 117)}...` : a.post}. Last date: ${a.last}. Full details on RuleDesk:`}
+              path={advertHref(a)}
+            />
+          </div>
         </div>
       </div>
 

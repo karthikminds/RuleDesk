@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { StatusTag } from '@/components/VacancyBits';
+import ShareButtons from '@/components/ShareButtons';
 import { CURRENT_ISSUE, advertHref, statusOf, todayIST, type Advert } from '@/lib/vacancies';
 
 export const metadata = {
@@ -47,6 +48,13 @@ export default async function VacanciesPage({
             vacancies, eligibility, age limit, last date and official website. Always read the
             official notification before you apply.
           </p>
+          <div className="mt-3">
+            <ShareButtons
+              title="Employment vacancies"
+              text={`All ${all.length} job vacancies from ${issue.title}, with last dates and full details, on RuleDesk:`}
+              path="/vacancies"
+            />
+          </div>
 
           <div className="mt-4 grid max-w-xl grid-cols-3 gap-2">
             <div className="card px-3 py-2.5">

@@ -7,7 +7,7 @@ import Icon from './Icon';
  * still. It scrolls away with the page, so it never covers content.
  * To take it down, set APP_BANNER_LIVE to false.
  */
-export const APP_BANNER_LIVE = true;
+export const APP_BANNER_LIVE = false;
 
 const MESSAGE = 'RuleDesk Android app is releasing soon on Google Play Store';
 // Copies of the message in each half of the moving track: enough to fill a wide screen.

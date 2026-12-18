@@ -314,22 +314,6 @@ h1, h2, h3, h4 { text-wrap: balance; font-family: var(--font-display); letter-sp
   &::-webkit-scrollbar { display: none; }
 }
 
-/* "App releasing soon" strip: the message slides right to left in a loop.
-   The track holds two identical halves, so moving it by half its width
-   brings it back to the same picture with no jump. Stops while hovered. */
-@keyframes app-banner-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.app-banner-track { animation: app-banner-scroll 40s linear infinite; }
-.app-banner:hover .app-banner-track { animation-play-state: paused; }
-/* People who ask their device for less motion get the message standing still. */
-.app-banner-static { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .app-banner-track { display: none; }
-  .app-banner-static { display: flex; }
-}
-
 /* Moving rows of cards on the home page (src/components/Marquee.tsx). */
 @keyframes marquee-scroll {
   from { transform: translateX(0); }

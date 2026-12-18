@@ -1,14 +1,16 @@
 import { cache } from 'react';
+import { cookies } from 'next/headers';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { rpcFlag } from '@/lib/rpcFlag';
+import { anonClient, publicCached } from '@/lib/publicCache';
 
-/**
- * The switches the header and footer menus depend on, read once per
- * request. The menu shows its links in up to three places (desktop, phone,
- * footer), and each used to ask the database on its own.
- */
-export const navFlags = cache(async () => {
-  const supabase = await createClient();
+type NavFlags = {
+  topicTests: boolean; customTests: boolean; openAccess: boolean;
+  discussions: boolean; plans: boolean; plansInMenu: boolean;
+};
+
+async function readFlags(supabase: SupabaseClient): Promise<NavFlags> {
   const [topicTests, customTests, openAccess, discussions, plans] = await Promise.all([
     rpcFlag(supabase, 'topic_tests_visible'),
     rpcFlag(supabase, 'custom_tests_visible'),
@@ -25,4 +27,35 @@ export const navFlags = cache(async () => {
     if (data) plansInMenu = String(data.value).toLowerCase() === 'true';
   }
   return { topicTests, customTests, openAccess, discussions, plans, plansInMenu };
+}
+
+/** True when the request carries a Supabase session cookie. */
+export const hasSessionCookie = cache(async () =>
+  (await cookies()).getAll().some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token')),
+);
+
+/**
+ * The switches the header and footer menus depend on, read once per
+ * request. The menu shows its links in up to three places (desktop, phone,
+ * footer), and each used to ask the database on its own.
+ *
+ * A signed-in visitor reads them live (an admin may preview switched-off
+ * features). A signed-out visitor sees what every signed-out visitor sees,
+ * so that answer is kept for a minute instead of asked on every page.
+ */
+export const navFlags = cache(async (): Promise<NavFlags> => {
+  if (await hasSessionCookie()) return readFlags(await createClient());
+  try {
+    return await publicCached('nav-flags', async () => {
+      const flags = await readFlags(anonClient());
+      // rpcFlag reads an error as "no". Don't keep a menu with its links
+      // missing for a minute because of one network hiccup.
+      if (!flags.openAccess && !flags.topicTests && !flags.customTests && !flags.discussions) {
+        throw new Error('switches not read');
+      }
+      return flags;
+    });
+  } catch {
+    return readFlags(await createClient());
+  }
 });

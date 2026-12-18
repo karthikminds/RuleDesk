@@ -8,8 +8,10 @@ import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { EXAM_MODELS } from '@/lib/customTests';
 import { navFlags } from '@/lib/navFlags';
 import { createClient } from '@/lib/supabase/server';
-import { isOpenAccess } from '@/lib/trial';
-import { topicSetCounts, topicSettings, topicTestsVisible, type TopicSet } from '@/lib/topicTests';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { currentUser } from '@/lib/currentUser';
+import { anonClient, publicCached } from '@/lib/publicCache';
+import { type TopicSet } from '@/lib/topicTests';
 import { advertHref, CURRENT_ISSUE, statusOf, todayIST, type Advert } from '@/lib/vacancies';
 
 export const metadata = { alternates: { canonical: '/' } };
@@ -51,29 +53,100 @@ const TICKER_CARDS = 20;
 
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-IN');
 
+type TopicConfig = { questions: number; minutes: number };
+type HomeData = {
+  paperRows: unknown[]; orgs: unknown[]; latest: unknown[]; postCounts: number[];
+  setRows: TopicSet[]; setCounts: [string, number][]; topicConfig: TopicConfig;
+};
+type Qotd = { hit: Hit | null; options: [string, string][] };
+
+const head = { count: 'exact' as const, head: true };
+const postFilter = (p: string) => `post.ilike.%${p}%,title.ilike.%${p}%`;
+
+/** Everything on the home page that is the same for every visitor. */
+async function loadHome(db: SupabaseClient, strict: boolean): Promise<HomeData> {
+  const pick = <T,>(r: { data: unknown; error: unknown }, empty: T): T => {
+    if (r.error && strict) throw r.error;
+    return r.error ? empty : (r.data as T | null) ?? empty;
+  };
+  const [paperRows, orgs, latest, postCounts, setRows, counts, config] = await Promise.all([
+    db.from('papers').select('code,org_id,paper_type,question_count').eq('status', 'published').range(0, 9999)
+      .then((r) => pick<unknown[]>(r, [])),
+    db.from('organisations').select('id,slug,name').order('name').then((r) => pick<unknown[]>(r, [])),
+    db.from('papers')
+      .select('id,code,slug,title,post,org_id,paper_type,question_count,duration_min,organisations(name,slug)')
+      .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
+      .order('created_at', { ascending: false }).order('code').range(0, 999)
+      .then((r) => pick<unknown[]>(r, [])),
+    Promise.all(POSTS.map(([p]) => db.from('papers').select('id', head).eq('status', 'published')
+      .not('code', 'like', CHAPTER_CODE_LIKE).or(postFilter(p))
+      .then((r) => { if (r.error && strict) throw r.error; return r.count ?? 0; }))),
+    db.from('topic_sets').select('code,slug,title,description,sort_order').order('sort_order')
+      .then((r) => pick<TopicSet[]>(r, [])),
+    db.rpc('topic_set_counts').then((r) => pick<{ code: string; questions: number }[]>(r, [])),
+    db.rpc('topic_test_config').then((r) => pick<unknown>(r, null)),
+  ]);
+  const row = (Array.isArray(config) ? config[0] : config) as Partial<TopicConfig> | null;
+  return {
+    paperRows, orgs, latest, postCounts, setRows,
+    setCounts: counts.map((c) => [c.code, Number(c.questions)] as [string, number]),
+    topicConfig: {
+      questions: Number(row?.questions ?? 25) || 25,
+      minutes: Number(row?.minutes ?? 25) || 25,
+    },
+  };
+}
+
+/** Today's sample question and its options. */
+async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Promise<Qotd> {
+  const sample = await db.rpc('search_concepts', { p_query: term, p_limit: 5 });
+  if (sample.error && strict) throw sample.error;
+  const hit = ((sample.data ?? []) as Hit[]).find((h) => h.rule_citation && !h.locked && h.correct_text) ?? null;
+  let options: [string, string][] = [];
+  if (hit) {
+    const opt = await db.rpc('question_options', { p_question: hit.question_id });
+    if (opt.error && strict) throw opt.error;
+    const o = (Array.isArray(opt.data) ? opt.data[0] : opt.data) as Record<string, string | null> | null;
+    if (o) {
+      options = (['A', 'B', 'C', 'D'] as const)
+        .map((l) => [l, o[`option_${l.toLowerCase()}`] ?? ''] as [string, string])
+        .filter(([, t]) => t.trim() !== '');
+    }
+  }
+  return { hit, options };
+}
+
 export default async function Home() {
   const supabase = await createClient();
   const day = Math.floor(Date.now() / 86_400_000);
   const term = SAMPLE_TERMS[day % SAMPLE_TERMS.length];
 
-  const head = { count: 'exact' as const, head: true };
-  const postFilter = (p: string) => `post.ilike.%${p}%,title.ilike.%${p}%`;
+  // Everything starts at once. Data that is the same for every visitor comes
+  // from a copy kept for a minute (see publicCache), and falls back to a live
+  // read if that fails. The sample question is the same for everyone only
+  // while open access is on (everyone counts as premium then).
+  const flagsP = navFlags();
+  const userP = currentUser();
+  const homeP = publicCached('home', () => loadHome(anonClient(), true))
+    .catch(() => loadHome(supabase, false));
+  const qotdP = flagsP
+    .then((f) => (f.openAccess
+      ? publicCached(`qotd:${term}`, () => loadQotd(anonClient(), term, true))
+      : loadQotd(supabase, term, false)))
+    .catch(() => loadQotd(supabase, term, false));
+  // Signed-out visitors can't read the board, so they get no count.
+  const plansP = flagsP.then(async (f) => (!f.plans ? null
+    : ((await supabase.from('plans').select('price_paise').eq('is_active', true).gt('price_paise', 0)
+        .order('price_paise').limit(1)).data?.[0]?.price_paise ?? null)));
+  const discussionP = Promise.all([flagsP, userP]).then(async ([f, u]) => (!f.discussions ? null : !u ? 0
+    : (await supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible')).count ?? 0));
 
-  const [
-    { data: paperRows }, { data: orgs }, { data: latest }, { data: sample },
-    openAccess, topicsVisible, postCounts,
-  ] = await Promise.all([
-    supabase.from('papers').select('code,org_id,paper_type,question_count').eq('status', 'published').range(0, 9999),
-    supabase.from('organisations').select('id,slug,name').order('name'),
-    supabase.from('papers')
-      .select('id,code,slug,title,post,org_id,paper_type,question_count,duration_min,organisations(name,slug)')
-      .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
-      .order('created_at', { ascending: false }).order('code').range(0, 999),
-    supabase.rpc('search_concepts', { p_query: term, p_limit: 5 }),
-    isOpenAccess(supabase),
-    topicTestsVisible(supabase),
-    Promise.all(POSTS.map(([p]) => supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).or(postFilter(p)))),
-  ]);
+  const [home, flags, user, qotdData, plansFrom, discussionCount] =
+    await Promise.all([homeP, flagsP, userP, qotdP, plansP, discussionP]);
+  const { paperRows, orgs, latest } = home;
+  const openAccess = flags.openAccess;
+  const topicsVisible = flags.topicTests;
+  const postCounts = home.postCounts.map((count) => ({ count }));
 
   // Moving vacancy cards: adverts still open, the ones closing soonest first.
   const today = todayIST();
@@ -118,15 +191,11 @@ export default async function Home() {
   let topicMinutes = 25;
   let topicQuestions = 25;
   if (topicsVisible) {
-    const [{ data: setRows }, counts, settings] = await Promise.all([
-      supabase.from('topic_sets').select('code,slug,title,description,sort_order').order('sort_order'),
-      topicSetCounts(supabase),
-      topicSettings(supabase),
-    ]);
-    const all = (setRows ?? []) as TopicSet[];
+    const all = home.setRows;
+    const counts = new Map(home.setCounts);
     setTotal = all.length;
-    topicMinutes = settings.minutes;
-    topicQuestions = settings.questions;
+    topicMinutes = home.topicConfig.minutes;
+    topicQuestions = home.topicConfig.questions;
     sets = FEATURED_SETS
       .map((c) => all.find((s) => s.code === c))
       .filter((s): s is TopicSet => Boolean(s))
@@ -135,27 +204,10 @@ export default async function Home() {
       .filter((s) => s.questions !== 0);
   }
 
-  const [{ data: { user } }, flags] = await Promise.all([supabase.auth.getUser(), navFlags()]);
   const signedIn = Boolean(user);
   const customVisible = flags.customTests;
-  // Signed-out visitors can't read the board, so they get no count.
-  const plansFrom = !flags.plans ? null
-    : ((await supabase.from('plans').select('price_paise').eq('is_active', true).gt('price_paise', 0)
-        .order('price_paise').limit(1)).data?.[0]?.price_paise ?? null);
-  const discussionCount = !flags.discussions ? null : !signedIn ? 0
-    : (await supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible')).count ?? 0;
-
-  const hit = ((sample ?? []) as Hit[]).find((h) => h.rule_citation && !h.locked && h.correct_text);
-  let hitOptions: [string, string][] = [];
-  if (hit) {
-    const { data: opt } = await supabase.rpc('question_options', { p_question: hit.question_id });
-    const o = (Array.isArray(opt) ? opt[0] : opt) as Record<string, string | null> | null;
-    if (o) {
-      hitOptions = (['A', 'B', 'C', 'D'] as const)
-        .map((l) => [l, o[`option_${l.toLowerCase()}`] ?? ''] as [string, string])
-        .filter(([, t]) => t.trim() !== '');
-    }
-  }
+  const hit = qotdData.hit;
+  const hitOptions = qotdData.options;
   // Some papers print the letter inside the option ("b) ..."); the card shows its own letters.
   const optText = (l: string, t: string) => t.replace(new RegExp(`^\\s*\\(?${l}\\s*[).:]\\s*`, 'i'), '');
 

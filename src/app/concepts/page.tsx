@@ -3,8 +3,11 @@ import { createClient } from '@/lib/supabase/server';
 import { navFlags } from '@/lib/navFlags';
 import TopicTestSections from '@/components/TopicTestSections';
 import { chapterLabel, type Chapter, type ChapterGroup } from '@/lib/chapters';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { currentUser } from '@/lib/currentUser';
+import { anonClient, publicCached } from '@/lib/publicCache';
 import {
-  topicSetCounts, topicSettings, topicTestsLive, topicTestsVisible, type TopicSet,
+  type TopicSet,
 } from '@/lib/topicTests';
 
 export const metadata = { title: 'Topics & concepts', alternates: { canonical: '/concepts' } };
@@ -20,6 +23,33 @@ type Hit = {
 };
 
 
+type ConceptsData = {
+  chapters: Chapter[]; sets: TopicSet[]; counts: [string, number][];
+  live: boolean; questions: number; minutes: number;
+};
+
+async function loadConcepts(db: SupabaseClient, strict: boolean): Promise<ConceptsData> {
+  const check = <T,>(r: { data: unknown; error: unknown }, empty: T): T => {
+    if (r.error && strict) throw r.error;
+    return r.error ? empty : (r.data as T | null) ?? empty;
+  };
+  const [chapters, sets, counts, config] = await Promise.all([
+    db.rpc('concept_chapters').then((r) => check<Chapter[]>(r, [])),
+    db.from('topic_sets').select('code,slug,title,description,sort_order,topic_codes').order('sort_order')
+      .then((r) => check<TopicSet[]>(r, [])),
+    db.rpc('topic_set_counts').then((r) => check<{ code: string; questions: number }[]>(r, [])),
+    db.rpc('topic_test_config').then((r) => check<unknown>(r, null)),
+  ]);
+  const row = (Array.isArray(config) ? config[0] : config) as { live?: boolean; questions?: number; minutes?: number } | null;
+  return {
+    chapters, sets,
+    counts: counts.map((c) => [c.code, Number(c.questions)] as [string, number]),
+    live: Boolean(row?.live),
+    questions: Number(row?.questions ?? 25) || 25,
+    minutes: Number(row?.minutes ?? 25) || 25,
+  };
+}
+
 export default async function ConceptsPage({
   searchParams,
 }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -31,17 +61,23 @@ export default async function ConceptsPage({
   let hits: Hit[] = [];
   let error: string | null = null;
 
-  if (q) {
-    const { data, error: e } = await supabase.rpc('search_concepts', { p_query: q, p_limit: 30 });
-    if (e) error = e.message;
-    hits = (data ?? []) as Hit[];
+  // Everything starts at once. Chapters and topic sets are the same for every
+  // visitor, so they come from a copy kept for a minute (see publicCache).
+  const [search, flags, data, user] = await Promise.all([
+    q ? supabase.rpc('search_concepts', { p_query: q, p_limit: 30 }) : null,
+    navFlags(),
+    publicCached('concepts', () => loadConcepts(anonClient(), true)).catch(() => loadConcepts(supabase, false)),
+    currentUser(),
+  ]);
+  if (search) {
+    if (search.error) error = search.error.message;
+    hits = (search.data ?? []) as Hit[];
   }
-  const discuss = hits.length > 0 && (await navFlags()).discussions;
+  const discuss = hits.length > 0 && flags.discussions;
 
   // Chapter practice, grouped by the concept most of each chapter's questions belong to.
-  const { data: chapterRows } = await supabase.rpc('concept_chapters');
   const groups: ChapterGroup[] = [];
-  for (const c of (chapterRows ?? []) as Chapter[]) {
+  for (const c of data.chapters) {
     const name = c.topic_name ?? 'Other';
     let g = groups.find((x) => x.name === name);
     if (!g) { g = { name, topic_code: c.topic_code, chapters: [], questions: 0 }; groups.push(g); }
@@ -51,22 +87,15 @@ export default async function ConceptsPage({
   const fmt = (v: number) => v.toLocaleString('en-IN');
 
   // Topic-wise tests, shown here only while their switch lets this visitor see them.
-  const topicsVisible = !q && (await topicTestsVisible(supabase));
+  const topicsVisible = !q && flags.topicTests;
   let topic: null | {
     sets: TopicSet[]; counts: Map<string, number>; live: boolean;
     questions: number; minutes: number; signedIn: boolean;
   } = null;
   if (topicsVisible) {
-    const [{ data: setRows }, counts, live, settings, { data: { user } }] = await Promise.all([
-      supabase.from('topic_sets').select('code,slug,title,description,sort_order,topic_codes').order('sort_order'),
-      topicSetCounts(supabase),
-      topicTestsLive(supabase),
-      topicSettings(supabase),
-      supabase.auth.getUser(),
-    ]);
     topic = {
-      sets: (setRows ?? []) as TopicSet[], counts, live,
-      questions: settings.questions, minutes: settings.minutes, signedIn: Boolean(user),
+      sets: data.sets, counts: new Map(data.counts), live: data.live,
+      questions: data.questions, minutes: data.minutes, signedIn: Boolean(user),
     };
   }
 

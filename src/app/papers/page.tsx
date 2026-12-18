@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
-import { isOpenAccess } from '@/lib/trial';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { currentUser } from '@/lib/currentUser';
+import { navFlags } from '@/lib/navFlags';
+import { anonClient, publicCached } from '@/lib/publicCache';
 import AutoSubmitSelect from '@/components/AutoSubmit';
 import Icon from '@/components/Icon';
 import PaperCard from '@/components/PaperCard';
@@ -16,6 +19,41 @@ const PAGE_SIZE = 50;
 const SERIES: Record<string, { label: string; prefix: string }> = {
   cgl26: { label: 'SSC CGL 2026 Tier 1 (new series)', prefix: 'RD-CGL26-' },
 };
+
+type Org = { id: string; slug: string; name: string };
+type IndexData = {
+  orgs: Org[];
+  yearRows: { org_id: string; exam_year: number; question_count: number; paper_type: string }[];
+  counts: number[];
+};
+
+async function loadIndex(db: SupabaseClient, strict: boolean): Promise<IndexData> {
+  const head = { count: 'exact' as const, head: true };
+  const published = () => db.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE);
+  const count = (r: { count: number | null; error: unknown }) => {
+    if (r.error && strict) throw r.error;
+    return r.count ?? 0;
+  };
+  const [orgs, yearRows, ...counts] = await Promise.all([
+    db.from('organisations').select('id,slug,name').order('name').then((r) => {
+      if (r.error && strict) throw r.error;
+      return (r.data ?? []) as Org[];
+    }),
+    db.from('papers').select('org_id,exam_year,question_count,paper_type').eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999)
+      .then((r) => {
+        if (r.error && strict) throw r.error;
+        return (r.data ?? []) as IndexData['yearRows'];
+      }),
+    published().eq('paper_type', 'objective').then(count),
+    published().eq('paper_type', 'descriptive').then(count),
+    published().eq('paper_type', 'skill_test').then(count),
+    published().eq('focus', 'office').then(count),
+    published().eq('focus', 'technical').then(count),
+    published().eq('focus', 'general').then(count),
+    published().like('code', `${SERIES.cgl26.prefix}%`).then(count),
+  ]);
+  return { orgs, yearRows, counts: counts as number[] };
+}
 
 export default async function PapersPage({
   searchParams,
@@ -32,25 +70,16 @@ export default async function PapersPage({
 
   const supabase = await createClient();
 
-  const head = { count: 'exact' as const, head: true };
-  const [
-    { data: orgs }, { data: yearRows }, openAccess, { data: { user } },
-    { count: nObjective }, { count: nDescriptive }, { count: nSkill },
-    { count: nOffice }, { count: nTechnical }, { count: nGeneral },
-    { count: nCgl26 },
-  ] = await Promise.all([
-    supabase.from('organisations').select('id,slug,name').order('name'),
-    supabase.from('papers').select('org_id,exam_year,question_count,paper_type').eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999),
-    isOpenAccess(supabase),
-    supabase.auth.getUser(),
-    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('paper_type', 'objective'),
-    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('paper_type', 'descriptive'),
-    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('paper_type', 'skill_test'),
-    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('focus', 'office'),
-    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('focus', 'technical'),
-    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).eq('focus', 'general'),
-    supabase.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).like('code', `${SERIES.cgl26.prefix}%`),
+  // The lists and counts above the results are the same for every visitor,
+  // so they come from a copy kept for a minute (see publicCache).
+  const [index, flags, user] = await Promise.all([
+    publicCached('papers-index', () => loadIndex(anonClient(), true)).catch(() => loadIndex(supabase, false)),
+    navFlags(),
+    currentUser(),
   ]);
+  const { orgs, yearRows } = index;
+  const openAccess = flags.openAccess;
+  const [nObjective, nDescriptive, nSkill, nOffice, nTechnical, nGeneral, nCgl26] = index.counts;
   const allRows = (yearRows ?? []) as { org_id: string; exam_year: number; question_count: number; paper_type: string }[];
   // Only organisations with at least one paper a visitor can see, so the count matches the home page.
   const withPapers = new Set(allRows.map((r) => r.org_id));

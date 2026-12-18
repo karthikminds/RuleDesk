@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { currentUser } from '@/lib/currentUser';
 import { createClient } from '@/lib/supabase/server';
 import Icon from './Icon';
 import SignOutButton from './SignOutButton';
@@ -9,8 +10,7 @@ import SignOutButton from './SignOutButton';
  * tone 'dark' styles it for the dark RuleDesk.in banner.
  */
 export default async function HeaderAuth({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser();
   const dark = tone === 'dark';
 
   if (!user) {
@@ -36,6 +36,7 @@ export default async function HeaderAuth({ tone = 'light' }: { tone?: 'light' | 
     );
   }
 
+  const supabase = await createClient();
   const { data: profile } = await supabase
     .from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
 

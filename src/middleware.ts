@@ -26,7 +26,11 @@ export async function middleware(request: NextRequest) {
   );
 
   // Refreshes an expiring session cookie. Must run before any redirect check.
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims checks the token's signature here, without a trip to the auth
+  // server in Tokyo on every page (it still asks the server when the project
+  // signs tokens with a shared secret).
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ?? null;
 
   const path = request.nextUrl.pathname;
   const needsUser = PROTECTED.some((p) => path === p || path.startsWith(p + '/'));

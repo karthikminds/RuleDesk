@@ -6,6 +6,7 @@ import ShareButtons from '@/components/ShareButtons';
 import {
   CURRENT_ISSUE, advertHref, advertSlug, findAdvert, safeLink, statusOf, todayIST,
 } from '@/lib/vacancies';
+import { OFFICIAL, type OfficialRecord } from '@/lib/vacancyOfficial';
 
 // The status of the last date is worked out on each visit, so it never goes stale.
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,115 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       </th>
       <td className="px-3 py-3 align-top text-sm text-ink-2 break-words sm:px-4 sm:text-[0.95rem]">{children}</td>
     </tr>
+  );
+}
+
+function ExtLink({ href, children, primary }: { href: string | null; children: React.ReactNode; primary?: boolean }) {
+  if (!href) return null;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer nofollow"
+      className={`btn btn-sm ${primary ? 'btn-primary' : 'btn-outline'}`}>
+      {children} ↗
+    </a>
+  );
+}
+
+function Official({ o }: { o: OfficialRecord | undefined }) {
+  if (!o) {
+    return (
+      <section className="card mt-6 p-4 sm:p-5" aria-labelledby="official-h">
+        <h2 id="official-h" className="text-lg">Official notification</h2>
+        <p className="mt-2 text-sm text-ink-2">
+          Official notification not found on the organisation&apos;s website yet. Please check the
+          official website above before you apply.
+        </p>
+      </section>
+    );
+  }
+  const pdf = safeLink(o.pdf);
+  const page = safeLink(o.page);
+  const apply = safeLink(o.apply);
+  const docs = (o.docs ?? []).map(([label, url]) => [label, safeLink(url)] as const).filter(([, u]) => u);
+  const posts = o.posts ?? [];
+  const hasCol = (k: 'vac' | 'pay' | 'age' | 'qual') => posts.some((p) => p[k]);
+  const cols = (['vac', 'pay', 'age', 'qual'] as const).filter(hasCol);
+  const colName = { vac: 'Vacancies', pay: 'Pay', age: 'Age limit', qual: 'Qualification' };
+  return (
+    <section className="card mt-6 overflow-hidden" aria-labelledby="official-h">
+      <div className="p-4 sm:p-5">
+        <h2 id="official-h" className="text-lg">Official notification</h2>
+        {o.ref && <p className="mt-1 text-sm text-muted">{o.ref}</p>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ExtLink href={pdf} primary>{o.pdfLabel ?? 'Official notification (PDF)'}</ExtLink>
+          {docs.map(([label, url]) => <ExtLink key={url} href={url}>{label}</ExtLink>)}
+          <ExtLink href={page} primary={!pdf}>{o.pageLabel ?? 'Official notice page'}</ExtLink>
+          {apply && apply !== page && <ExtLink href={apply}>Apply / official page</ExtLink>}
+        </div>
+        {o.scan && (
+          <p className="mt-3 text-xs text-muted">
+            The official notice is a scanned copy, so its details could not be read in full here.
+            Please read the PDF itself.
+          </p>
+        )}
+      </div>
+
+      {(o.last || o.how || o.select) && (
+        <table className="w-full table-fixed border-collapse border-t border-line">
+          <caption className="sr-only">How to apply, from the official notice</caption>
+          <tbody>
+            {o.last && <Row label="Last date (official)"><span className="font-semibold text-ink">{o.last}</span></Row>}
+            {o.how && <Row label="How to apply">{o.how}</Row>}
+            {o.select && <Row label="Selection">{o.select}</Row>}
+          </tbody>
+        </table>
+      )}
+
+      {posts.length > 0 && (
+        <div className="border-t border-line">
+          <h3 className="px-4 pt-4 text-base sm:px-5">Post-wise details</h3>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[40rem] border-collapse text-sm">
+              <caption className="sr-only">Post-wise details from the official notice</caption>
+              <thead>
+                <tr className="bg-bg text-left text-xs font-semibold text-muted">
+                  <th scope="col" className="px-3 py-2.5 sm:px-4">Post</th>
+                  {cols.map((c) => <th key={c} scope="col" className="px-3 py-2.5 sm:px-4">{colName[c]}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {posts.map((p, k) => {
+                  const doc = safeLink(p.doc);
+                  return (
+                    <tr key={k} className="border-t border-line align-top">
+                      <th scope="row" className="px-3 py-2.5 text-left font-semibold text-ink sm:px-4">
+                        {p.name}
+                        {doc && (
+                          <a href={doc} target="_blank" rel="noopener noreferrer nofollow"
+                            className="mt-1 block text-xs font-semibold text-brand hover:underline">
+                            Official PDF ↗
+                          </a>
+                        )}
+                      </th>
+                      {cols.map((c) => (
+                        <td key={c} className="px-3 py-2.5 text-ink-2 sm:px-4">
+                          {p[c] ?? <span className="text-muted">See notice</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {o.note && (
+        <p className="border-t border-line px-4 py-3 text-sm text-ink-2 sm:px-5">
+          <span className="font-semibold text-ink">Note: </span>{o.note}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -99,6 +209,8 @@ export default async function VacancyPage({ params }: Params) {
             </tbody>
           </table>
         </div>
+
+        <Official o={OFFICIAL[a.n]} />
 
         <p className="mt-4 text-xs text-muted">
           RuleDesk lists this opening for information only and is not the recruiting body. The

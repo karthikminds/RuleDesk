@@ -8,15 +8,15 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
  * 0.2 to 0.5 s; most page views can now skip it.
  *
  * A copy is fresh for a minute. After that the next visitor still gets it at
- * once while a new one is fetched in the background, so a change made in
- * admin shows on the site within a minute or two. Copies live in the
+ * once (for up to half an hour) while a new one is fetched in the background,
+ * so a change made in admin shows from the next page view after that. Copies live in the
  * Worker's memory and in Cloudflare's cache for this data centre. Errors are
  * never stored: a failed fetch is tried again on the next visit.
  */
 
 const FRESH_MS = 60_000;
-const KEEP_MS = 10 * 60_000;
-const VERSION = 'v1';
+const KEEP_MS = 30 * 60_000;
+const VERSION = 'v2';
 
 type Entry = { at: number; value: unknown };
 // Only plain data is kept between visits; a Worker must not share a pending

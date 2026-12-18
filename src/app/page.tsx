@@ -60,8 +60,6 @@ type HomeData = {
 };
 type Qotd = { hit: Hit | null; options: [string, string][] };
 
-const head = { count: 'exact' as const, head: true };
-const postFilter = (p: string) => `post.ilike.%${p}%,title.ilike.%${p}%`;
 
 /** Everything on the home page that is the same for every visitor. */
 async function loadHome(db: SupabaseClient, strict: boolean): Promise<HomeData> {
@@ -69,7 +67,7 @@ async function loadHome(db: SupabaseClient, strict: boolean): Promise<HomeData> 
     if (r.error && strict) throw r.error;
     return r.error ? empty : (r.data as T | null) ?? empty;
   };
-  const [paperRows, orgs, latest, postCounts, setRows, counts, config] = await Promise.all([
+  const [paperRows, orgs, latest, setRows, counts, config] = await Promise.all([
     db.from('papers').select('code,org_id,paper_type,question_count').eq('status', 'published').range(0, 9999)
       .then((r) => pick<unknown[]>(r, [])),
     db.from('organisations').select('id,slug,name').order('name').then((r) => pick<unknown[]>(r, [])),
@@ -78,15 +76,21 @@ async function loadHome(db: SupabaseClient, strict: boolean): Promise<HomeData> 
       .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
       .order('created_at', { ascending: false }).order('code').range(0, 999)
       .then((r) => pick<unknown[]>(r, [])),
-    Promise.all(POSTS.map(([p]) => db.from('papers').select('id', head).eq('status', 'published')
-      .not('code', 'like', CHAPTER_CODE_LIKE).or(postFilter(p))
-      .then((r) => { if (r.error && strict) throw r.error; return r.count ?? 0; }))),
     db.from('topic_sets').select('code,slug,title,description,sort_order').order('sort_order')
       .then((r) => pick<TopicSet[]>(r, [])),
     db.rpc('topic_set_counts').then((r) => pick<{ code: string; questions: number }[]>(r, [])),
     db.rpc('topic_test_config').then((r) => pick<unknown>(r, null)),
   ]);
   const row = (Array.isArray(config) ? config[0] : config) as Partial<TopicConfig> | null;
+  // "Papers by post" counts come from the list already fetched (every
+  // published paper), matching the post or title in any case, as the
+  // database's ilike did. One request instead of eight.
+  const listed = latest as { post: string | null; title: string | null }[];
+  const postCounts = POSTS.map(([p]) => {
+    const word = p.toLowerCase();
+    return listed.filter((r) => (r.post ?? '').toLowerCase().includes(word)
+      || (r.title ?? '').toLowerCase().includes(word)).length;
+  });
   return {
     paperRows, orgs, latest, postCounts, setRows,
     setCounts: counts.map((c) => [c.code, Number(c.questions)] as [string, number]),

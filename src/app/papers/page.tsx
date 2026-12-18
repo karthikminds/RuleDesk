@@ -28,31 +28,30 @@ type IndexData = {
 };
 
 async function loadIndex(db: SupabaseClient, strict: boolean): Promise<IndexData> {
-  const head = { count: 'exact' as const, head: true };
-  const published = () => db.from('papers').select('id', head).eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE);
-  const count = (r: { count: number | null; error: unknown }) => {
-    if (r.error && strict) throw r.error;
-    return r.count ?? 0;
-  };
-  const [orgs, yearRows, ...counts] = await Promise.all([
+  const [orgs, rows] = await Promise.all([
     db.from('organisations').select('id,slug,name').order('name').then((r) => {
       if (r.error && strict) throw r.error;
       return (r.data ?? []) as Org[];
     }),
-    db.from('papers').select('org_id,exam_year,question_count,paper_type').eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999)
+    db.from('papers').select('code,org_id,exam_year,question_count,paper_type,focus').eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999)
       .then((r) => {
         if (r.error && strict) throw r.error;
-        return (r.data ?? []) as IndexData['yearRows'];
+        return (r.data ?? []) as (IndexData['yearRows'][number] & { code: string; focus: string | null })[];
       }),
-    published().eq('paper_type', 'objective').then(count),
-    published().eq('paper_type', 'descriptive').then(count),
-    published().eq('paper_type', 'skill_test').then(count),
-    published().eq('focus', 'office').then(count),
-    published().eq('focus', 'technical').then(count),
-    published().eq('focus', 'general').then(count),
-    published().like('code', `${SERIES.cgl26.prefix}%`).then(count),
   ]);
-  return { orgs, yearRows, counts: counts as number[] };
+  // The filter counts come from the same list (one request instead of seven).
+  const by = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).length;
+  const counts = [
+    by((r) => r.paper_type === 'objective'),
+    by((r) => r.paper_type === 'descriptive'),
+    by((r) => r.paper_type === 'skill_test'),
+    by((r) => r.focus === 'office'),
+    by((r) => r.focus === 'technical'),
+    by((r) => r.focus === 'general'),
+    by((r) => r.code.startsWith(SERIES.cgl26.prefix)),
+  ];
+  const yearRows = rows.map(({ org_id, exam_year, question_count, paper_type }) => ({ org_id, exam_year, question_count, paper_type }));
+  return { orgs, yearRows, counts };
 }
 
 export default async function PapersPage({

@@ -1,7 +1,8 @@
 // Generated from CareerSteno_Job_Updates_EN_12-18_Dec_2026.docx. Text is copied as it is in the file.
-import type { Advert, Issue } from './vacancies';
+import type { Issue } from './vacancies';
 
 export const ISSUE_12_18_DEC_2026: Issue = {
+  key: "en37",
   title: "Employment News, 12–18 December 2026",
   volume: "Vol. LI, Issue No. 37",
   adverts: [

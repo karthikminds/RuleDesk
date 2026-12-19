@@ -4,9 +4,9 @@ import type { Metadata } from 'next';
 import { StatusTag, Website } from '@/components/VacancyBits';
 import ShareButtons from '@/components/ShareButtons';
 import {
-  CURRENT_ISSUE, advertHref, advertSlug, findAdvert, safeLink, statusOf, todayIST,
+  advertHref, advertSlug, findAdvert, issueHref, issueOf, officialOf, safeLink, statusOf, todayIST,
 } from '@/lib/vacancies';
-import { OFFICIAL, type OfficialRecord } from '@/lib/vacancyOfficial';
+import type { OfficialRecord } from '@/lib/vacancyOfficial';
 
 // The status of the last date is worked out on each visit, so it never goes stale.
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!a) return { title: 'Vacancy not found' };
   return {
     title: `${a.org} vacancy`,
-    description: `${a.post}. Vacancies: ${a.vac}. Last date: ${a.last}. From ${CURRENT_ISSUE.title}.`.slice(0, 300),
+    description: `${a.post}. Vacancies: ${a.vac}. Last date: ${a.last}. From ${issueOf(a).title}.`.slice(0, 300),
     alternates: { canonical: advertHref(a) },
   };
 }
@@ -152,7 +152,8 @@ export default async function VacancyPage({ params }: Params) {
   if (!a) notFound();
   if (slug !== advertSlug(a)) permanentRedirect(advertHref(a));
 
-  const issue = CURRENT_ISSUE;
+  const issue = issueOf(a);
+  const listHref = issueHref(issue);
   const { status, days } = statusOf(a, todayIST());
   const link = safeLink(a.site);
   const i = issue.adverts.indexOf(a);
@@ -165,7 +166,7 @@ export default async function VacancyPage({ params }: Params) {
         <div className="mx-auto max-w-4xl px-4 pt-5 pb-6">
           <nav className="text-sm text-muted flex flex-wrap gap-2" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-brand">Home</Link><span aria-hidden>›</span>
-            <Link href="/vacancies" className="hover:text-brand">Employment vacancies</Link><span aria-hidden>›</span>
+            <Link href={listHref} className="hover:text-brand">Employment vacancies</Link><span aria-hidden>›</span>
             <span className="text-brand">#{num(a.n)}</span>
           </nav>
           <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-muted">
@@ -210,7 +211,7 @@ export default async function VacancyPage({ params }: Params) {
           </table>
         </div>
 
-        <Official o={OFFICIAL[a.n]} />
+        <Official o={officialOf(a)} />
 
         <p className="mt-4 text-xs text-muted">
           RuleDesk lists this opening for information only and is not the recruiting body. The
@@ -232,7 +233,7 @@ export default async function VacancyPage({ params }: Params) {
           )}
         </nav>
         <p className="mt-5 text-center">
-          <Link href="/vacancies" className="text-sm font-semibold text-brand hover:underline">
+          <Link href={listHref} className="text-sm font-semibold text-brand hover:underline">
             ← All {issue.adverts.length} vacancies
           </Link>
         </p>

@@ -7,6 +7,9 @@
  * page shows the file's own words. Only https links are made clickable.
  */
 import { ISSUE_12_18_DEC_2026 } from './vacancyData';
+import { ISSUE_19_25_DEC_2026 } from './vacancyData38';
+import { OFFICIAL, type OfficialRecord } from './vacancyOfficial';
+import { OFFICIAL_38 } from './vacancyOfficial38';
 
 export type Advert = {
   /** Number in the issue, 1, 2, 3 ... */
@@ -30,12 +33,51 @@ export type Advert = {
 };
 
 export type Issue = {
+  /** Short code used in page addresses: 'en38' for Issue No. 38. */
+  key: string;
   title: string;
   volume: string;
   adverts: Advert[];
 };
 
-export const CURRENT_ISSUE: Issue = ISSUE_12_18_DEC_2026;
+/** Every issue on the site, newest first. A new week goes at the top. */
+export const ISSUES: Issue[] = [ISSUE_19_25_DEC_2026, ISSUE_12_18_DEC_2026];
+
+export const CURRENT_ISSUE: Issue = ISSUES[0];
+
+/**
+ * Pages of the 12–18 Dec 2026 issue (en37) were shared as '/vacancies/<n>-<words>', so they
+ * keep that address. Every later issue puts its code first: '/vacancies/en38-<n>-<words>'.
+ */
+const LEGACY_ISSUE = ISSUE_12_18_DEC_2026;
+
+/** Official notices found for each issue, by advert number. */
+const OFFICIAL_BY_ISSUE: Record<string, Record<number, OfficialRecord>> = {
+  en37: OFFICIAL,
+  en38: OFFICIAL_38,
+};
+
+const ISSUE_OF = new WeakMap<Advert, Issue>();
+for (const issue of ISSUES) for (const a of issue.adverts) ISSUE_OF.set(a, issue);
+
+/** The issue an advert belongs to. */
+export function issueOf(a: Advert): Issue {
+  return ISSUE_OF.get(a) ?? CURRENT_ISSUE;
+}
+
+export function findIssue(key?: string | null): Issue | null {
+  return ISSUES.find((i) => i.key === key) ?? null;
+}
+
+/** The official notice found for an advert, if any. */
+export function officialOf(a: Advert): OfficialRecord | undefined {
+  return OFFICIAL_BY_ISSUE[issueOf(a).key]?.[a.n];
+}
+
+/** The list page of an issue: '/vacancies' for the current one. */
+export function issueHref(issue: Issue): string {
+  return issue === CURRENT_ISSUE ? '/vacancies' : `/vacancies?issue=${issue.key}`;
+}
 
 /** Today's date in India, as 'YYYY-MM-DD'. */
 export function todayIST(now = new Date()): string {
@@ -86,17 +128,28 @@ function slugify(s: string): string {
 /** The advert's own page: '/vacancies/84-drdo-centre-for-airborne-systems-cabs-bengaluru'. */
 export function advertSlug(a: Advert): string {
   const words = slugify(a.org);
-  return words ? `${a.n}-${words}` : String(a.n);
+  const base = words ? `${a.n}-${words}` : String(a.n);
+  const issue = issueOf(a);
+  return issue === LEGACY_ISSUE ? base : `${issue.key}-${base}`;
 }
 
 export function advertHref(a: Advert): string {
   return `/vacancies/${advertSlug(a)}`;
 }
 
-/** Finds an advert in the current issue from its page address (only the leading number counts). */
+/**
+ * Finds an advert from its page address. Only the issue code and the number count, so a page
+ * still opens if the organisation's name is spelled differently. A bare number belongs to the
+ * 12–18 Dec 2026 issue, whose links were shared before issue codes were added.
+ */
 export function findAdvert(slug: string): Advert | null {
+  const coded = /^(en\d{1,4})-(\d{1,4})(?:-|$)/.exec(slug);
+  if (coded) {
+    const issue = findIssue(coded[1]);
+    return issue?.adverts.find((a) => a.n === Number(coded[2])) ?? null;
+  }
   const m = /^(\d{1,4})(?:-|$)/.exec(slug);
   if (!m) return null;
   const n = Number(m[1]);
-  return CURRENT_ISSUE.adverts.find((a) => a.n === n) ?? null;
+  return LEGACY_ISSUE.adverts.find((a) => a.n === n) ?? null;
 }

@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { StatusTag } from '@/components/VacancyBits';
 import ShareButtons from '@/components/ShareButtons';
-import { CURRENT_ISSUE, advertHref, statusOf, todayIST, type Advert } from '@/lib/vacancies';
+import {
+  CURRENT_ISSUE, ISSUES, advertHref, findIssue, issueHref, statusOf, todayIST, type Advert,
+} from '@/lib/vacancies';
 
 export const metadata = {
   title: 'Employment vacancies',
   description:
-    'Central government job vacancies from Employment News, 12–18 December 2026: post, vacancies, eligibility, age limit, last date and the official website, in tables.',
+    `Central government job vacancies from ${CURRENT_ISSUE.title}: post, vacancies, eligibility, age limit, last date and the official website, in tables.`,
   alternates: { canonical: '/vacancies' },
 };
 
@@ -22,11 +24,15 @@ const FILTERS: { key: Show; label: string }[] = [
 
 export default async function VacanciesPage({
   searchParams,
-}: { searchParams: Promise<{ show?: string }> }) {
+}: { searchParams: Promise<{ show?: string; issue?: string }> }) {
   const sp = await searchParams;
   const show: Show = sp.show === 'steno' || sp.show === 'soon' ? sp.show : 'all';
   const today = todayIST();
-  const issue = CURRENT_ISSUE;
+  const issue = findIssue(sp.issue) ?? CURRENT_ISSUE;
+  const isCurrent = issue === CURRENT_ISSUE;
+  const base = issueHref(issue);
+  const withShow = (key: Show) =>
+    key === 'all' ? base : `${base}${base.includes('?') ? '&' : '?'}show=${key}`;
   const all = issue.adverts;
 
   const closingSoon = (a: Advert) => ['today', 'soon'].includes(statusOf(a, today).status);
@@ -52,9 +58,27 @@ export default async function VacanciesPage({
             <ShareButtons
               title="Employment vacancies"
               text={`All ${all.length} job vacancies from ${issue.title}, with last dates and full details, on RuleDesk:`}
-              path="/vacancies"
+              path={base}
             />
           </div>
+
+          {ISSUES.length > 1 && (
+            <nav className="mt-4 flex flex-wrap items-center gap-2" aria-label="Employment News issues">
+              <span className="text-sm text-muted">Issue:</span>
+              {ISSUES.map((i) => (
+                <Link key={i.key} href={issueHref(i)} scroll={false}
+                  aria-current={i === issue ? 'page' : undefined}
+                  className={`chip ${i === issue ? 'on' : ''}`}>
+                  {i.title.replace(/^Employment News,\s*/, '')}{i === CURRENT_ISSUE ? ' (latest)' : ''}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {!isCurrent && (
+            <p className="mt-3 text-sm text-ink-2">
+              This is an earlier issue. <Link href="/vacancies" className="font-semibold text-brand hover:underline">See the latest issue</Link>.
+            </p>
+          )}
 
           <div className="mt-4 grid max-w-xl grid-cols-3 gap-2">
             <div className="card px-3 py-2.5">
@@ -77,7 +101,7 @@ export default async function VacanciesPage({
         <section id="list" className="scroll-mt-24">
           <div className="flex flex-wrap items-center gap-2">
             {FILTERS.map((f) => (
-              <Link key={f.key} href={f.key === 'all' ? '/vacancies' : `/vacancies?show=${f.key}`}
+              <Link key={f.key} href={withShow(f.key)}
                 scroll={false} className={`chip ${show === f.key ? 'on' : ''}`}>
                 {f.label}
               </Link>

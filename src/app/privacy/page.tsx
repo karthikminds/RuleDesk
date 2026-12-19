@@ -13,6 +13,7 @@ export default function PrivacyPage() {
   return (
     <PolicyShell
       title="Privacy policy"
+      updated={ga ? '19 December 2026' : undefined}
       intro={
         <>
           <p>

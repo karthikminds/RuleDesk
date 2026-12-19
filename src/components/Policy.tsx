@@ -13,12 +13,12 @@ export const CONTACT: { name: string; email: string } = { name: OWNER.name, emai
 export const POLICY_UPDATED = '9 December 2026';
 
 export function PolicyShell({
-  title, intro, children,
-}: { title: string; intro: React.ReactNode; children: React.ReactNode }) {
+  title, intro, children, updated = POLICY_UPDATED,
+}: { title: string; intro: React.ReactNode; children: React.ReactNode; updated?: string }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-2xl sm:text-3xl">{title}</h1>
-      <p className="text-muted text-sm mt-2">Last updated: {POLICY_UPDATED}</p>
+      <p className="text-muted text-sm mt-2">Last updated: {updated}</p>
       <div className="mt-6 text-ink-2 leading-relaxed space-y-4">{intro}</div>
       <div className="mt-8 space-y-8 text-ink-2 leading-relaxed">{children}</div>
     </div>

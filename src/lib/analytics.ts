@@ -6,7 +6,7 @@
  * Privacy policy keeps saying that we run no third-party analytics. The ID
  * is not a secret: it shows in every page that sends visits to Analytics.
  */
-export const GA_MEASUREMENT_ID = '';
+export const GA_MEASUREMENT_ID = 'G-YQF1YCME1V';
 
 /** Paths that never send anything to Analytics (the admin pages). */
 export const GA_SKIP_PREFIXES = ['/admin'];

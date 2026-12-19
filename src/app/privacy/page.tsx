@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ContactLine, List, PolicyShell, Section } from '@/components/Policy';
+import { analyticsOn } from '@/lib/analytics';
 
 export const metadata = {
   title: 'Privacy policy',
@@ -7,6 +8,8 @@ export const metadata = {
 };
 
 export default function PrivacyPage() {
+  // The Google Analytics lines show only while Analytics is switched on.
+  const ga = analyticsOn();
   return (
     <PolicyShell
       title="Privacy policy"
@@ -67,10 +70,20 @@ export default function PrivacyPage() {
             and the pages requested, to keep the site running and to stop abuse.
           </li>
         </List>
-        <p>
-          We do not collect payment card or bank details. We do not use advertising
-          or tracking cookies, and we do not run third-party analytics.
-        </p>
+        {ga ? (
+          <p>
+            We do not collect payment card or bank details, and we do not use
+            advertising cookies. We use Google Analytics to count visits and see which
+            pages are used. It sets its own cookies and records the pages you open,
+            your browser and device type and your approximate location. We do not send
+            your name or email address to Google Analytics.
+          </p>
+        ) : (
+          <p>
+            We do not collect payment card or bank details. We do not use advertising
+            or tracking cookies, and we do not run third-party analytics.
+          </p>
+        )}
       </Section>
 
       <Section title="2. Why we use it">
@@ -96,6 +109,9 @@ export default function PrivacyPage() {
           <li><strong className="text-ink">Cloudflare</strong>: hosting, domain and security.</li>
           <li><strong className="text-ink">Google</strong>: &ldquo;Continue with Google&rdquo; sign-in, if you choose it.</li>
           <li><strong className="text-ink">Resend</strong>: sending account emails from noreply@ruledesk.in.</li>
+          {ga && (
+            <li><strong className="text-ink">Google Analytics</strong>: counting visits and the pages people open, so we know which parts of the site are used.</li>
+          )}
           <li>
             <strong className="text-ink">A payment provider</strong> such as Razorpay,
             once paid plans start. It will collect your payment details directly; we
@@ -111,11 +127,21 @@ export default function PrivacyPage() {
       </Section>
 
       <Section title="4. Cookies">
-        <p>
-          We use only the cookies needed to keep you signed in and to protect the site.
-          You can block cookies in your browser, but you will not be able to sign in
-          without them.
-        </p>
+        {ga ? (
+          <p>
+            We use the cookies needed to keep you signed in and to protect the site,
+            and Google Analytics cookies (named _ga) that count visits. You can block
+            cookies in your browser, or turn off Google Analytics with Google&rsquo;s
+            opt-out browser add-on, but you will not be able to sign in without the
+            sign-in cookies.
+          </p>
+        ) : (
+          <p>
+            We use only the cookies needed to keep you signed in and to protect the site.
+            You can block cookies in your browser, but you will not be able to sign in
+            without them.
+          </p>
+        )}
       </Section>
 
       <Section title="5. How long we keep it">

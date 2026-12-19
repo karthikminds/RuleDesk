@@ -13,6 +13,7 @@ import FooterPlansLink from '@/components/FooterPlansLink';
 import ThemeToggle from '@/components/ThemeToggle';
 import ServiceWorker from '@/components/ServiceWorker';
 import AppBanner from '@/components/AppBanner';
+import GoogleAnalytics from '@/components/GoogleAnalytics';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { infoPagesPublished } from '@/lib/siteInfo';
 
@@ -138,6 +139,8 @@ export default function RootLayout({
           <MainPhoneTabs />
         </Suspense>
         <ServiceWorker />
+        {/* Google Analytics; loads nothing until an ID is set in src/lib/analytics.ts. */}
+        <GoogleAnalytics />
       </body>
     </html>
   );

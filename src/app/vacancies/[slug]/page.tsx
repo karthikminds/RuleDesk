@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { StatusTag, Website } from '@/components/VacancyBits';
 import ShareButtons from '@/components/ShareButtons';
 import {
-  advertHref, advertSlug, findAdvert, issueHref, issueOf, officialOf, safeLink, statusOf, todayIST,
+  ALL_ADVERTS, advertHref, advertSlug, findAdvert, issueHref, issueOf, officialOf, safeLink, statusOf, todayIST,
 } from '@/lib/vacancies';
 import type { OfficialRecord } from '@/lib/vacancyOfficial';
 
@@ -156,9 +156,9 @@ export default async function VacancyPage({ params }: Params) {
   const listHref = issueHref(issue);
   const { status, days } = statusOf(a, todayIST());
   const link = safeLink(a.site);
-  const i = issue.adverts.indexOf(a);
-  const prev = i > 0 ? issue.adverts[i - 1] : null;
-  const next = i < issue.adverts.length - 1 ? issue.adverts[i + 1] : null;
+  const i = ALL_ADVERTS.indexOf(a);
+  const prev = i > 0 ? ALL_ADVERTS[i - 1] : null;
+  const next = i < ALL_ADVERTS.length - 1 ? ALL_ADVERTS[i + 1] : null;
 
   return (
     <>
@@ -234,7 +234,7 @@ export default async function VacancyPage({ params }: Params) {
         </nav>
         <p className="mt-5 text-center">
           <Link href={listHref} className="text-sm font-semibold text-brand hover:underline">
-            ← All {issue.adverts.length} vacancies
+            ← All {ALL_ADVERTS.length} vacancies
           </Link>
         </p>
       </div>

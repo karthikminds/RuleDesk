@@ -45,6 +45,9 @@ export const ISSUES: Issue[] = [ISSUE_19_25_DEC_2026, ISSUE_12_18_DEC_2026];
 
 export const CURRENT_ISSUE: Issue = ISSUES[0];
 
+/** Every advert of every issue in one list, newest issue first (the /vacancies list). */
+export const ALL_ADVERTS: Advert[] = ISSUES.flatMap((i) => i.adverts);
+
 /**
  * Pages of the 12–18 Dec 2026 issue (en37) were shared as '/vacancies/<n>-<words>', so they
  * keep that address. Every later issue puts its code first: '/vacancies/en38-<n>-<words>'.
@@ -74,9 +77,9 @@ export function officialOf(a: Advert): OfficialRecord | undefined {
   return OFFICIAL_BY_ISSUE[issueOf(a).key]?.[a.n];
 }
 
-/** The list page of an issue: '/vacancies' for the current one. */
-export function issueHref(issue: Issue): string {
-  return issue === CURRENT_ISSUE ? '/vacancies' : `/vacancies?issue=${issue.key}`;
+/** The list page: every issue is shown together on '/vacancies'. */
+export function issueHref(_issue?: Issue): string {
+  return '/vacancies';
 }
 
 /** Today's date in India, as 'YYYY-MM-DD'. */

@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { StatusTag } from '@/components/VacancyBits';
 import ShareButtons from '@/components/ShareButtons';
-import {
-  ALL_ADVERTS, ISSUES, advertHref, issueOf, statusOf, todayIST, type Advert,
-} from '@/lib/vacancies';
+import { ALL_ADVERTS, ISSUES, advertHref, issueOf, statusOf, todayIST, type Advert } from '@/lib/vacancies';
+import { GROUPS, groupOf, postCount } from '@/lib/vacancyGroups';
 
 const shortTitle = (t: string) => t.replace(/^Employment News,\s*/, '');
 const ISSUE_NAMES = ISSUES.map((i) => shortTitle(i.title)).join(' and ');
@@ -11,7 +10,7 @@ const ISSUE_NAMES = ISSUES.map((i) => shortTitle(i.title)).join(' and ');
 export const metadata = {
   title: 'Employment vacancies',
   description:
-    `Central government job vacancies from Employment News, ${ISSUE_NAMES}: post, vacancies, eligibility, age limit, last date and the official website, in tables.`,
+    `Latest central government job vacancies from Employment News, ${ISSUE_NAMES}, grouped by recruiter, with posts, last dates and full details.`,
   alternates: { canonical: '/vacancies' },
 };
 
@@ -27,110 +26,130 @@ const FILTERS: { key: Show; label: string }[] = [
 
 export default async function VacanciesPage({
   searchParams,
-}: { searchParams: Promise<{ show?: string }> }) {
+}: { searchParams: Promise<{ show?: string; q?: string }> }) {
   const sp = await searchParams;
   const show: Show = sp.show === 'steno' || sp.show === 'soon' ? sp.show : 'all';
+  const q = (sp.q ?? '').trim().slice(0, 80);
+  const ql = q.toLowerCase();
   const today = todayIST();
-  const base = '/vacancies';
-  const withShow = (key: Show) => (key === 'all' ? base : `${base}?show=${key}`);
-  const all = ALL_ADVERTS;
 
+  const href = (key: Show) => {
+    const p = new URLSearchParams();
+    if (key !== 'all') p.set('show', key);
+    if (q) p.set('q', q);
+    const s = p.toString();
+    return s ? `/vacancies?${s}` : '/vacancies';
+  };
   const closingSoon = (a: Advert) => ['today', 'soon'].includes(statusOf(a, today).status);
-  const soonCount = all.filter(closingSoon).length;
-  const stenoCount = all.filter((a) => a.star).length;
-  const list = all.filter((a) => (show === 'steno' ? a.star : show === 'soon' ? closingSoon(a) : true));
+  const list = ALL_ADVERTS.filter((a) =>
+    (show === 'steno' ? a.star : show === 'soon' ? closingSoon(a) : true) &&
+    (!ql || `${a.org} ${a.post}`.toLowerCase().includes(ql)));
+  const groups = GROUPS.map((g) => ({ ...g, rows: list.filter((a) => groupOf(a) === g.key) }))
+    .filter((g) => g.rows.length > 0);
 
   return (
     <>
       <div className="border-b border-line bg-gradient-to-b from-brand-soft to-bg">
-        <div className="mx-auto max-w-6xl px-4 pt-5 pb-6">
+        <div className="mx-auto max-w-6xl px-4 pt-5 pb-5">
           <nav className="text-sm text-muted flex gap-2" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-brand">Home</Link><span aria-hidden>›</span>
             <span className="text-brand">Employment vacancies</span>
           </nav>
-          <h1 className="mt-3 text-2xl sm:text-3xl">Employment vacancies</h1>
+          <h1 className="mt-3 text-2xl sm:text-3xl">Latest government vacancies</h1>
           <p className="text-muted mt-2 max-w-2xl">
-            Every recruitment advertisement in Employment News, {ISSUE_NAMES}, with the post,
-            vacancies, eligibility, age limit, last date and official website. Always read the
-            official notification before you apply.
+            Every recruitment advertisement in Employment News, {ISSUE_NAMES}, grouped by type of
+            recruiter. Open a row&apos;s details for qualification, age limit and the official notice.
           </p>
           <div className="mt-3">
             <ShareButtons
               title="Employment vacancies"
-              text={`All ${all.length} job vacancies from Employment News, ${ISSUE_NAMES}, with last dates and full details, on RuleDesk:`}
-              path={base}
+              text={`All ${ALL_ADVERTS.length} job vacancies from Employment News, ${ISSUE_NAMES}, with last dates and full details, on RuleDesk:`}
+              path="/vacancies"
             />
           </div>
 
-          <div className="mt-4 grid max-w-xl grid-cols-3 gap-2">
-            <div className="card px-3 py-2.5">
-              <p className="text-xl font-bold text-ink">{all.length}</p>
-              <p className="text-xs text-muted">Advertisements</p>
-            </div>
-            <div className="card px-3 py-2.5">
-              <p className="text-xl font-bold text-ink">{stenoCount}</p>
-              <p className="text-xs text-muted">Steno & clerical</p>
-            </div>
-            <div className="card px-3 py-2.5">
-              <p className="text-xl font-bold text-ink">{soonCount}</p>
-              <p className="text-xs text-muted">Closing in 7 days</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4 py-6">
-        <section id="list" className="scroll-mt-24">
-          <div className="flex flex-wrap items-center gap-2">
+          <form action="/vacancies" method="get" role="search" className="mt-4 flex max-w-xl gap-2">
+            {show !== 'all' && <input type="hidden" name="show" value={show} />}
+            <input type="search" name="q" defaultValue={q} maxLength={80}
+              placeholder="Search organisation or post" aria-label="Search vacancies"
+              className="min-w-0 flex-1 rounded-lg border border-line-strong bg-input px-3 py-2 text-base text-ink" />
+            <button type="submit" className="btn btn-primary shrink-0">Search</button>
+          </form>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             {FILTERS.map((f) => (
-              <Link key={f.key} href={withShow(f.key)}
-                scroll={false} className={`chip ${show === f.key ? 'on' : ''}`}>
+              <Link key={f.key} href={href(f.key)} scroll={false}
+                className={`chip ${show === f.key ? 'on' : ''}`}>
                 {f.label}
               </Link>
             ))}
+            {q && (
+              <Link href={show === 'all' ? '/vacancies' : `/vacancies?show=${show}`} scroll={false}
+                className="text-sm font-semibold text-brand hover:underline">
+                Clear search
+              </Link>
+            )}
           </div>
-          <p className="mt-3 text-sm text-muted">
-            Showing {list.length} of {all.length}. Tap a name to open its full details.
-          </p>
 
-          {list.length === 0 ? (
-            <div className="card mt-3 p-6 text-center text-sm text-muted">
-              Nothing in this list right now.
-            </div>
-          ) : (
-            <div className="card mt-3 overflow-x-auto">
-              <table className="w-full min-w-[28rem] border-collapse text-sm">
+          {groups.length > 0 && (
+            <nav className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Jump to a group">
+              {groups.map((g) => (
+                <a key={g.key} href={`#g-${g.key}`}
+                  className="shrink-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-2 hover:border-brand hover:text-brand">
+                  {g.title}<b className="ml-1.5 text-brand">{g.rows.length}</b>
+                </a>
+              ))}
+            </nav>
+          )}
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 py-4">
+        <p className="text-sm text-muted">
+          Showing {list.length} of {ALL_ADVERTS.length}{q ? ` for “${q}”` : ''}.
+        </p>
+
+        {groups.length === 0 ? (
+          <div className="card mt-3 p-6 text-center text-sm text-muted">
+            No vacancy matches this search.
+          </div>
+        ) : groups.map((g) => (
+          <section key={g.key} id={`g-${g.key}`} className="mt-6 scroll-mt-24">
+            <h2 className="flex items-baseline gap-2 text-xl">
+              {g.title}
+              <span className="text-sm font-normal text-muted">
+                {g.rows.length} advertisement{g.rows.length > 1 ? 's' : ''}
+              </span>
+            </h2>
+            <div className="card mt-2 overflow-x-auto">
+              <table className="vtable w-full border-collapse text-sm">
                 <thead>
-                  <tr className="bg-bg text-left text-xs uppercase tracking-wide text-muted">
-                    <th scope="col" className="w-11 px-3 py-2.5 font-semibold">#</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">Organisation and post</th>
-                    <th scope="col" className="hidden w-24 px-3 py-2.5 font-semibold sm:table-cell">Vacancies</th>
-                    <th scope="col" className="w-36 px-3 py-2.5 font-semibold sm:w-48">Last date</th>
+                  <tr className="bg-muted-soft text-left text-xs text-muted">
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Organisation</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Post</th>
+                    <th scope="col" className="w-44 px-3 py-2.5 font-semibold">Last date</th>
+                    <th scope="col" className="w-32 px-3 py-2.5 font-semibold">Details</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {list.map((a, idx) => {
+                  {g.rows.map((a) => {
                     const { status, days } = statusOf(a, today);
-                    const issue = issueOf(a);
+                    const count = postCount(a.vac);
                     return (
-                      <tr key={`${issue.key}-${a.n}`} id={`ad-${issue.key}-${a.n}`}
-                        className={`border-t border-line align-top ${status === 'closed' ? 'opacity-60' : ''}`}>
-                        <td className="px-3 py-2.5 text-muted">
-                          {idx + 1}
+                      <tr key={`${issueOf(a).key}-${a.n}`}
+                        className={`align-top ${status === 'closed' ? 'opacity-60' : ''}`}>
+                        <td data-l="Organisation" className="border-t border-line px-3 py-2.5 font-semibold text-ink">{a.org}</td>
+                        <td data-l="Post" className="border-t border-line px-3 py-2.5 text-ink-2">
+                          {a.post}
+                          {count && <span className="mt-0.5 block text-xs text-muted">{count}</span>}
                         </td>
-                        <td className="px-3 py-2.5">
-                          <Link href={advertHref(a)} className="font-semibold text-ink hover:text-brand">{a.org}</Link>
-                          <p className="mt-0.5 text-ink-2">{a.post}</p>
-                          <p className="mt-0.5 text-xs text-muted">Employment News, {shortTitle(issue.title)}</p>
-                          <p className="mt-0.5 text-xs text-muted sm:hidden">Vacancies: {a.vac}</p>
-                          <Link href={advertHref(a)} className="mt-1 inline-block text-xs font-semibold text-brand hover:underline">
-                            Full details →
-                          </Link>
-                        </td>
-                        <td className="hidden px-3 py-2.5 text-ink-2 sm:table-cell">{a.vac}</td>
-                        <td className="px-3 py-2.5">
-                          <p className="text-ink-2">{a.last}</p>
+                        <td data-l="Last date" className="border-t border-line px-3 py-2.5 text-ink-2">
+                          {a.last}
                           <div className="mt-1"><StatusTag status={status} days={days} /></div>
+                        </td>
+                        <td data-l="Details" className="border-t border-line px-3 py-2.5">
+                          <Link href={advertHref(a)} className="whitespace-nowrap font-semibold text-brand hover:underline">
+                            View details →
+                          </Link>
                         </td>
                       </tr>
                     );
@@ -138,14 +157,13 @@ export default async function VacanciesPage({
                 </tbody>
               </table>
             </div>
-          )}
-        </section>
+          </section>
+        ))}
 
-        <p className="mt-6 text-xs text-muted">
-          Source: Employment News, {ISSUES.map((i) => `${shortTitle(i.title)} (${i.volume})`).join(' and ')}. RuleDesk lists these openings for information
-          only and is not the recruiting body. The official notification decides eligibility,
-          dates and how to apply. A website opens as a link only where the advertisement gives a
-          secure (https) address; other addresses are shown as text.
+        <p className="mt-8 text-xs text-muted">
+          Source: Employment News, {ISSUES.map((i) => `${shortTitle(i.title)} (${i.volume})`).join(' and ')}.
+          RuleDesk lists these openings for information only and is not the recruiting body. The
+          official notification decides eligibility, dates and how to apply.
         </p>
       </div>
     </>

@@ -344,3 +344,13 @@ h1, h2, h3, h4 { text-wrap: balance; font-family: var(--font-display); letter-sp
   .pdf-viewer { display: none !important; }
   .pdf-print-note { display: block !important; }
 }
+
+/* Vacancies tables: rows turn into stacked cards on phones (cells carry data-l labels). */
+.vtable tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--muted-soft) 55%, transparent); }
+@media (max-width: 640px) {
+  .vtable thead { display: none; }
+  .vtable tr { display: grid; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .vtable tbody tr:nth-child(even) td { background: none; }
+  .vtable td { display: flow-root; border: 0 !important; padding: 3px 0 3px 6.5em !important; }
+  .vtable td::before { content: attr(data-l); float: left; width: 6em; margin-left: -6.5em; font-size: 12px; font-weight: 500; color: var(--muted); }
+}

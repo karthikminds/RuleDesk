@@ -91,7 +91,7 @@ export default async function VacanciesPage({
           </div>
 
           {groups.length > 0 && (
-            <nav className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Jump to a group">
+            <nav className="mt-4 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible" aria-label="Jump to a group">
               {groups.map((g) => (
                 <a key={g.key} href={`#g-${g.key}`}
                   className="shrink-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-2 hover:border-brand hover:text-brand">

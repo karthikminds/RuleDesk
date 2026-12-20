@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ContactLine, List, PolicyShell, Section } from '@/components/Policy';
 import { analyticsOn } from '@/lib/analytics';
+import { clarityOn } from '@/lib/clarity';
 
 export const metadata = {
   title: 'Privacy policy',
@@ -10,6 +11,8 @@ export const metadata = {
 export default function PrivacyPage() {
   // The Google Analytics lines show only while Analytics is switched on.
   const ga = analyticsOn();
+  // The Microsoft Clarity lines show only while Clarity is switched on.
+  const clarity = clarityOn();
   return (
     <PolicyShell
       title="Privacy policy"
@@ -86,6 +89,15 @@ export default function PrivacyPage() {
             or tracking cookies, and we do not run third-party analytics.
           </p>
         )}
+        {clarity && (
+          <p>
+            We also use Microsoft Clarity to see how pages are used. It records how
+            you move through a page (clicks, taps, scrolling and mouse movement) to
+            make heatmaps and replays of visits, along with your browser, device and
+            approximate location. Text you type into boxes is hidden from it, and we
+            do not send your name or email address to Clarity.
+          </p>
+        )}
       </Section>
 
       <Section title="2. Why we use it">
@@ -114,6 +126,9 @@ export default function PrivacyPage() {
           {ga && (
             <li><strong className="text-ink">Google Analytics</strong>: counting visits, the pages people open and how quickly they load, so we know which parts of the site are used and where it is slow.</li>
           )}
+          {clarity && (
+            <li><strong className="text-ink">Microsoft Clarity</strong>: heatmaps and replays of how pages are used, so we can see where people get stuck.</li>
+          )}
           <li>
             <strong className="text-ink">A payment provider</strong> such as Razorpay,
             once paid plans start. It will collect your payment details directly; we
@@ -135,7 +150,7 @@ export default function PrivacyPage() {
             and Google Analytics cookies (named _ga) that count visits. You can block
             cookies in your browser, or turn off Google Analytics with Google&rsquo;s
             opt-out browser add-on, but you will not be able to sign in without the
-            sign-in cookies.
+            sign-in cookies.{clarity && ' Microsoft Clarity also sets its own cookies (named _clck and _clsk) to group the pages of one visit.'}
           </p>
         ) : (
           <p>

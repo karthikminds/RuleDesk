@@ -117,7 +117,7 @@ function Bars({ points, label }: { points: { date: string; value: number }[]; la
   );
 }
 
-function Table({ head, rows, empty = 'No data yet.' }: { head: string[]; rows: (string | number)[][]; empty?: string }) {
+function Table({ head, rows, empty = 'No data yet.', textCols = 1 }: { head: string[]; rows: (string | number)[][]; empty?: string; textCols?: number }) {
   if (rows.length === 0) return <p className="text-sm text-muted mt-1">{empty}</p>;
   return (
     <div className="mt-2 overflow-x-auto">
@@ -125,7 +125,7 @@ function Table({ head, rows, empty = 'No data yet.' }: { head: string[]; rows: (
         <thead className="text-left text-muted">
           <tr>
             {head.map((h, i) => (
-              <th key={h} className={`py-1.5 pr-3 font-semibold ${i > 0 ? 'text-right' : ''}`}>{h}</th>
+              <th key={h} className={`py-1.5 pr-3 font-semibold ${i >= textCols ? 'text-right' : ''}`}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -133,7 +133,7 @@ function Table({ head, rows, empty = 'No data yet.' }: { head: string[]; rows: (
           {rows.map((r, i) => (
             <tr key={i}>
               {r.map((c, j) => (
-                <td key={j} className={`py-1.5 pr-3 ${j === 0 ? 'break-all' : 'text-right whitespace-nowrap tabular-nums'}`}>{c}</td>
+                <td key={j} className={`py-1.5 pr-3 ${j < textCols ? 'break-all' : 'text-right whitespace-nowrap tabular-nums'}`}>{c}</td>
               ))}
             </tr>
           ))}
@@ -254,7 +254,7 @@ function BehaviourMore({ t }: { t: Traffic }) {
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div>
           <h4 className="font-semibold text-sm">Moves between pages</h4>
-          <Table head={['From', 'To', 'Times']}
+          <Table head={['From', 'To', 'Times']} textCols={2}
             rows={b.moves.map((m) => [m.from, m.to, fmt(m.views)])}
             empty="No moves between pages yet." />
         </div>

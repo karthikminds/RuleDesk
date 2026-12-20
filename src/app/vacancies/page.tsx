@@ -1,3 +1,4 @@
+import { logSearch } from '@/lib/searchLog';
 import Link from 'next/link';
 import { StatusTag } from '@/components/VacancyBits';
 import ShareButtons from '@/components/ShareButtons';
@@ -44,6 +45,7 @@ export default async function VacanciesPage({
   const list = ALL_ADVERTS.filter((a) =>
     (show === 'steno' ? a.star : show === 'soon' ? closingSoon(a) : true) &&
     (!ql || `${a.org} ${a.post}`.toLowerCase().includes(ql)));
+  if (q && show === 'all') logSearch('vacancies', q, list.length);
   const groups = GROUPS.map((g) => ({ ...g, rows: list.filter((a) => groupOf(a) === g.key) }))
     .filter((g) => g.rows.length > 0);
 

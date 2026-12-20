@@ -83,6 +83,52 @@ async function getActivity(range: RangeKey): Promise<Activity | null> {
   };
 }
 
+type SearchRow = { place: string; query: string; searches: number; last_at: string; last_results: number };
+const PLACE: Record<string, string> = { papers: 'Papers', vacancies: 'Vacancies', concepts: 'Topics & concepts' };
+
+/** Site searches from the database (public.search_log), admins' own left out. */
+async function getSearches(range: RangeKey): Promise<SearchRow[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('search_summary', { p_since: sinceIst(range) });
+  if (error) return null;
+  return (data ?? []) as SearchRow[];
+}
+
+function SearchesBlock({ rows }: { rows: SearchRow[] | null }) {
+  if (!rows) return <p className="text-sm text-muted mt-1">Could not read searches from the database this time.</p>;
+  const when = (t: string) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  const total = rows.reduce((n, r) => n + Number(r.searches), 0);
+  const none = rows.filter((r) => r.last_results === 0).slice(0, 25);
+  const few = rows.filter((r) => r.place === 'papers' && r.last_results >= 1 && r.last_results <= 2).slice(0, 15);
+  const top = rows.slice(0, 10);
+  return (
+    <>
+      <p className="text-xs text-muted">
+        Recorded from 20 Dec 2026: the words, where they were typed and how many results they found, never who
+        searched. Your own searches are left out. {fmt(total)} searches in this period.
+      </p>
+      <div className="mt-2 grid gap-6 lg:grid-cols-2">
+        <div>
+          <h4 className="font-semibold text-sm">Searches that found nothing</h4>
+          <Table head={['Searched for', 'Where', 'Times', 'Last']} textCols={2}
+            rows={none.map((r) => [r.query, PLACE[r.place] ?? r.place, fmt(Number(r.searches)), when(r.last_at)])}
+            empty="None yet." />
+        </div>
+        <div>
+          <h4 className="font-semibold text-sm">Paper searches that found only one or two</h4>
+          <Table head={['Searched for', 'Papers', 'Times', 'Last']}
+            rows={few.map((r) => [r.query, fmt(r.last_results), fmt(Number(r.searches)), when(r.last_at)])}
+            empty="None yet." />
+          <h4 className="font-semibold text-sm mt-4">Most searched</h4>
+          <Table head={['Searched for', 'Where', 'Times', 'Results']} textCols={2}
+            rows={top.map((r) => [r.query, PLACE[r.place] ?? r.place, fmt(Number(r.searches)), fmt(r.last_results)])}
+            empty="No searches yet." />
+        </div>
+      </div>
+    </>
+  );
+}
+
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="border border-line rounded-xl p-3">
@@ -407,7 +453,9 @@ function SearchBlock({ s }: { s: Search }) {
 }
 
 export default async function SiteAnalytics({ range }: { range: RangeKey }) {
-  const [traffic, search, activity] = await Promise.all([getTraffic(range), getSearch(range), getActivity(range)]);
+  const [traffic, search, activity, searches] = await Promise.all([
+    getTraffic(range), getSearch(range), getActivity(range), getSearches(range),
+  ]);
   const account = serviceAccountEmail();
   return (
     <section id="analytics" className="card p-6">
@@ -441,6 +489,9 @@ export default async function SiteAnalytics({ range }: { range: RangeKey }) {
       <h3 className="font-bold mt-6">What signed-in students did</h3>
       <p className="text-xs text-muted">From the site&rsquo;s own database. Admin accounts are not counted.</p>
       <ActivityBlock a={activity} />
+
+      <h3 id="site-searches" className="font-bold mt-6">Searches on RuleDesk</h3>
+      <SearchesBlock rows={searches} />
 
       <h3 className="font-bold mt-6">Google Search (Search Console)</h3>
       {search.ok ? <SearchBlock s={search.data} /> : <Problem what="Search Console" p={search.problem} account={account} />}

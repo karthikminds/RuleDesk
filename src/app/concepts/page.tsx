@@ -1,3 +1,4 @@
+import { logSearch } from '@/lib/searchLog';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { navFlags } from '@/lib/navFlags';
@@ -72,6 +73,7 @@ export default async function ConceptsPage({
   if (search) {
     if (search.error) error = search.error.message;
     hits = (search.data ?? []) as Hit[];
+    if (!search.error) logSearch('concepts', q, hits.length);
   }
   const discuss = hits.length > 0 && flags.discussions;
 

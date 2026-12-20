@@ -41,7 +41,7 @@ function cacheUrl(key: string) {
   return `https://public-cache.ruledesk.in/${VERSION}/${encodeURIComponent(key)}`;
 }
 
-function later(work: Promise<unknown>) {
+export function later(work: Promise<unknown>) {
   const quiet = work.catch(() => {});
   try {
     getCloudflareContext().ctx.waitUntil(quiet);

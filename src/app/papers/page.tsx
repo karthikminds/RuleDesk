@@ -1,3 +1,4 @@
+import { logSearch } from '@/lib/searchLog';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
@@ -113,6 +114,9 @@ export default async function PapersPage({
   const { data, error, count } = await query;
   const papers = (data ?? []) as unknown as Paper[];
   const total = count ?? papers.length;
+  // A plain search (from the home page or this page's box), first page only, so
+  // moving between pages or filters doesn't count it again.
+  if (term && !error && page === 1 && !org && !type && !focus && !year && !series) logSearch('papers', q, total);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const params = { q, org, type, focus, year, series };

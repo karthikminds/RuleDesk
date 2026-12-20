@@ -69,6 +69,12 @@ export default function PrivacyPage() {
             in, your account.
           </li>
           <li>
+            <strong className="text-ink">Searches.</strong> The words you type into the
+            site&rsquo;s search boxes and how many results they found, kept without your
+            account or any other detail about you, so we can see which papers people
+            look for and add the missing ones.
+          </li>
+          <li>
             <strong className="text-ink">Technical data.</strong> Like most websites,
             our hosting and security providers record your IP address, browser type
             and the pages requested, to keep the site running and to stop abuse.

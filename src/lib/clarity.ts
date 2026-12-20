@@ -6,7 +6,7 @@
  * loads and the Privacy policy does not mention Clarity. The ID is not a
  * secret: it shows in every page that loads Clarity.
  */
-export const CLARITY_PROJECT_ID = '';
+export const CLARITY_PROJECT_ID = 'zvu0ky5lzl';
 
 /** Paths where Clarity never records (the admin pages). */
 export const CLARITY_SKIP_PREFIXES = ['/admin'];

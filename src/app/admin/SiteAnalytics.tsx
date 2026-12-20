@@ -3,6 +3,7 @@ import { getTraffic, getSearch, RANGES, type RangeKey, type Traffic, type Search
 import { serviceAccountEmail, type GoogleProblem } from '@/lib/google';
 import { createClient } from '@/lib/supabase/server';
 import SpeedTest from './SpeedTest';
+import { CLARITY_PROJECT_ID, clarityOn } from '@/lib/clarity';
 
 /**
  * "Site analytics" on the admin page: visits and behaviour from Google
@@ -424,6 +425,16 @@ export default async function SiteAnalytics({ range }: { range: RangeKey }) {
       <p className="text-muted text-sm mt-1">
         From Google Analytics and Search Console, refreshed every few minutes. Admin pages are never counted.
       </p>
+      {clarityOn() && (
+        <p className="text-sm mt-1">
+          Heatmaps and replays of visits are in{' '}
+          <a className="text-brand underline" target="_blank" rel="noopener noreferrer"
+            href={`https://clarity.microsoft.com/projects/view/${CLARITY_PROJECT_ID}/dashboard`}>
+            Microsoft Clarity
+          </a>{' '}
+          (sign in with your Google account).
+        </p>
+      )}
 
       {traffic.ok ? <TrafficBlock t={traffic.data} /> : <Problem what="Google Analytics" p={traffic.problem} account={account} />}
 

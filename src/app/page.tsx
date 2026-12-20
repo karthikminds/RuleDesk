@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import HomeCards from '@/components/HomeCards';
@@ -151,7 +152,86 @@ async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Prom
   return { hit, options };
 }
 
-export default async function Home() {
+/**
+ * The home page. Its first view (the vacancy row, what RuleDesk is and the
+ * search box) needs nothing from the database, so it is sent at once; the
+ * parts that do (papers, counts, the question of the day) follow as soon as
+ * their data is in. Before, the whole page waited for the data, so a slow
+ * database held back even the heading.
+ */
+export default function Home() {
+  return (
+    <Suspense fallback={<HomeShell />}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+function HomeShell() {
+  const today = todayIST();
+  return (
+    <>
+      <HomeTickers adverts={openTickerAdverts(today)} issueTitle={CURRENT_ISSUE.title}
+        total={CURRENT_ISSUE.adverts.length} papers={[]} today={today} />
+      <section className="mt-5 bg-brand-soft border-y border-line py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 flex flex-col gap-4">
+            <HeroIntro />
+          </div>
+          <aside className="lg:col-span-5" aria-hidden>
+            <div className="h-72 rounded-lg border border-line bg-surface animate-pulse" />
+          </aside>
+        </div>
+      </section>
+      <div role="status" aria-live="polite" className="sr-only">Loading…</div>
+    </>
+  );
+}
+
+/** Moving vacancy cards: adverts still open, the ones closing soonest first. */
+function openTickerAdverts(today: string) {
+  return CURRENT_ISSUE.adverts
+    .filter((a) => statusOf(a, today).status !== 'closed')
+    .sort((x, y) => (x.close ?? '9999').localeCompare(y.close ?? '9999') || x.n - y.n)
+    .slice(0, TICKER_CARDS);
+}
+
+/** What RuleDesk is and the search box: the same text in the first view and the full page. */
+function HeroIntro() {
+  return (
+    <>
+      <h1 className="text-[1.875rem] leading-9 sm:text-[2.5rem] sm:leading-[3rem] tracking-[-0.02em] text-ink">
+        Reference question papers for central government jobs, with the rule behind every answer
+      </h1>
+      <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
+        {['Practise', 'Check the rule', 'Improve', 'Get selected'].map((s, i, a) => (
+          <span key={s} className="inline-flex items-center gap-2">
+            <span className={i === 0 ? 'text-brand' : ''}>{s}</span>
+            {i < a.length - 1 && <span aria-hidden>▸</span>}
+          </span>
+        ))}
+      </p>
+      <p className="max-w-2xl text-sm text-muted">
+        Papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take them as timed tests
+        and see the FR, GFR, CCS or CSMOP provision each answer rests on.
+      </p>
+
+      <form action="/papers" className="flex max-w-xl flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <span className="relative flex-1">
+          <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…"
+            aria-label="Search papers"
+            className="w-full rounded-md border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand focus:ring-1 focus:ring-brand"
+          />
+        </span>
+        <button className="btn btn-primary shrink-0">Search papers</button>
+      </form>
+    </>
+  );
+}
+
+async function HomeContent() {
   const supabase = await createClient();
   const day = Math.floor(Date.now() / 86_400_000);
   const term = SAMPLE_TERMS[day % SAMPLE_TERMS.length];
@@ -185,10 +265,7 @@ export default async function Home() {
 
   // Moving vacancy cards: adverts still open, the ones closing soonest first.
   const today = todayIST();
-  const tickerAdverts = CURRENT_ISSUE.adverts
-    .filter((a) => statusOf(a, today).status !== 'closed')
-    .sort((x, y) => (x.close ?? '9999').localeCompare(y.close ?? '9999') || x.n - y.n)
-    .slice(0, TICKER_CARDS);
+  const tickerAdverts = openTickerAdverts(today);
   // Moving paper cards: the newest paper of each organisation, so the row isn't one series.
   const seenOrgs = new Set<string>();
   const tickerPapers = ((latest ?? []) as unknown as (TickerPaper & { org_id: string })[])
@@ -311,33 +388,7 @@ export default async function Home() {
       <section className="mt-5 bg-brand-soft border-y border-line py-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 flex flex-col gap-4">
-            <h1 className="text-[1.875rem] leading-9 sm:text-[2.5rem] sm:leading-[3rem] tracking-[-0.02em] text-ink">
-              Reference question papers for central government jobs, with the rule behind every answer
-            </h1>
-            <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
-              {['Practise', 'Check the rule', 'Improve', 'Get selected'].map((s, i, a) => (
-                <span key={s} className="inline-flex items-center gap-2">
-                  <span className={i === 0 ? 'text-brand' : ''}>{s}</span>
-                  {i < a.length - 1 && <span aria-hidden>▸</span>}
-                </span>
-              ))}
-            </p>
-            <p className="max-w-2xl text-sm text-muted">
-              Papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take them as timed tests
-              and see the FR, GFR, CCS or CSMOP provision each answer rests on.
-            </p>
-
-            <form action="/papers" className="flex max-w-xl flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <span className="relative flex-1">
-                <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input
-                  name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…"
-                  aria-label="Search papers"
-                  className="w-full rounded-md border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand focus:ring-1 focus:ring-brand"
-                />
-              </span>
-              <button className="btn btn-primary shrink-0">Search papers</button>
-            </form>
+            <HeroIntro />
 
             {posts.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">

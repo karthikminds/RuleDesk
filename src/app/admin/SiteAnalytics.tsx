@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTraffic, getSearch, RANGES, type RangeKey, type Traffic, type Search } from '@/lib/siteStats';
 import { serviceAccountEmail, type GoogleProblem } from '@/lib/google';
+import { createClient } from '@/lib/supabase/server';
 import SpeedTest from './SpeedTest';
 
 /**
@@ -21,6 +22,64 @@ function day(d: string) {
   // GA gives 20261219, Search Console 2026-12-19
   const iso = d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : d;
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+type ActivityRow = {
+  user_id: string; started_at: string; submitted_at: string | null; score: number | null; total: number | null;
+  mode: string | null; custom_title: string | null;
+  papers: { code: string; title: string } | null; topic_sets: { title: string } | null;
+};
+type Activity = {
+  signups: number; started: number; submitted: number; avgScore: number | null;
+  practice: number; exam: number;
+  tests: { name: string; started: number; submitted: number }[];
+};
+
+/** Since midnight IST, (range - 1) days ago. */
+function sinceIst(range: RangeKey) {
+  const ist = new Date(Date.now() + 5.5 * 3600_000);
+  ist.setUTCHours(0, 0, 0, 0);
+  return new Date(ist.getTime() - 5.5 * 3600_000 - (Number(range) - 1) * 86400_000).toISOString();
+}
+
+/** What signed-in students did, from the site's own database (not Google). */
+async function getActivity(range: RangeKey): Promise<Activity | null> {
+  const supabase = await createClient();
+  const since = sinceIst(range);
+  const [{ data, error }, { data: admins }] = await Promise.all([
+    supabase.from('attempts')
+      .select('user_id,started_at,submitted_at,score,total,mode,custom_title,papers(code,title),topic_sets(title)')
+      .gte('started_at', since).order('started_at', { ascending: false }).limit(5000),
+    supabase.from('profiles').select('id').eq('is_admin', true),
+  ]);
+  if (error) return null;
+  // Admin accounts (yours) are left out, like the admin pages in Analytics.
+  const adminIds = (admins ?? []).map((a) => a.id as string);
+  let signupQuery = supabase.from('profiles').select('id', { count: 'exact', head: true })
+    .gte('created_at', since);
+  if (adminIds.length) signupQuery = signupQuery.not('id', 'in', `(${adminIds.join(',')})`);
+  const { count: signups } = await signupQuery;
+  const skip = new Set(adminIds);
+  const rows = ((data ?? []) as unknown as ActivityRow[]).filter((r) => !skip.has(r.user_id));
+  const done = rows.filter((r) => r.submitted_at && r.total);
+  const byTest = new Map<string, { name: string; started: number; submitted: number }>();
+  for (const r of rows) {
+    const name = r.papers ? `${r.papers.code} · ${r.papers.title}`
+      : r.custom_title ? `Mock · ${r.custom_title}` : `Topic-wise · ${r.topic_sets?.title ?? ''}`;
+    const t = byTest.get(name) ?? { name, started: 0, submitted: 0 };
+    t.started += 1;
+    if (r.submitted_at) t.submitted += 1;
+    byTest.set(name, t);
+  }
+  return {
+    signups: signups ?? 0,
+    started: rows.length,
+    submitted: rows.filter((r) => r.submitted_at).length,
+    avgScore: done.length ? done.reduce((n, r) => n + (r.score ?? 0) / (r.total || 1), 0) / done.length : null,
+    practice: rows.filter((r) => r.mode === 'practice').length,
+    exam: rows.filter((r) => r.mode !== 'practice').length,
+    tests: [...byTest.values()].sort((x, y) => y.started - x.started).slice(0, 10),
+  };
 }
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -143,6 +202,97 @@ function VitalsBlock({ vitals }: { vitals: Traffic['vitals'] }) {
   );
 }
 
+function HourBars({ hours }: { hours: { hour: number; sessions: number }[] }) {
+  const max = Math.max(1, ...hours.map((h) => h.sessions));
+  const label = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`;
+  return (
+    <figure className="mt-2">
+      <div className="flex items-end gap-[2px] h-24 border-b border-line" role="img" aria-label="Visits by hour of day, IST">
+        {hours.map((h) => (
+          <div key={h.hour} className="flex-1 h-full flex items-end group" title={`${label(h.hour)}: ${fmt(h.sessions)} visits`}>
+            <div className="w-full rounded-t bg-brand group-hover:opacity-80"
+              style={{ height: `${Math.max(h.sessions > 0 ? 3 : 0, (h.sessions / max) * 100)}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-between text-xs text-muted mt-1">
+        <span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span>
+      </div>
+    </figure>
+  );
+}
+
+function BehaviourMore({ t }: { t: Traffic }) {
+  const b = t.behaviour;
+  const viewsOf = new Map(t.pages.map((p) => [p.path, p.views]));
+  return (
+    <>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div>
+          <h4 className="font-semibold text-sm">New and returning visitors</h4>
+          <Table head={['Visitor', 'Visitors', 'Visits', 'Engaged', 'Avg visit']}
+            rows={b.visitorTypes.map((v) => [v.name, fmt(v.users), fmt(v.sessions), pct(v.engagementRate), dur(v.avgSessionSec)])} />
+          <h4 className="font-semibold text-sm mt-4">Busiest hours (IST)</h4>
+          <HourBars hours={b.hours} />
+          {b.weekdays.length > 0 && (
+            <p className="text-xs text-muted mt-2">
+              Visits by day: {b.weekdays.map((d) => `${d.day} ${fmt(d.sessions)}`).join(', ')}
+            </p>
+          )}
+        </div>
+        <div>
+          <h4 className="font-semibold text-sm">Pages read to the bottom</h4>
+          <p className="text-xs text-muted">Times a visitor scrolled 90% down the page.</p>
+          <Table head={['Page', 'Read to bottom', 'Of views']}
+            rows={b.scrolled.map((x) => {
+              const v = viewsOf.get(x.path);
+              return [x.path, fmt(x.count), v ? pct(Math.min(1, x.count / v)) : '-'];
+            })}
+            empty="No full-page scrolls yet." />
+        </div>
+      </div>
+      <div className="mt-4 grid gap-6 lg:grid-cols-2">
+        <div>
+          <h4 className="font-semibold text-sm">Moves between pages</h4>
+          <Table head={['From', 'To', 'Times']}
+            rows={b.moves.map((m) => [m.from, m.to, fmt(m.views)])}
+            empty="No moves between pages yet." />
+        </div>
+        <div>
+          <h4 className="font-semibold text-sm">Searches on the site</h4>
+          <Table head={['Searched for', 'Times']} rows={b.searches.map((x) => [x.term, fmt(x.count)])}
+            empty="No searches on the site yet." />
+          <h4 className="font-semibold text-sm mt-4">Most-opened papers</h4>
+          <Table head={['Paper page', 'Views', 'Visitors']}
+            rows={b.papers.map((p) => [p.path.replace('/paper/', ''), fmt(p.views), fmt(p.users)])}
+            empty="No paper pages opened yet." />
+          <h4 className="font-semibold text-sm mt-4">Links clicked to other sites</h4>
+          <Table head={['Link', 'Clicks']} rows={b.outbound.map((o) => [o.url, fmt(o.count)])}
+            empty="No clicks to other sites yet." />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ActivityBlock({ a }: { a: Activity | null }) {
+  if (!a) return <p className="text-sm text-muted mt-1">Could not read tests from the database this time.</p>;
+  return (
+    <>
+      <div className="mt-2 grid gap-3 grid-cols-2 sm:grid-cols-5">
+        <Tile label="New accounts" value={fmt(a.signups)} />
+        <Tile label="Tests started" value={fmt(a.started)} note={`${fmt(a.practice)} practice, ${fmt(a.exam)} exam`} />
+        <Tile label="Tests submitted" value={fmt(a.submitted)} />
+        <Tile label="Finished" value={a.started ? pct(a.submitted / a.started) : '-'} note="of tests started" />
+        <Tile label="Average score" value={a.avgScore === null ? '-' : pct(a.avgScore)} note="submitted tests" />
+      </div>
+      <h4 className="font-semibold text-sm mt-4">Most-taken tests</h4>
+      <Table head={['Test', 'Started', 'Submitted']} rows={a.tests.map((x) => [x.name, fmt(x.started), fmt(x.submitted)])}
+        empty="No tests taken in this period." />
+    </>
+  );
+}
+
 function TrafficBlock({ t }: { t: Traffic }) {
   const tt = t.totals;
   return (
@@ -184,6 +334,8 @@ function TrafficBlock({ t }: { t: Traffic }) {
           <Table head={['Event', 'Count']} rows={t.events.map((e) => [e.name, fmt(e.count)])} />
         </div>
       </div>
+
+      <BehaviourMore t={t} />
 
       <h3 className="font-bold mt-6">Where visitors come from</h3>
       <div className="mt-2 grid gap-6 lg:grid-cols-3">
@@ -254,7 +406,7 @@ function SearchBlock({ s }: { s: Search }) {
 }
 
 export default async function SiteAnalytics({ range }: { range: RangeKey }) {
-  const [traffic, search] = await Promise.all([getTraffic(range), getSearch(range)]);
+  const [traffic, search, activity] = await Promise.all([getTraffic(range), getSearch(range), getActivity(range)]);
   const account = serviceAccountEmail();
   return (
     <section id="analytics" className="card p-6">
@@ -274,6 +426,10 @@ export default async function SiteAnalytics({ range }: { range: RangeKey }) {
       </p>
 
       {traffic.ok ? <TrafficBlock t={traffic.data} /> : <Problem what="Google Analytics" p={traffic.problem} account={account} />}
+
+      <h3 className="font-bold mt-6">What signed-in students did</h3>
+      <p className="text-xs text-muted">From the site&rsquo;s own database. Admin accounts are not counted.</p>
+      <ActivityBlock a={activity} />
 
       <h3 className="font-bold mt-6">Google Search (Search Console)</h3>
       {search.ok ? <SearchBlock s={search.data} /> : <Problem what="Search Console" p={search.problem} account={account} />}

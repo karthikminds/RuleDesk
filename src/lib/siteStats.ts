@@ -87,6 +87,16 @@ export type Traffic = {
   events: { name: string; count: number }[];
   vitals: { name: string; count: number; avg: number }[];
   realtime: { users: number; pages: { name: string; users: number }[] };
+  behaviour: {
+    visitorTypes: { name: string; users: number; sessions: number; engagementRate: number; avgSessionSec: number }[];
+    scrolled: { path: string; count: number }[];
+    searches: { term: string; count: number }[];
+    moves: { from: string; to: string; views: number }[];
+    hours: { hour: number; sessions: number }[];
+    weekdays: { day: string; sessions: number }[];
+    papers: { path: string; views: number; users: number }[];
+    outbound: { url: string; count: number }[];
+  };
 };
 
 const VITAL_NAMES = ['LCP', 'INP', 'CLS', 'FCP', 'TTFB'];
@@ -114,7 +124,7 @@ async function gaBatch(token: string, requests: object[]): Promise<Result<GaRepo
 }
 
 export function getTraffic(range: RangeKey): Promise<Result<Traffic>> {
-  return cached(`ga-${range}`, 5 * 60_000, async () => {
+  return cached(`ga2-${range}`, 5 * 60_000, async () => {
     try {
       const token = await googleToken('https://www.googleapis.com/auth/analytics.readonly');
       if (!token) return { ok: false, problem: NOT_SETUP };
@@ -127,7 +137,10 @@ export function getTraffic(range: RangeKey): Promise<Result<Traffic>> {
         limit,
       });
 
-      const [a, b, rt] = await Promise.all([
+      const onlyEvent = (name: string) => ({
+        filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: name } },
+      });
+      const [a, b, c, rt] = await Promise.all([
         gaBatch(token, [
           {
             dateRanges,
@@ -153,6 +166,28 @@ export function getTraffic(range: RangeKey): Promise<Result<Traffic>> {
           top('deviceCategory', ['activeUsers'], 5),
           top('eventName', ['eventCount', 'eventValue'], 40),
         ]),
+        gaBatch(token, [
+          top('newVsReturning', ['activeUsers', 'sessions', 'engagementRate', 'averageSessionDuration'], 5),
+          { ...top('pagePath', ['eventCount'], 15), dimensionFilter: onlyEvent('scroll') },
+          { ...top('searchTerm', ['eventCount'], 15), dimensionFilter: onlyEvent('view_search_results') },
+          {
+            dateRanges,
+            dimensions: [{ name: 'pageReferrer' }, { name: 'pagePath' }],
+            metrics: [{ name: 'screenPageViews' }],
+            dimensionFilter: {
+              filter: { fieldName: 'pageReferrer', stringFilter: { matchType: 'BEGINS_WITH', value: 'https://ruledesk.in' } },
+            },
+            orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
+            limit: 40,
+          },
+          {
+            dateRanges,
+            dimensions: [{ name: 'hour' }],
+            metrics: [{ name: 'sessions' }],
+            orderBys: [{ dimension: { dimensionName: 'hour' } }],
+            limit: 24,
+          },
+        ]),
         fetch(
           `https://analyticsdata.googleapis.com/v1beta/properties/${GA_PROPERTY_ID}:runRealtimeReport`,
           {
@@ -170,6 +205,54 @@ export function getTraffic(range: RangeKey): Promise<Result<Traffic>> {
       ]);
       if (!a.ok) return a;
       if (!b.ok) return b;
+      if (!c.ok) return c;
+      const d = await gaBatch(token, [
+        {
+          dateRanges,
+          dimensions: [{ name: 'dayOfWeek' }],
+          metrics: [{ name: 'sessions' }],
+          orderBys: [{ dimension: { dimensionName: 'dayOfWeek' } }],
+          limit: 7,
+        },
+        {
+          ...top('pagePath', ['screenPageViews', 'activeUsers'], 10),
+          dimensionFilter: { filter: { fieldName: 'pagePath', stringFilter: { matchType: 'BEGINS_WITH', value: '/paper/' } } },
+        },
+        { ...top('linkUrl', ['eventCount'], 10), dimensionFilter: onlyEvent('click') },
+      ]);
+      if (!d.ok) return d;
+      const [visR, scrollR, searchR, moveR, hourR] = c.data;
+      const [dowR, paperR, linkR] = d.data;
+      const local = (u: string) => {
+        try {
+          const x = new URL(u);
+          return x.pathname + (x.search || '');
+        } catch {
+          return u;
+        }
+      };
+      const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const hourMap = new Map((hourR.rows ?? []).map((r) => [Number(dims(r, 0)), mets(r, 0)]));
+      const behaviour: Traffic['behaviour'] = {
+        visitorTypes: (visR.rows ?? [])
+          .filter((r) => dims(r, 0) === 'new' || dims(r, 0) === 'returning')
+          .map((r) => ({
+            name: dims(r, 0) === 'new' ? 'New' : 'Returning',
+            users: mets(r, 0), sessions: mets(r, 1), engagementRate: mets(r, 2), avgSessionSec: mets(r, 3),
+          })),
+        scrolled: (scrollR.rows ?? []).map((r) => ({ path: dims(r, 0), count: mets(r, 0) })),
+        searches: (searchR.rows ?? [])
+          .map((r) => ({ term: dims(r, 0), count: mets(r, 0) }))
+          .filter((x) => x.term && x.term !== '(not set)'),
+        moves: (moveR.rows ?? [])
+          .map((r) => ({ from: local(dims(r, 0)), to: dims(r, 1), views: mets(r, 0) }))
+          .filter((m) => m.from.split('?')[0] !== m.to)
+          .slice(0, 15),
+        hours: Array.from({ length: 24 }, (_, h) => ({ hour: h, sessions: hourMap.get(h) ?? 0 })),
+        weekdays: (dowR.rows ?? []).map((r) => ({ day: DAYS[Number(dims(r, 0))] ?? dims(r, 0), sessions: mets(r, 0) })),
+        papers: (paperR.rows ?? []).map((r) => ({ path: dims(r, 0), views: mets(r, 0), users: mets(r, 1) })),
+        outbound: (linkR.rows ?? []).map((r) => ({ url: dims(r, 0), count: mets(r, 0) })).filter((x) => x.url && x.url !== '(not set)'),
+      };
 
       const [totR, dayR, pageR, landR, chanR] = a.data;
       const [srcR, ctryR, cityR, devR, evR] = b.data;
@@ -216,6 +299,7 @@ export function getTraffic(range: RangeKey): Promise<Result<Traffic>> {
           return { name, count: e?.count ?? 0, avg: e && e.count ? e.value / e.count : 0 };
         }),
         realtime,
+        behaviour,
       };
       return { ok: true, data };
     } catch (e) {

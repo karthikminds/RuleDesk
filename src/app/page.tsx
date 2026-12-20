@@ -1,9 +1,11 @@
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import HomeCards from '@/components/HomeCards';
 import HomeQuestion from '@/components/HomeQuestion';
-import HomeTickers, { type TickerPaper } from '@/components/HomeTickers';
+import {
+  PaperTicker, PaperTickerPlaceholder, TickerSection, VacancyTicker, type TickerPaper,
+} from '@/components/HomeTickers';
 import RecentPapers, { type RecentRow, type RecentTab } from '@/components/RecentPapers';
 import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { EXAM_MODELS } from '@/lib/customTests';
@@ -160,32 +162,68 @@ async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Prom
  * database held back even the heading.
  */
 export default function Home() {
-  return (
-    <Suspense fallback={<HomeShell />}>
-      <HomeContent />
-    </Suspense>
-  );
-}
-
-function HomeShell() {
   const today = todayIST();
   return (
     <>
-      <HomeTickers adverts={openTickerAdverts(today)} issueTitle={CURRENT_ISSUE.title}
-        total={CURRENT_ISSUE.adverts.length} papers={[]} today={today} />
+      <TickerSection>
+        <VacancyTicker adverts={openTickerAdverts(today)} issueTitle={CURRENT_ISSUE.title}
+          total={CURRENT_ISSUE.adverts.length} today={today} />
+        <Suspense fallback={<PaperTickerPlaceholder />}><PaperRow /></Suspense>
+      </TickerSection>
+
+      {/* Soft blue hero band: what RuleDesk is, search, and the question of the day. */}
       <section className="mt-5 bg-brand-soft border-y border-line py-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 flex flex-col gap-4">
             <HeroIntro />
+            <Suspense fallback={<div aria-hidden className="h-[1.375rem]" />}><PopularPosts /></Suspense>
           </div>
-          <aside className="lg:col-span-5" aria-hidden>
-            <div className="h-72 rounded-lg border border-line bg-surface animate-pulse" />
-          </aside>
+          <Suspense fallback={
+            <aside className="lg:col-span-5" aria-hidden>
+              <div className="h-[26rem] rounded-lg border border-line bg-surface animate-pulse" />
+            </aside>
+          }>
+            <QotdAside />
+          </Suspense>
         </div>
       </section>
-      <div role="status" aria-live="polite" className="sr-only">Loading…</div>
+
+      <Suspense fallback={
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
+          <div role="status" aria-live="polite" className="sr-only">Loading…</div>
+          <div aria-hidden className="h-96 rounded-lg border border-line bg-surface animate-pulse" />
+        </div>
+      }>
+        <HomeBody />
+      </Suspense>
     </>
   );
+}
+
+async function PaperRow() {
+  const m = await homeModel();
+  return <PaperTicker papers={m.tickerPapers} />;
+}
+
+async function PopularPosts() {
+  const { posts } = await homeModel();
+  if (posts.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-muted">Popular:</span>
+      {posts.slice(0, 5).map((p) => (
+        <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`}
+          className="rounded-sm border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink hover:border-brand">
+          {p.name}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+async function QotdAside() {
+  const { qotd } = await homeModel();
+  return qotd ? <aside className="lg:col-span-5">{qotd}</aside> : null;
 }
 
 /** Moving vacancy cards: adverts still open, the ones closing soonest first. */
@@ -231,7 +269,12 @@ function HeroIntro() {
   );
 }
 
-async function HomeContent() {
+/**
+ * Everything the data parts of the home page need, worked out once per request
+ * (React cache): the heading, search and vacancy row are sent before this is
+ * ready, and each part below fills in when it is.
+ */
+const homeModel = cache(async () => {
   const supabase = await createClient();
   const day = Math.floor(Date.now() / 86_400_000);
   const term = SAMPLE_TERMS[day % SAMPLE_TERMS.length];
@@ -263,9 +306,7 @@ async function HomeContent() {
   const topicsVisible = flags.topicTests;
   const postCounts = home.postCounts.map((count) => ({ count }));
 
-  // Moving vacancy cards: adverts still open, the ones closing soonest first.
   const today = todayIST();
-  const tickerAdverts = openTickerAdverts(today);
   // Moving paper cards: the newest paper of each organisation, so the row isn't one series.
   const seenOrgs = new Set<string>();
   const tickerPapers = ((latest ?? []) as unknown as (TickerPaper & { org_id: string })[])
@@ -379,34 +420,20 @@ async function HomeContent() {
     </article>
   ) : null;
 
+  return {
+    tickerPapers, posts, qotd, paperCount, orgsWithPapers, topicsVisible, setTotal, customVisible,
+    discussionCount, plansFrom, signedIn, recentTabs, sets, topicQuestions, topicMinutes,
+    newsAdverts, issueDates, today, postsByCount, topOrgs, byOrg, openAccess,
+  };
+});
+
+async function HomeBody() {
+  const {
+    paperCount, orgsWithPapers, topicsVisible, setTotal, customVisible, discussionCount, plansFrom,
+    signedIn, recentTabs, sets, topicQuestions, topicMinutes, newsAdverts, issueDates, today,
+    postsByCount, topOrgs, byOrg, openAccess,
+  } = await homeModel();
   return (
-    <>
-      <HomeTickers adverts={tickerAdverts} issueTitle={CURRENT_ISSUE.title} total={CURRENT_ISSUE.adverts.length}
-        papers={tickerPapers} today={today} />
-
-      {/* Soft blue hero band: what RuleDesk is, search, and the question of the day. */}
-      <section className="mt-5 bg-brand-soft border-y border-line py-8">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 flex flex-col gap-4">
-            <HeroIntro />
-
-            {posts.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted">Popular:</span>
-                {posts.slice(0, 5).map((p) => (
-                  <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`}
-                    className="rounded-sm border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink hover:border-brand">
-                    {p.name}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {qotd && <aside className="lg:col-span-5">{qotd}</aside>}
-        </div>
-      </section>
-
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 flex flex-col gap-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: everything on RuleDesk, the newest papers, topic-wise tests. */}
@@ -541,7 +568,6 @@ async function HomeContent() {
           </Link>
         </section>
       </div>
-    </>
   );
 }
 

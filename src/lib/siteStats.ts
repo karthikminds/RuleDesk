@@ -355,7 +355,7 @@ export function getSpeed(path: string, strategy: 'mobile' | 'desktop', fresh = f
       const j = (await res.json()) as {
         lighthouseResult?: {
           categories?: { performance?: { score?: number | null } };
-          audits?: Record<string, { displayValue?: string; score?: number | null }>;
+          audits?: Record<string, { displayValue?: string; score?: number | null; numericValue?: number }>;
           fetchTime?: string;
         };
         loadingExperience?: { metrics?: Record<string, { percentile?: number; category?: string }> };
@@ -370,7 +370,10 @@ export function getSpeed(path: string, strategy: 'mobile' | 'desktop', fresh = f
           score: typeof score === 'number' ? Math.round(score * 100) : null,
           metrics: LAB.map(([k, label]) => ({
             key: k, label,
-            display: lh?.audits?.[k]?.displayValue ?? '-',
+            // Server response's own text is a sentence ("Root document took 2,180 ms"); show the number.
+            display: k === 'server-response-time' && typeof lh?.audits?.[k]?.numericValue === 'number'
+              ? `${Math.round(lh.audits[k].numericValue!).toLocaleString('en-IN')} ms`
+              : lh?.audits?.[k]?.displayValue ?? '-',
             score: lh?.audits?.[k]?.score ?? null,
           })),
           field: FIELD.map(([k, label]) => ({

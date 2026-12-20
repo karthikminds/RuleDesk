@@ -6,7 +6,8 @@ import PaperRow from './PaperRow';
 import SubmissionRow, { type SubmissionView } from './SubmissionRow';
 import ReportRow, { type ReportView } from './ReportRow';
 import type { Paper } from '@/lib/types';
-import { isOpenAccess } from '@/lib/trial';
+import { currentUser } from '@/lib/currentUser';
+import { navFlags } from '@/lib/navFlags';
 import { TrafficSummary, TrafficDetails, StudentActivity, LoadingBlock } from './SiteAnalytics';
 import { toRange, RANGES, type RangeKey } from '@/lib/siteStats';
 import { Group, Block, Tiles, Tile, Line, Pill, More } from './Bento';
@@ -64,14 +65,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const pn = Math.min(1000, Math.max(50, Number(sp.pn) || 50));
   const nav = { range, ps, pq };
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // Who is asking: the signed token is checked here (no trip to the auth
+  // server), and the admin mark comes with the site switches in one call that
+  // the header shares. The database still checks admin rights on every read.
+  const [user, flags] = await Promise.all([currentUser(), navFlags()]);
   if (!user) redirect('/login?next=/admin');
+  const supabase = await createClient();
 
-  const { data: profile } = await supabase
-    .from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
-
-  if (!profile?.is_admin) {
+  if (!flags.isAdmin) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
         <h1 className="text-2xl font-bold">Admin access required</h1>
@@ -97,6 +98,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     return status ? q.eq('status', status) : q;
   };
 
+  // Payments don't depend on anything below, so they start with the rest.
+  const paymentsP = Promise.all([
+    supabase.from('payments')
+      .select('id,user_id,plan_code,amount_paise,status,razorpay_order_id,razorpay_payment_id,live_mode,error,created_at,paid_at')
+      .order('created_at', { ascending: false }).limit(30),
+    supabase.rpc('payments_live').then((r) => Boolean(r.data)),
+  ]);
   const [{ data: papers, count: shownTotal }, { count: paperTotal }, { count: publishedCount },
     { count: draftCount }, { count: hiddenCount }, { count: questionCount }, { count: ruleCount },
     { count: topicCount }, openAccess, { data: feedbackRows }, { count: feedbackWeek },
@@ -112,7 +120,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       supabase.from('questions').select('id', { count: 'exact', head: true }),
       supabase.from('rules').select('code', { count: 'exact', head: true }),
       supabase.from('topics').select('code', { count: 'exact', head: true }),
-      isOpenAccess(supabase),
+      Promise.resolve(flags.openAccess),
       supabase.from('feedback')
         .select('id,created_at,page,message,contact')
         .order('created_at', { ascending: false }).limit(100),
@@ -174,12 +182,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const subViews = subRows.map(toView);
 
   // Razorpay payments (newest first) and who made them.
-  const [{ data: paymentRows }, paymentsLive] = await Promise.all([
-    supabase.from('payments')
-      .select('id,user_id,plan_code,amount_paise,status,razorpay_order_id,razorpay_payment_id,live_mode,error,created_at,paid_at')
-      .order('created_at', { ascending: false }).limit(30),
-    supabase.rpc('payments_live').then((r) => Boolean(r.data)),
-  ]);
+  const [{ data: paymentRows }, paymentsLive] = await paymentsP;
   const payments = (paymentRows ?? []) as PaymentRow[];
   const payerIds = [...new Set(payments.map((p) => p.user_id))];
   const { data: payers } = payerIds.length

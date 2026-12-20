@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { currentUser } from '@/lib/currentUser';
-import { createClient } from '@/lib/supabase/server';
+import { navFlags } from '@/lib/navFlags';
 import Icon from './Icon';
 import SignOutButton from './SignOutButton';
 
@@ -36,13 +36,12 @@ export default async function HeaderAuth({ tone = 'light' }: { tone?: 'light' | 
     );
   }
 
-  const supabase = await createClient();
-  const { data: profile } = await supabase
-    .from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
+  // Read with the site switches in the same call (navFlags, once per request).
+  const { isAdmin } = await navFlags();
 
   return (
     <>
-      {profile?.is_admin && (
+      {isAdmin && (
         <Link
           href="/admin"
           className={`px-1.5 sm:px-3 py-2 font-semibold hover:underline max-[379px]:hidden ${dark ? 'text-gold' : 'text-warn'}`}

@@ -1,94 +1,143 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
+import { anonClient, publicCached } from '@/lib/publicCache';
+import { currentUser } from '@/lib/currentUser';
+import { navFlags, hasSessionCookie } from '@/lib/navFlags';
 import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
 import Icon from '@/components/Icon';
 import OpenGate from './OpenGate';
-import { isOpenAccess } from '@/lib/trial';
 import { driveConfigured } from '@/lib/drive';
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from('papers').select('title').eq('slug', slug).maybeSingle();
-  return { title: data?.title ?? 'Paper', alternates: { canonical: `/paper/${slug}` } };
-}
+type Sibling = { slug: string; title: string; post: string; exam_date_text: string | null; exam_year: number };
+type PaperPublic = {
+  paper: Paper;
+  questionCount: number;
+  answerCount: number;
+  siblings: Sibling[];
+  quotaTotal: number;
+};
 
-export default async function PaperPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  const { data: paperRow } = await supabase
+/**
+ * Everything on this page that is the same for every visitor, read in one
+ * round: the paper, its question or answer count, other papers from the same
+ * organisation and the free-paper quota. Only the paper row has to come first
+ * (the rest needs its id), so that is two short steps instead of four.
+ */
+async function loadPaper(db: SupabaseClient, slug: string): Promise<PaperPublic | null> {
+  const { data: paperRow, error } = await db
     .from('papers')
     // Never select('*') here: drive_url is not readable by visitors. The paper
     // file is served by /paper/<slug>/file to the in-site viewer instead.
     .select('id,code,slug,org_id,title,post,exam_year,exam_date_text,paper_type,focus,access,language,has_answer_key,has_pdf,has_answer_pdf,source_url,duration_min,question_count,status,organisations(slug,name,ministry,category)')
     .eq('slug', slug)
     .maybeSingle();
-
-  if (!paperRow) notFound();
+  if (error) throw new Error(error.message);
+  if (!paperRow) return null;
   const paper = paperRow as unknown as Paper;
-  // Chapter practice papers are listed on the Concepts page, not in the papers library.
-  const isChapter = paper.code.startsWith(CHAPTER_CODE_LIKE.replace('%', ''));
-
-  const [{ data: opened }, { data: premium }, { data: quota }, { count: usedCount }, openAccess] =
-    await Promise.all([
-      supabase.from('paper_views').select('paper_id').eq('paper_id', paper.id).maybeSingle(),
-      supabase.rpc('is_premium'),
-      supabase.from('app_settings').select('value').eq('key', 'free_paper_quota').maybeSingle(),
-      supabase.from('paper_views').select('paper_id', { count: 'exact', head: true }),
-      isOpenAccess(supabase),
-    ]);
-
-  const isPremium = Boolean(premium);
-  const hasOpened = Boolean(opened);
-  // During the trial run every published paper is open to every visitor.
-  const canRead = openAccess || isPremium || hasOpened || paper.access === 'free_sample';
-  const quotaTotal = Number(quota?.value ?? 3);
-  const quotaLeft = Math.max(0, quotaTotal - (usedCount ?? 0));
 
   // Only the number is needed here. Never select('*') on questions: `correct`,
   // `rule_code` and `similar_example` are not granted to signed-in users, and
-  // asking for them makes Postgres refuse the whole query.
-  let questionCount = 0;
-  if (canRead && paper.paper_type === 'objective') {
-    const { count } = await supabase
-      .from('questions')
-      .select('id', { count: 'exact', head: true })
-      .eq('paper_id', paper.id);
-    questionCount = count ?? 0;
+  // asking for them makes Postgres refuse the whole query. A descriptive paper
+  // answers in prose, so count its written answers instead; the same rule
+  // applies there.
+  const [qc, ac, sib, quota] = await Promise.all([
+    paper.paper_type === 'objective'
+      ? db.from('questions').select('id', { count: 'exact', head: true }).eq('paper_id', paper.id)
+      : Promise.resolve({ count: 0, error: null }),
+    paper.paper_type === 'descriptive'
+      ? db.from('descriptive_questions').select('id', { count: 'exact', head: true }).eq('paper_id', paper.id)
+      : Promise.resolve({ count: 0, error: null }),
+    db.from('papers')
+      .select('slug,title,post,exam_date_text,exam_year')
+      .eq('org_id', paper.org_id)
+      .neq('id', paper.id)
+      .eq('status', 'published')
+      .order('exam_year', { ascending: false })
+      .limit(4),
+    db.from('app_settings').select('value').eq('key', 'free_paper_quota').maybeSingle(),
+  ]);
+  if (qc.error || ac.error || sib.error) throw new Error('paper details not read');
+  return {
+    paper,
+    questionCount: qc.count ?? 0,
+    answerCount: ac.count ?? 0,
+    siblings: (sib.data ?? []) as Sibling[],
+    quotaTotal: Number(quota.data?.value ?? 3),
+  };
+}
+
+/**
+ * The public part, kept for a minute like the other public pages
+ * (src/lib/publicCache.ts). A paper a signed-out visitor can't see (a draft,
+ * for the admin) is read live with the visitor's own session.
+ */
+const paperData = cache(async (slug: string): Promise<PaperPublic | null> => {
+  let found: PaperPublic | null = null;
+  let read = false;
+  try {
+    found = await publicCached(`paper:${slug}`, () => loadPaper(anonClient(), slug));
+    read = true;
+  } catch {
+    found = null;
+  }
+  if (found) return found;
+  const signedIn = await hasSessionCookie();
+  // A signed-out visitor sees what the copy says: no such paper.
+  if (read && !signedIn) return null;
+  try {
+    return await loadPaper(signedIn ? await createClient() : anonClient(), slug);
+  } catch {
+    return null;
+  }
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const data = await paperData(slug);
+  return { title: data?.paper.title ?? 'Paper', alternates: { canonical: `/paper/${slug}` } };
+}
+
+export default async function PaperPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [data, user, flags] = await Promise.all([paperData(slug), currentUser(), navFlags()]);
+  if (!data) notFound();
+  const { paper, siblings, quotaTotal } = data;
+  // Chapter practice papers are listed on the Concepts page, not in the papers library.
+  const isChapter = paper.code.startsWith(CHAPTER_CODE_LIKE.replace('%', ''));
+  const openAccess = flags.openAccess;
+
+  // What only this visitor has: papers already opened, a Pass, papers used.
+  // A signed-out visitor has none of these, so nothing is asked.
+  let hasOpened = false;
+  let isPremium = false;
+  let usedCount = 0;
+  if (user) {
+    const supabase = await createClient();
+    const [{ data: opened }, { data: premium }, { count }] = await Promise.all([
+      supabase.from('paper_views').select('paper_id').eq('paper_id', paper.id).maybeSingle(),
+      supabase.rpc('is_premium'),
+      supabase.from('paper_views').select('paper_id', { count: 'exact', head: true }),
+    ]);
+    hasOpened = Boolean(opened);
+    isPremium = Boolean(premium);
+    usedCount = count ?? 0;
   }
 
-  // A descriptive paper answers in prose, so it has no practice test. Count its
-  // written answers instead. The same rule applies here: the answer columns are
-  // not granted to this role, so only the free-to-read columns may be selected.
-  let answerCount = 0;
-  if (paper.paper_type === 'descriptive') {
-    const { count } = await supabase
-      .from('descriptive_questions')
-      .select('id', { count: 'exact', head: true })
-      .eq('paper_id', paper.id);
-    answerCount = count ?? 0;
-  }
+  // During the trial run every published paper is open to every visitor.
+  const canRead = openAccess || isPremium || hasOpened || paper.access === 'free_sample';
+  const quotaLeft = Math.max(0, quotaTotal - usedCount);
+  const questionCount = canRead && paper.paper_type === 'objective' ? data.questionCount : 0;
+  const answerCount = paper.paper_type === 'descriptive' ? data.answerCount : 0;
 
   const orgName = paper.organisations?.name;
   // The View button shows only once the site can read the Drive files.
   const showPaper = Boolean(paper.has_pdf) && driveConfigured();
   // The answer / solution paper sits right below the question paper.
   const showAnswerPaper = Boolean(paper.has_answer_pdf) && driveConfigured();
-
-  // Other papers from the same organisation, for the side panel.
-  const { data: siblingRows } = await supabase
-    .from('papers')
-    .select('slug,title,post,exam_date_text,exam_year')
-    .eq('org_id', paper.org_id)
-    .neq('id', paper.id)
-    .eq('status', 'published')
-    .order('exam_year', { ascending: false })
-    .limit(4);
-  const siblings = (siblingRows ?? []) as { slug: string; title: string; post: string; exam_date_text: string | null; exam_year: number }[];
 
   const count = paper.paper_type === 'objective' ? questionCount : answerCount;
   const facts: [string, string][] = [

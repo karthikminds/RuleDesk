@@ -8,15 +8,24 @@ import { anonClient, publicCached } from '@/lib/publicCache';
 type NavFlags = {
   topicTests: boolean; customTests: boolean; openAccess: boolean;
   discussions: boolean; plans: boolean; plansInMenu: boolean;
+  /** Only meaningful for a signed-in visitor; always false for a signed-out one. */
+  isAdmin: boolean;
 };
 
-async function readFlags(supabase: SupabaseClient): Promise<NavFlags> {
-  const [topicTests, customTests, openAccess, discussions, plans] = await Promise.all([
+type SiteFlags = {
+  topic_tests: boolean; custom_tests: boolean; open_access: boolean;
+  discussions: boolean; plans: boolean; plans_live: boolean; is_admin: boolean;
+};
+
+/** The old way: one call per switch. Kept as the fallback if site_flags fails. */
+async function readFlagsOneByOne(supabase: SupabaseClient): Promise<NavFlags> {
+  const [topicTests, customTests, openAccess, discussions, plans, isAdmin] = await Promise.all([
     rpcFlag(supabase, 'topic_tests_visible'),
     rpcFlag(supabase, 'custom_tests_visible'),
     rpcFlag(supabase, 'open_access'),
     rpcFlag(supabase, 'discussions_visible'),
     rpcFlag(supabase, 'plans_visible'),
+    rpcFlag(supabase, 'is_admin'),
   ]);
   // The menu shows Plans only while the plans_live switch is on. Admins can
   // read the switch (others get no row, and plans_visible already follows it
@@ -26,7 +35,31 @@ async function readFlags(supabase: SupabaseClient): Promise<NavFlags> {
     const { data } = await supabase.from('app_settings').select('value').eq('key', 'plans_live').maybeSingle();
     if (data) plansInMenu = String(data.value).toLowerCase() === 'true';
   }
-  return { topicTests, customTests, openAccess, discussions, plans, plansInMenu };
+  return { topicTests, customTests, openAccess, discussions, plans, plansInMenu, isAdmin };
+}
+
+/**
+ * Every switch in one database call (site_flags, db/20261220_site_flags.sql)
+ * instead of five or six, plus whether the visitor is an admin, so the header
+ * needn't ask again. Same answers as the one-by-one calls.
+ */
+async function readFlags(supabase: SupabaseClient): Promise<NavFlags> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data, error } = await supabase.rpc('site_flags');
+    if (!error && data && typeof data === 'object') {
+      const f = data as SiteFlags;
+      return {
+        topicTests: Boolean(f.topic_tests),
+        customTests: Boolean(f.custom_tests),
+        openAccess: Boolean(f.open_access),
+        discussions: Boolean(f.discussions),
+        plans: Boolean(f.plans),
+        plansInMenu: Boolean(f.plans) && Boolean(f.plans_live),
+        isAdmin: Boolean(f.is_admin),
+      };
+    }
+  }
+  return readFlagsOneByOne(supabase);
 }
 
 /** True when the request carries a Supabase session cookie. */
@@ -47,7 +80,7 @@ export const navFlags = cache(async (): Promise<NavFlags> => {
   if (await hasSessionCookie()) return readFlags(await createClient());
   try {
     return await publicCached('nav-flags', async () => {
-      const flags = await readFlags(anonClient());
+      const flags = { ...(await readFlags(anonClient())), isAdmin: false };
       // rpcFlag reads an error as "no". Don't keep a menu with its links
       // missing for a minute because of one network hiccup.
       if (!flags.openAccess && !flags.topicTests && !flags.customTests && !flags.discussions) {
@@ -56,6 +89,6 @@ export const navFlags = cache(async (): Promise<NavFlags> => {
       return flags;
     });
   } catch {
-    return readFlags(await createClient());
+    return { ...(await readFlags(await createClient())), isAdmin: false };
   }
 });

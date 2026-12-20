@@ -81,6 +81,14 @@ async function loadHome(db: SupabaseClient, strict: boolean): Promise<HomeData> 
     db.rpc('topic_set_counts').then((r) => pick<{ code: string; questions: number }[]>(r, [])),
     db.rpc('topic_test_config').then((r) => pick<unknown>(r, null)),
   ]);
+  return shapeHome(paperRows, orgs, latest, setRows, counts, config);
+}
+
+/** Turns the raw rows into what the page shows (shared by both ways of reading them). */
+function shapeHome(
+  paperRows: unknown[], orgs: unknown[], latest: unknown[], setRows: TopicSet[],
+  counts: { code: string; questions: number }[], config: unknown,
+): HomeData {
   const row = (Array.isArray(config) ? config[0] : config) as Partial<TopicConfig> | null;
   // "Papers by post" counts come from the list already fetched (every
   // published paper), matching the post or title in any case, as the
@@ -101,6 +109,33 @@ async function loadHome(db: SupabaseClient, strict: boolean): Promise<HomeData> 
   };
 }
 
+function optionList(o: Record<string, string | null> | null): [string, string][] {
+  if (!o) return [];
+  return (['A', 'B', 'C', 'D'] as const)
+    .map((l) => [l, o[`option_${l.toLowerCase()}`] ?? ''] as [string, string])
+    .filter(([, t]) => t.trim() !== '');
+}
+
+/**
+ * The whole public part of the home page, and today's sample question, in ONE
+ * database call (home_data, db/20261220_home_data.sql) instead of eight calls
+ * in three rounds. It reads as the signed-out visitor would, so it returns
+ * exactly what the separate reads returned.
+ */
+async function loadHomeAll(db: SupabaseClient, term: string): Promise<{ home: HomeData; qotd: Qotd }> {
+  const { data, error } = await db.rpc('home_data', { p_term: term });
+  if (error || !data || typeof data !== 'object') throw error ?? new Error('home data not read');
+  const d = data as {
+    paperRows: unknown[]; orgs: unknown[]; latest: unknown[]; setRows: TopicSet[];
+    setCounts: { code: string; questions: number }[]; config: unknown;
+    hit: Hit | null; options: Record<string, string | null> | null;
+  };
+  return {
+    home: shapeHome(d.paperRows ?? [], d.orgs ?? [], d.latest ?? [], d.setRows ?? [], d.setCounts ?? [], d.config),
+    qotd: { hit: d.hit ?? null, options: d.hit ? optionList(d.options) : [] },
+  };
+}
+
 /** Today's sample question and its options. */
 async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Promise<Qotd> {
   const sample = await db.rpc('search_concepts', { p_query: term, p_limit: 5 });
@@ -111,11 +146,7 @@ async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Prom
     const opt = await db.rpc('question_options', { p_question: hit.question_id });
     if (opt.error && strict) throw opt.error;
     const o = (Array.isArray(opt.data) ? opt.data[0] : opt.data) as Record<string, string | null> | null;
-    if (o) {
-      options = (['A', 'B', 'C', 'D'] as const)
-        .map((l) => [l, o[`option_${l.toLowerCase()}`] ?? ''] as [string, string])
-        .filter(([, t]) => t.trim() !== '');
-    }
+    options = optionList(o);
   }
   return { hit, options };
 }
@@ -125,18 +156,18 @@ export default async function Home() {
   const day = Math.floor(Date.now() / 86_400_000);
   const term = SAMPLE_TERMS[day % SAMPLE_TERMS.length];
 
-  // Everything starts at once. Data that is the same for every visitor comes
-  // from a copy kept for a minute (see publicCache), and falls back to a live
-  // read if that fails. The sample question is the same for everyone only
-  // while open access is on (everyone counts as premium then).
+  // Everything starts at once. Data that is the same for every visitor (and
+  // today's sample question) comes in one database call, kept for a minute
+  // (see publicCache); a first visit waits on one short round, not three. If
+  // that fails, the separate live reads are used as before. The sample
+  // question is the same for everyone only while open access is on (everyone
+  // counts as premium then).
   const flagsP = navFlags();
   const userP = currentUser();
-  const homeP = publicCached('home', () => loadHome(anonClient(), true))
-    .catch(() => loadHome(supabase, false));
-  const qotdP = flagsP
-    .then((f) => (f.openAccess
-      ? publicCached(`qotd:${term}`, () => loadQotd(anonClient(), term, true))
-      : loadQotd(supabase, term, false)))
+  const bundleP = publicCached(`home-all:${term}`, () => loadHomeAll(anonClient(), term));
+  const homeP = bundleP.then((b) => b.home).catch(() => loadHome(supabase, false));
+  const qotdP = Promise.all([flagsP, bundleP.catch(() => null)])
+    .then(([f, b]) => (f.openAccess && b ? b.qotd : loadQotd(supabase, term, false)))
     .catch(() => loadQotd(supabase, term, false));
   // Signed-out visitors can't read the board, so they get no count.
   const plansP = flagsP.then(async (f) => (!f.plans ? null

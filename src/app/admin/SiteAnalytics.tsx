@@ -1,12 +1,13 @@
-import Link from 'next/link';
+import { cache } from 'react';
 import { getTraffic, getSearch, RANGES, type RangeKey, type Traffic, type Search } from '@/lib/siteStats';
 import { serviceAccountEmail, type GoogleProblem } from '@/lib/google';
 import { createClient } from '@/lib/supabase/server';
 import SpeedTest from './SpeedTest';
 import { CLARITY_PROJECT_ID, clarityOn } from '@/lib/clarity';
+import { Block, Tiles, Tile, More } from './Bento';
 
 /**
- * "Site analytics" on the admin page: visits and behaviour from Google
+ * Site analytics blocks on the admin page: visits and behaviour from Google
  * Analytics, Google Search from Search Console, and page speed (real
  * visitors from Analytics, lab tests from PageSpeed Insights). Streams in
  * after the rest of admin, so a slow Google answer never holds the page.
@@ -94,51 +95,6 @@ async function getSearches(range: RangeKey): Promise<SearchRow[] | null> {
   return (data ?? []) as SearchRow[];
 }
 
-function SearchesBlock({ rows }: { rows: SearchRow[] | null }) {
-  if (!rows) return <p className="text-sm text-muted mt-1">Could not read searches from the database this time.</p>;
-  const when = (t: string) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
-  const total = rows.reduce((n, r) => n + Number(r.searches), 0);
-  const none = rows.filter((r) => r.last_results === 0).slice(0, 25);
-  const few = rows.filter((r) => r.place === 'papers' && r.last_results >= 1 && r.last_results <= 2).slice(0, 15);
-  const top = rows.slice(0, 10);
-  return (
-    <>
-      <p className="text-xs text-muted">
-        Recorded from 20 Dec 2026: the words, where they were typed and how many results they found, never who
-        searched. Your own searches are left out. {fmt(total)} searches in this period.
-      </p>
-      <div className="mt-2 grid gap-6 lg:grid-cols-2">
-        <div>
-          <h4 className="font-semibold text-sm">Searches that found nothing</h4>
-          <Table head={['Searched for', 'Where', 'Times', 'Last']} textCols={2}
-            rows={none.map((r) => [r.query, PLACE[r.place] ?? r.place, fmt(Number(r.searches)), when(r.last_at)])}
-            empty="None yet." />
-        </div>
-        <div>
-          <h4 className="font-semibold text-sm">Paper searches that found only one or two</h4>
-          <Table head={['Searched for', 'Papers', 'Times', 'Last']}
-            rows={few.map((r) => [r.query, fmt(r.last_results), fmt(Number(r.searches)), when(r.last_at)])}
-            empty="None yet." />
-          <h4 className="font-semibold text-sm mt-4">Most searched</h4>
-          <Table head={['Searched for', 'Where', 'Times', 'Results']} textCols={2}
-            rows={top.map((r) => [r.query, PLACE[r.place] ?? r.place, fmt(Number(r.searches)), fmt(r.last_results)])}
-            empty="No searches yet." />
-        </div>
-      </div>
-    </>
-  );
-}
-
-function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="border border-line rounded-xl p-3">
-      <span className="block text-xl font-extrabold">{value}</span>
-      <span className="text-sm text-muted">{label}</span>
-      {note && <span className="block text-xs text-muted mt-0.5">{note}</span>}
-    </div>
-  );
-}
-
 function Bars({ points, label }: { points: { date: string; value: number }[]; label: string }) {
   if (points.length < 2) return null;
   const max = Math.max(1, ...points.map((p) => p.value));
@@ -223,7 +179,7 @@ function VitalsBlock({ vitals }: { vitals: Traffic['vitals'] }) {
   const any = vitals.some((v) => v.count > 0);
   return (
     <div>
-      <h3 className="font-bold">Real visitors&rsquo; page speed</h3>
+      <h4 className="font-semibold text-sm">Real visitors&rsquo; page speed</h4>
       <p className="text-xs text-muted">Average of what visitors&rsquo; own browsers measured, sent to Analytics from 20 Dec 2026.</p>
       {!any ? (
         <p className="text-sm text-muted mt-1">No speed readings yet. They appear once visitors open pages.</p>
@@ -268,27 +224,105 @@ function HourBars({ hours }: { hours: { hour: number; sessions: number }[] }) {
     </figure>
   );
 }
+// One read of each source per page load, shared by the blocks below.
+const trafficOf = cache((r: RangeKey) => getTraffic(r));
+const searchOf = cache((r: RangeKey) => getSearch(r));
+const activityOf = cache((r: RangeKey) => getActivity(r));
+const searchesOf = cache((r: RangeKey) => getSearches(r));
 
-function BehaviourMore({ t }: { t: Traffic }) {
+const period = (range: RangeKey) => (range === '1' ? 'today' : `last ${RANGES[range]}`);
+
+/** Overview: visits in the chosen period. */
+export async function TrafficSummary({ range }: { range: RangeKey }) {
+  const traffic = await trafficOf(range);
+  return (
+    <Block span={8} id="traffic" title={`Traffic, ${period(range)}`} note="Google Analytics">
+      {traffic.ok ? (() => {
+        const t = traffic.data; const tt = t.totals;
+        return (
+          <>
+            <Tiles>
+              <Tile label="Live now" value={fmt(t.realtime.users)} note="last 30 minutes" tone="ok" />
+              <Tile label="Visitors" value={fmt(tt.users)} />
+              <Tile label="New visitors" value={fmt(tt.newUsers)} />
+              <Tile label="Visits" value={fmt(tt.sessions)} />
+              <Tile label="Page views" value={fmt(tt.views)} />
+            </Tiles>
+            <Bars label="Visitors" points={t.daily.map((d) => ({ date: d.date, value: d.users }))} />
+            {t.realtime.pages.length > 0 && (
+              <p className="text-sm">
+                <span className="font-semibold">Open right now:</span>{' '}
+                {t.realtime.pages.map((p) => `${p.name} (${p.users})`).join(', ')}
+              </p>
+            )}
+          </>
+        );
+      })() : <Problem what="Google Analytics" p={traffic.problem} account={serviceAccountEmail()} />}
+      <p className="text-xs text-muted">
+        Refreshed every few minutes; admin pages are never counted.
+        {clarityOn() && (
+          <>
+            {' '}Heatmaps and replays of visits:{' '}
+            <a className="text-brand underline" target="_blank" rel="noopener noreferrer"
+              href={`https://clarity.microsoft.com/projects/view/${CLARITY_PROJECT_ID}/dashboard`}>
+              Microsoft Clarity
+            </a>.
+          </>
+        )}
+      </p>
+    </Block>
+  );
+}
+
+function BehaviourBlock({ t, range }: { t: Traffic; range: RangeKey }) {
+  const tt = t.totals; const b = t.behaviour;
+  return (
+    <Block span={6} title="Visitor behaviour" note={period(range)}>
+      <Tiles>
+        <Tile label="Engaged visits" value={pct(tt.engagementRate)} note="10s+, 2+ pages or acted" />
+        <Tile label="Left at once" value={pct(tt.bounceRate)} note="bounce rate" />
+        <Tile label="Time per visitor" value={dur(tt.engagementSecPerUser)} />
+        <Tile label="Pages per visit" value={tt.viewsPerSession.toFixed(1)} />
+      </Tiles>
+      <div>
+        <h4 className="font-semibold text-sm">Busiest hours (IST)</h4>
+        <HourBars hours={b.hours} />
+        {b.weekdays.length > 0 && (
+          <p className="text-xs text-muted mt-2">
+            Visits by day: {b.weekdays.map((d) => `${d.day} ${fmt(d.sessions)}`).join(', ')}
+          </p>
+        )}
+      </div>
+      <Table head={['Visitor', 'Visitors', 'Visits', 'Engaged', 'Avg visit']}
+        rows={b.visitorTypes.map((v) => [v.name, fmt(v.users), fmt(v.sessions), pct(v.engagementRate), dur(v.avgSessionSec)])} />
+    </Block>
+  );
+}
+
+function PagesBlock({ t }: { t: Traffic }) {
   const b = t.behaviour;
   const viewsOf = new Map(t.pages.map((p) => [p.path, p.views]));
   return (
-    <>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+    <Block span={6} title="Pages" note="views, visitors and time">
+      <Table head={['Most-viewed page', 'Views', 'Visitors', 'Avg time']}
+        rows={t.pages.slice(0, 8).map((p) => [p.path, fmt(p.views), fmt(p.users), dur(p.avgSec)])} />
+      <More label="Show first pages, actions, scrolling, moves and clicks">
         <div>
-          <h4 className="font-semibold text-sm">New and returning visitors</h4>
-          <Table head={['Visitor', 'Visitors', 'Visits', 'Engaged', 'Avg visit']}
-            rows={b.visitorTypes.map((v) => [v.name, fmt(v.users), fmt(v.sessions), pct(v.engagementRate), dur(v.avgSessionSec)])} />
-          <h4 className="font-semibold text-sm mt-4">Busiest hours (IST)</h4>
-          <HourBars hours={b.hours} />
-          {b.weekdays.length > 0 && (
-            <p className="text-xs text-muted mt-2">
-              Visits by day: {b.weekdays.map((d) => `${d.day} ${fmt(d.sessions)}`).join(', ')}
-            </p>
-          )}
+          <h4 className="font-semibold">All most-viewed pages</h4>
+          <Table head={['Page', 'Views', 'Visitors', 'Avg time']}
+            rows={t.pages.map((p) => [p.path, fmt(p.views), fmt(p.users), dur(p.avgSec)])} />
         </div>
         <div>
-          <h4 className="font-semibold text-sm">Pages read to the bottom</h4>
+          <h4 className="font-semibold">First page of a visit</h4>
+          <Table head={['Landing page', 'Visits', 'Engaged']}
+            rows={t.landing.map((p) => [p.path || '(not set)', fmt(p.sessions), pct(p.engagementRate)])} />
+        </div>
+        <div>
+          <h4 className="font-semibold">What visitors did</h4>
+          <Table head={['Event', 'Count']} rows={t.events.map((e) => [e.name, fmt(e.count)])} />
+        </div>
+        <div>
+          <h4 className="font-semibold">Pages read to the bottom</h4>
           <p className="text-xs text-muted">Times a visitor scrolled 90% down the page.</p>
           <Table head={['Page', 'Read to bottom', 'Of views']}
             rows={b.scrolled.map((x) => {
@@ -297,221 +331,193 @@ function BehaviourMore({ t }: { t: Traffic }) {
             })}
             empty="No full-page scrolls yet." />
         </div>
-      </div>
-      <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div>
-          <h4 className="font-semibold text-sm">Moves between pages</h4>
+          <h4 className="font-semibold">Moves between pages</h4>
           <Table head={['From', 'To', 'Times']} textCols={2}
             rows={b.moves.map((m) => [m.from, m.to, fmt(m.views)])}
             empty="No moves between pages yet." />
         </div>
         <div>
-          <h4 className="font-semibold text-sm">Searches on the site</h4>
-          <Table head={['Searched for', 'Times']} rows={b.searches.map((x) => [x.term, fmt(x.count)])}
-            empty="No searches on the site yet." />
-          <h4 className="font-semibold text-sm mt-4">Most-opened papers</h4>
+          <h4 className="font-semibold">Most-opened papers</h4>
           <Table head={['Paper page', 'Views', 'Visitors']}
             rows={b.papers.map((p) => [p.path.replace('/paper/', ''), fmt(p.views), fmt(p.users)])}
             empty="No paper pages opened yet." />
-          <h4 className="font-semibold text-sm mt-4">Links clicked to other sites</h4>
+        </div>
+        <div>
+          <h4 className="font-semibold">Searches on the site (Analytics)</h4>
+          <Table head={['Searched for', 'Times']} rows={b.searches.map((x) => [x.term, fmt(x.count)])}
+            empty="No searches on the site yet." />
+        </div>
+        <div>
+          <h4 className="font-semibold">Links clicked to other sites</h4>
           <Table head={['Link', 'Clicks']} rows={b.outbound.map((o) => [o.url, fmt(o.count)])}
             empty="No clicks to other sites yet." />
         </div>
-      </div>
-    </>
+      </More>
+    </Block>
   );
 }
 
-function ActivityBlock({ a }: { a: Activity | null }) {
-  if (!a) return <p className="text-sm text-muted mt-1">Could not read tests from the database this time.</p>;
+function SourcesBlock({ t }: { t: Traffic }) {
   return (
-    <>
-      <div className="mt-2 grid gap-3 grid-cols-2 sm:grid-cols-5">
-        <Tile label="New accounts" value={fmt(a.signups)} />
-        <Tile label="Tests started" value={fmt(a.started)} note={`${fmt(a.practice)} practice, ${fmt(a.exam)} exam`} />
-        <Tile label="Tests submitted" value={fmt(a.submitted)} />
-        <Tile label="Finished" value={a.started ? pct(a.submitted / a.started) : '-'} note="of tests started" />
-        <Tile label="Average score" value={a.avgScore === null ? '-' : pct(a.avgScore)} note="submitted tests" />
-      </div>
-      <h4 className="font-semibold text-sm mt-4">Most-taken tests</h4>
-      <Table head={['Test', 'Started', 'Submitted']} rows={a.tests.map((x) => [x.name, fmt(x.started), fmt(x.submitted)])}
-        empty="No tests taken in this period." />
-    </>
+    <Block span={4} title="Where visitors come from">
+      <Table head={['Channel', 'Visits']} rows={t.channels.map((c) => [c.name, fmt(c.sessions)])} />
+      <Table head={['Device', 'Visitors']} rows={t.devices.map((c) => [c.name, fmt(c.users)])} />
+      <More label="Show source, country and city">
+        <Table head={['Source', 'Visits']} rows={t.sources.map((c) => [c.name, fmt(c.sessions)])} />
+        <Table head={['Country', 'Visitors']} rows={t.countries.map((c) => [c.name, fmt(c.users)])} />
+        <Table head={['City', 'Visitors']} rows={t.cities.map((c) => [c.name, fmt(c.users)])} />
+      </More>
+    </Block>
   );
 }
 
-function TrafficBlock({ t }: { t: Traffic }) {
-  const tt = t.totals;
+function SiteSearchBlock({ rows }: { rows: SearchRow[] | null }) {
+  const when = (t: string) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  const total = (rows ?? []).reduce((n, r) => n + Number(r.searches), 0);
+  const none = (rows ?? []).filter((r) => r.last_results === 0);
+  const few = (rows ?? []).filter((r) => r.place === 'papers' && r.last_results >= 1 && r.last_results <= 2).slice(0, 15);
+  const top = (rows ?? []).slice(0, 10);
   return (
-    <>
-      <h3 className="font-bold mt-5">Traffic</h3>
-      <div className="mt-2 grid gap-3 grid-cols-2 sm:grid-cols-5">
-        <Tile label="Live now" value={fmt(t.realtime.users)} note="last 30 minutes" />
-        <Tile label="Visitors" value={fmt(tt.users)} />
-        <Tile label="New visitors" value={fmt(tt.newUsers)} />
-        <Tile label="Visits" value={fmt(tt.sessions)} />
-        <Tile label="Page views" value={fmt(tt.views)} />
-      </div>
-      <Bars label="Visitors" points={t.daily.map((d) => ({ date: d.date, value: d.users }))} />
-      {t.realtime.pages.length > 0 && (
-        <p className="text-sm mt-3">
-          <span className="font-semibold">Open right now:</span>{' '}
-          {t.realtime.pages.map((p) => `${p.name} (${p.users})`).join(', ')}
-        </p>
+    <Block span={4} id="site-searches" title="Searches on RuleDesk" note={rows ? `${fmt(total)} in this period` : undefined}>
+      {!rows ? <p className="text-sm text-muted">Could not read searches from the database this time.</p> : (
+        <>
+          <h4 className="font-semibold text-sm">Searches that found nothing</h4>
+          <Table head={['Searched for', 'Where', 'Times', 'Last']} textCols={2}
+            rows={none.slice(0, 8).map((r) => [r.query, PLACE[r.place] ?? r.place, fmt(Number(r.searches)), when(r.last_at)])}
+            empty="None yet." />
+          <More label="Show more searches">
+            {none.length > 8 && (
+              <div>
+                <h4 className="font-semibold">All searches that found nothing</h4>
+                <Table head={['Searched for', 'Where', 'Times', 'Last']} textCols={2}
+                  rows={none.slice(0, 25).map((r) => [r.query, PLACE[r.place] ?? r.place, fmt(Number(r.searches)), when(r.last_at)])} />
+              </div>
+            )}
+            <div>
+              <h4 className="font-semibold">Paper searches that found only one or two</h4>
+              <Table head={['Searched for', 'Papers', 'Times', 'Last']}
+                rows={few.map((r) => [r.query, fmt(r.last_results), fmt(Number(r.searches)), when(r.last_at)])}
+                empty="None yet." />
+            </div>
+            <div>
+              <h4 className="font-semibold">Most searched</h4>
+              <Table head={['Searched for', 'Where', 'Times', 'Results']} textCols={2}
+                rows={top.map((r) => [r.query, PLACE[r.place] ?? r.place, fmt(Number(r.searches)), fmt(r.last_results)])}
+                empty="No searches yet." />
+            </div>
+          </More>
+          <p className="text-xs text-muted">
+            Recorded from 20 Dec 2026: the words, where they were typed and how many results they found, never who searched.
+            Your own searches are left out.
+          </p>
+        </>
       )}
-
-      <h3 className="font-bold mt-6">Visitor behaviour</h3>
-      <div className="mt-2 grid gap-3 grid-cols-2 sm:grid-cols-4">
-        <Tile label="Engaged visits" value={pct(tt.engagementRate)} note="stayed 10s+, 2+ pages or acted" />
-        <Tile label="Left at once" value={pct(tt.bounceRate)} note="bounce rate" />
-        <Tile label="Time per visitor" value={dur(tt.engagementSecPerUser)} note="active time on site" />
-        <Tile label="Pages per visit" value={tt.viewsPerSession.toFixed(1)} />
-      </div>
-      <div className="mt-4 grid gap-6 lg:grid-cols-2">
-        <div>
-          <h4 className="font-semibold text-sm">Most-viewed pages</h4>
-          <Table head={['Page', 'Views', 'Visitors', 'Avg time']}
-            rows={t.pages.map((p) => [p.path, fmt(p.views), fmt(p.users), dur(p.avgSec)])} />
-        </div>
-        <div>
-          <h4 className="font-semibold text-sm">First page of a visit</h4>
-          <Table head={['Landing page', 'Visits', 'Engaged']}
-            rows={t.landing.map((p) => [p.path || '(not set)', fmt(p.sessions), pct(p.engagementRate)])} />
-          <h4 className="font-semibold text-sm mt-4">What visitors did</h4>
-          <Table head={['Event', 'Count']} rows={t.events.map((e) => [e.name, fmt(e.count)])} />
-        </div>
-      </div>
-
-      <BehaviourMore t={t} />
-
-      <h3 className="font-bold mt-6">Where visitors come from</h3>
-      <div className="mt-2 grid gap-6 lg:grid-cols-3">
-        <div>
-          <h4 className="font-semibold text-sm">Channel</h4>
-          <Table head={['Channel', 'Visits']} rows={t.channels.map((c) => [c.name, fmt(c.sessions)])} />
-          <h4 className="font-semibold text-sm mt-4">Source</h4>
-          <Table head={['Source', 'Visits']} rows={t.sources.map((c) => [c.name, fmt(c.sessions)])} />
-        </div>
-        <div>
-          <h4 className="font-semibold text-sm">Country</h4>
-          <Table head={['Country', 'Visitors']} rows={t.countries.map((c) => [c.name, fmt(c.users)])} />
-          <h4 className="font-semibold text-sm mt-4">Device</h4>
-          <Table head={['Device', 'Visitors']} rows={t.devices.map((c) => [c.name, fmt(c.users)])} />
-        </div>
-        <div>
-          <h4 className="font-semibold text-sm">City</h4>
-          <Table head={['City', 'Visitors']} rows={t.cities.map((c) => [c.name, fmt(c.users)])} />
-        </div>
-      </div>
-    </>
+    </Block>
   );
 }
 
-function SearchBlock({ s }: { s: Search }) {
+function GoogleBlock({ s }: { s: Search }) {
   const tt = s.totals;
   return (
-    <>
-      <div className="mt-2 grid gap-3 grid-cols-2 sm:grid-cols-4">
+    <Block span={4} title="Google Search" note="Search Console">
+      <Tiles cols={2}>
         <Tile label="Clicks from Google" value={fmt(tt.clicks)} />
-        <Tile label="Times shown in Google" value={fmt(tt.impressions)} note="impressions" />
+        <Tile label="Times shown" value={fmt(tt.impressions)} />
         <Tile label="Click rate" value={pct(tt.ctr)} />
         <Tile label="Average position" value={tt.position ? tt.position.toFixed(1) : '-'} />
-      </div>
-      <Bars label="Times shown in Google" points={s.daily.map((d) => ({ date: d.date, value: d.impressions }))} />
-      <div className="mt-4 grid gap-6 lg:grid-cols-2">
+      </Tiles>
+      <More label="Show searches, pages, devices and sitemaps">
+        <Bars label="Times shown in Google" points={s.daily.map((d) => ({ date: d.date, value: d.impressions }))} />
         <div>
-          <h4 className="font-semibold text-sm">Searches people used</h4>
+          <h4 className="font-semibold">Searches people used</h4>
           <Table head={['Search', 'Clicks', 'Shown', 'Position']}
             rows={s.queries.map((q) => [q.key, fmt(q.clicks), fmt(q.impressions), q.position.toFixed(1)])}
             empty="No searches yet. A new site takes a few days to appear." />
         </div>
         <div>
-          <h4 className="font-semibold text-sm">Pages shown in Google</h4>
+          <h4 className="font-semibold">Pages shown in Google</h4>
           <Table head={['Page', 'Clicks', 'Shown', 'Position']}
             rows={s.pages.map((q) => [q.key.replace('https://ruledesk.in', '') || '/', fmt(q.clicks), fmt(q.impressions), q.position.toFixed(1)])}
             empty="No pages shown yet." />
         </div>
-      </div>
-      <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div>
-          <h4 className="font-semibold text-sm">Device</h4>
+          <h4 className="font-semibold">Device</h4>
           <Table head={['Device', 'Clicks', 'Shown']}
             rows={s.devices.map((d) => [d.key.toLowerCase(), fmt(d.clicks), fmt(d.impressions)])} />
         </div>
         <div>
-          <h4 className="font-semibold text-sm">Sitemaps</h4>
-          <Table head={['Sitemap', 'Pages', 'Errors', 'Last read by Google']}
+          <h4 className="font-semibold">Sitemaps</h4>
+          <Table head={['Sitemap', 'Pages', 'Errors', 'Last read']}
             rows={s.sitemaps.map((m) => [m.path.replace('https://ruledesk.in', ''), fmt(m.submitted), fmt(m.errors),
               m.lastDownloaded ? new Date(m.lastDownloaded).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'not yet'])} />
         </div>
-      </div>
-      <p className="text-xs text-muted mt-3">
+      </More>
+      <p className="text-xs text-muted">
         {day(s.from)} to {day(s.to)}. Google adds search data 2 to 3 days late, so the last days are usually empty.
       </p>
+    </Block>
+  );
+}
+
+/** "Traffic and search" group: everything from Google plus site searches and speed. */
+export async function TrafficDetails({ range }: { range: RangeKey }) {
+  const [traffic, search, searches] = await Promise.all([trafficOf(range), searchOf(range), searchesOf(range)]);
+  const account = serviceAccountEmail();
+  return (
+    <>
+      {traffic.ok ? (
+        <>
+          <BehaviourBlock t={traffic.data} range={range} />
+          <PagesBlock t={traffic.data} />
+          <SourcesBlock t={traffic.data} />
+        </>
+      ) : (
+        <Block span={12} title="Visitor behaviour"><Problem what="Google Analytics" p={traffic.problem} account={account} /></Block>
+      )}
+      <SiteSearchBlock rows={searches} />
+      {search.ok ? <GoogleBlock s={search.data} /> : (
+        <Block span={4} title="Google Search"><Problem what="Search Console" p={search.problem} account={account} /></Block>
+      )}
+      <Block span={12} id="speed" title="Site speed">
+        <div className="grid gap-6 lg:grid-cols-2">
+          {traffic.ok ? <VitalsBlock vitals={traffic.data.vitals} /> : (
+            <p className="text-sm text-muted">Real visitors&rsquo; speed shows here once Google Analytics is connected.</p>
+          )}
+          <SpeedTest />
+        </div>
+      </Block>
     </>
   );
 }
 
-export default async function SiteAnalytics({ range }: { range: RangeKey }) {
-  const [traffic, search, activity, searches] = await Promise.all([
-    getTraffic(range), getSearch(range), getActivity(range), getSearches(range),
-  ]);
-  const account = serviceAccountEmail();
+/** Students group: what signed-in students did in the period (database, not Google). */
+export async function StudentActivity({ range }: { range: RangeKey }) {
+  const a = await activityOf(range);
   return (
-    <section id="analytics" className="card p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-bold flex-1">Site analytics</h2>
-        <nav className="flex gap-1 text-sm" aria-label="Date range">
-          {(Object.keys(RANGES) as RangeKey[]).map((k) => (
-            <Link key={k} href={`/admin?range=${k}#analytics`} scroll={false}
-              className={`px-3 py-1 rounded-full border ${k === range ? 'bg-brand text-white border-brand' : 'border-line hover:bg-muted-soft'}`}>
-              {RANGES[k]}
-            </Link>
-          ))}
-        </nav>
-      </div>
-      <p className="text-muted text-sm mt-1">
-        From Google Analytics and Search Console, refreshed every few minutes. Admin pages are never counted.
-      </p>
-      {clarityOn() && (
-        <p className="text-sm mt-1">
-          Heatmaps and replays of visits are in{' '}
-          <a className="text-brand underline" target="_blank" rel="noopener noreferrer"
-            href={`https://clarity.microsoft.com/projects/view/${CLARITY_PROJECT_ID}/dashboard`}>
-            Microsoft Clarity
-          </a>{' '}
-          (sign in with your Google account).
-        </p>
+    <Block span={4} title="What signed-in students did" note={period(range)}>
+      {!a ? <p className="text-sm text-muted">Could not read tests from the database this time.</p> : (
+        <>
+          <Tiles cols={2}>
+            <Tile label="Tests started" value={fmt(a.started)} note={`${fmt(a.practice)} practice, ${fmt(a.exam)} exam`} />
+            <Tile label="Finished" value={a.started ? pct(a.submitted / a.started) : '-'} note={`${fmt(a.submitted)} submitted`} />
+            <Tile label="Average score" value={a.avgScore === null ? '-' : pct(a.avgScore)} note="submitted tests" />
+            <Tile label="New accounts" value={fmt(a.signups)} />
+          </Tiles>
+          <h4 className="font-semibold text-sm">Most-taken tests</h4>
+          <Table head={['Test', 'Started', 'Submitted']} rows={a.tests.map((x) => [x.name, fmt(x.started), fmt(x.submitted)])}
+            empty="No tests taken in this period." />
+          <p className="text-xs text-muted">From the site&rsquo;s own database. Admin accounts are not counted.</p>
+        </>
       )}
-
-      {traffic.ok ? <TrafficBlock t={traffic.data} /> : <Problem what="Google Analytics" p={traffic.problem} account={account} />}
-
-      <h3 className="font-bold mt-6">What signed-in students did</h3>
-      <p className="text-xs text-muted">From the site&rsquo;s own database. Admin accounts are not counted.</p>
-      <ActivityBlock a={activity} />
-
-      <h3 id="site-searches" className="font-bold mt-6">Searches on RuleDesk</h3>
-      <SearchesBlock rows={searches} />
-
-      <h3 className="font-bold mt-6">Google Search (Search Console)</h3>
-      {search.ok ? <SearchBlock s={search.data} /> : <Problem what="Search Console" p={search.problem} account={account} />}
-
-      <h3 className="font-bold mt-6">Site speed</h3>
-      <div className="mt-2 grid gap-6 lg:grid-cols-2">
-        {traffic.ok ? <VitalsBlock vitals={traffic.data.vitals} /> : (
-          <p className="text-sm text-muted">Real visitors&rsquo; speed shows here once Google Analytics is connected above.</p>
-        )}
-        <SpeedTest />
-      </div>
-    </section>
+    </Block>
   );
 }
 
-export function SiteAnalyticsLoading() {
+export function LoadingBlock({ title, span = 4 }: { title: string; span?: 4 | 8 | 12 }) {
   return (
-    <section id="analytics" className="card p-6">
-      <h2 className="text-lg font-bold">Site analytics</h2>
-      <p className="text-muted text-sm mt-1">Loading from Google Analytics and Search Console&hellip;</p>
-    </section>
+    <Block span={span} title={title}>
+      <p className="text-sm text-muted">Loading&hellip;</p>
+    </Block>
   );
 }

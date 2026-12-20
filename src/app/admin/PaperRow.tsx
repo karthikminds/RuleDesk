@@ -17,10 +17,10 @@ export default function PaperRow({
 
   return (
     <tr className="border-t border-line">
-      <td className="py-2 pr-3 font-mono text-xs">{code}</td>
-      <td className="py-2 pr-3">{title}</td>
-      <td className="py-2 pr-3 text-center">{questionCount}</td>
-      <td className="py-2 pr-3">
+      <td className="py-2 px-2 font-mono text-xs">{code}</td>
+      <td className="py-2 px-2">{title}</td>
+      <td className="py-2 px-2 text-center">{questionCount}</td>
+      <td className="py-2 px-2">
         <select
           value={a}
           disabled={pending}
@@ -39,7 +39,7 @@ export default function PaperRow({
           <option value="premium">Pass only</option>
         </select>
       </td>
-      <td className="py-2 pr-3">
+      <td className="py-2 px-2">
         <select
           value={s}
           disabled={pending}

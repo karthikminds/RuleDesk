@@ -57,7 +57,7 @@ export default function SpeedTest() {
   const d = answer?.ok ? answer.data : null;
   return (
     <div>
-      <h3 className="font-bold">Speed test (Google PageSpeed)</h3>
+      <h4 className="font-semibold text-sm">Speed test (Google PageSpeed)</h4>
       <div className="mt-2 flex flex-wrap gap-2 text-sm">
         <select value={path} onChange={(e) => setPath(e.target.value)} disabled={testing}
           className="border border-line-strong bg-input rounded-lg px-2 py-1">

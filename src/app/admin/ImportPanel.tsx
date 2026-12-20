@@ -151,9 +151,8 @@ export default function ImportPanel() {
   }
 
   return (
-    <section className="bg-surface border border-line rounded-2xl p-6">
-      <h2 className="text-lg font-bold">Import content</h2>
-      <p className="text-muted text-sm mt-1">
+    <div>
+      <p className="text-muted text-sm">
         Paste rows from the import template, including the header line. Tabs or
         commas both work, so copying straight out of the spreadsheet is fine.
       </p>
@@ -218,6 +217,6 @@ export default function ImportPanel() {
           </ul>
         </div>
       )}
-    </section>
+    </div>
   );
 }

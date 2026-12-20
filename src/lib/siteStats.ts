@@ -103,6 +103,11 @@ const VITAL_NAMES = ['LCP', 'INP', 'CLS', 'FCP', 'TTFB'];
 
 const num = (v: string | undefined) => Number(v ?? 0) || 0;
 const dims = (r: GaRow, i: number) => r.dimensionValues?.[i]?.value ?? '';
+/** A name for a table row; Google leaves country and city empty when it can't tell. */
+const named = (r: GaRow, i: number) => {
+  const v = dims(r, i);
+  return v === '' || v === '(not set)' ? 'Unknown' : v;
+};
 const mets = (r: GaRow, i: number) => num(r.metricValues?.[i]?.value);
 
 function gaStart(range: RangeKey) {
@@ -246,7 +251,7 @@ export function getTraffic(range: RangeKey): Promise<Result<Traffic>> {
           .filter((x) => x.term && x.term !== '(not set)'),
         moves: (moveR.rows ?? [])
           .map((r) => ({ from: local(dims(r, 0)), to: dims(r, 1), views: mets(r, 0) }))
-          .filter((m) => m.from.split('?')[0] !== m.to)
+          .filter((m) => m.from.split('?')[0] !== m.to && !m.from.startsWith('/admin'))
           .slice(0, 15),
         hours: Array.from({ length: 24 }, (_, h) => ({ hour: h, sessions: hourMap.get(h) ?? 0 })),
         weekdays: (dowR.rows ?? []).map((r) => ({ day: DAYS[Number(dims(r, 0))] ?? dims(r, 0), sessions: mets(r, 0) })),
@@ -288,10 +293,10 @@ export function getTraffic(range: RangeKey): Promise<Result<Traffic>> {
           avgSec: mets(r, 1) ? mets(r, 2) / mets(r, 1) : 0,
         })),
         landing: (landR.rows ?? []).map((r) => ({ path: dims(r, 0), sessions: mets(r, 0), engagementRate: mets(r, 1) })),
-        channels: (chanR.rows ?? []).map((r) => ({ name: dims(r, 0), sessions: mets(r, 0), users: mets(r, 1) })),
-        sources: (srcR.rows ?? []).map((r) => ({ name: dims(r, 0), sessions: mets(r, 0) })),
-        countries: (ctryR.rows ?? []).map((r) => ({ name: dims(r, 0), users: mets(r, 0) })),
-        cities: (cityR.rows ?? []).map((r) => ({ name: dims(r, 0), users: mets(r, 0) })),
+        channels: (chanR.rows ?? []).map((r) => ({ name: named(r, 0), sessions: mets(r, 0), users: mets(r, 1) })),
+        sources: (srcR.rows ?? []).map((r) => ({ name: named(r, 0), sessions: mets(r, 0) })),
+        countries: (ctryR.rows ?? []).map((r) => ({ name: named(r, 0), users: mets(r, 0) })),
+        cities: (cityR.rows ?? []).map((r) => ({ name: named(r, 0), users: mets(r, 0) })),
         devices: (devR.rows ?? []).map((r) => ({ name: dims(r, 0), users: mets(r, 0) })),
         events: eventRows.filter((e) => !VITAL_NAMES.includes(e.name)).map(({ name, count }) => ({ name, count })),
         vitals: VITAL_NAMES.map((name) => {

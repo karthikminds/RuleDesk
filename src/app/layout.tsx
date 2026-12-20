@@ -14,6 +14,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import ServiceWorker from '@/components/ServiceWorker';
 import AppBanner from '@/components/AppBanner';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
+import WebVitals from '@/components/WebVitals';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { infoPagesPublished } from '@/lib/siteInfo';
 
@@ -141,6 +142,7 @@ export default function RootLayout({
         <ServiceWorker />
         {/* Google Analytics; loads nothing until an ID is set in src/lib/analytics.ts. */}
         <GoogleAnalytics />
+        <WebVitals />
       </body>
     </html>
   );

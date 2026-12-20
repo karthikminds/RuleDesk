@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import ImportPanel from './ImportPanel';
@@ -6,6 +7,8 @@ import SubmissionRow, { type SubmissionView } from './SubmissionRow';
 import ReportRow, { type ReportView } from './ReportRow';
 import type { Paper } from '@/lib/types';
 import { isOpenAccess } from '@/lib/trial';
+import SiteAnalytics, { SiteAnalyticsLoading } from './SiteAnalytics';
+import { toRange } from '@/lib/siteStats';
 
 function sevenDaysAgo() {
   return new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
@@ -34,7 +37,8 @@ type Feedback = { id: string; created_at: string; page: string | null; message: 
 
 export const metadata = { title: 'Admin' };
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+  const range = toRange((await searchParams).range);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?next=/admin');
@@ -219,6 +223,10 @@ export default async function AdminPage() {
           </div>
         </div>
       </section>
+
+      <Suspense key={range} fallback={<SiteAnalyticsLoading />}>
+        <SiteAnalytics range={range} />
+      </Suspense>
 
       <section className="card p-6">
         <h2 className="text-lg font-bold">

@@ -1,0 +1,299 @@
+import Link from 'next/link';
+import { getTraffic, getSearch, RANGES, type RangeKey, type Traffic, type Search } from '@/lib/siteStats';
+import { serviceAccountEmail, type GoogleProblem } from '@/lib/google';
+import SpeedTest from './SpeedTest';
+
+/**
+ * "Site analytics" on the admin page: visits and behaviour from Google
+ * Analytics, Google Search from Search Console, and page speed (real
+ * visitors from Analytics, lab tests from PageSpeed Insights). Streams in
+ * after the rest of admin, so a slow Google answer never holds the page.
+ */
+
+const fmt = (n: number) => Math.round(n).toLocaleString('en-IN');
+const pct = (r: number) => `${(r * 100).toFixed(1)}%`;
+function dur(sec: number) {
+  const s = Math.round(sec);
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+}
+function day(d: string) {
+  // GA gives 20261219, Search Console 2026-12-19
+  const iso = d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : d;
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="border border-line rounded-xl p-3">
+      <span className="block text-xl font-extrabold">{value}</span>
+      <span className="text-sm text-muted">{label}</span>
+      {note && <span className="block text-xs text-muted mt-0.5">{note}</span>}
+    </div>
+  );
+}
+
+function Bars({ points, label }: { points: { date: string; value: number }[]; label: string }) {
+  if (points.length < 2) return null;
+  const max = Math.max(1, ...points.map((p) => p.value));
+  return (
+    <figure className="mt-4">
+      <figcaption className="text-sm font-semibold">{label}, by day</figcaption>
+      <div className="mt-2 flex items-end gap-[2px] h-28 border-b border-line" role="img" aria-label={`${label} by day`}>
+        {points.map((p) => (
+          <div key={p.date} className="flex-1 h-full flex items-end group relative" title={`${day(p.date)}: ${fmt(p.value)}`}>
+            <div
+              className="w-full rounded-t bg-brand group-hover:opacity-80"
+              style={{ height: `${Math.max(p.value > 0 ? 3 : 0, (p.value / max) * 100)}%` }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-between text-xs text-muted mt-1">
+        <span>{day(points[0].date)}</span>
+        <span>highest {fmt(max)}</span>
+        <span>{day(points[points.length - 1].date)}</span>
+      </div>
+    </figure>
+  );
+}
+
+function Table({ head, rows, empty = 'No data yet.' }: { head: string[]; rows: (string | number)[][]; empty?: string }) {
+  if (rows.length === 0) return <p className="text-sm text-muted mt-1">{empty}</p>;
+  return (
+    <div className="mt-2 overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="text-left text-muted">
+          <tr>
+            {head.map((h, i) => (
+              <th key={h} className={`py-1.5 pr-3 font-semibold ${i > 0 ? 'text-right' : ''}`}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((r, i) => (
+            <tr key={i}>
+              {r.map((c, j) => (
+                <td key={j} className={`py-1.5 pr-3 ${j === 0 ? 'break-all' : 'text-right whitespace-nowrap tabular-nums'}`}>{c}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Problem({ what, p, account }: { what: string; p: GoogleProblem; account: string | null }) {
+  const steps: Record<GoogleProblem['kind'], string> = {
+    not_setup: 'The Worker has no Google service account key.',
+    api_off: `The ${what} API is not turned on in Google Cloud project RuleDesk (ruledesk-517115).`,
+    no_access: `The site's service account has not been given access in ${what} yet.`,
+    error: `${what} did not answer this time. Reload the page to try again.`,
+  };
+  return (
+    <div className="mt-3 rounded-xl border border-line bg-warn-soft p-4 text-sm">
+      <p className="font-semibold">{steps[p.kind]}</p>
+      {p.kind === 'no_access' && account && (
+        <p className="mt-1">
+          Add <code className="break-all">{account}</code> as a{' '}
+          {what === 'Search Console' ? 'Restricted user (Settings, Users and permissions)' : 'Viewer (Admin, Property access management)'}.
+        </p>
+      )}
+      <p className="mt-1 text-xs text-muted break-all">{p.detail}</p>
+    </div>
+  );
+}
+
+const VITAL_INFO: Record<string, { label: string; good: number; poor: number; unit: 'ms' | 'cls' }> = {
+  LCP: { label: 'Largest contentful paint', good: 2500, poor: 4000, unit: 'ms' },
+  INP: { label: 'Interaction to next paint', good: 200, poor: 500, unit: 'ms' },
+  CLS: { label: 'Layout shift', good: 100, poor: 250, unit: 'cls' },
+  FCP: { label: 'First contentful paint', good: 1800, poor: 3000, unit: 'ms' },
+  TTFB: { label: 'Time to first byte', good: 800, poor: 1800, unit: 'ms' },
+};
+
+function VitalsBlock({ vitals }: { vitals: Traffic['vitals'] }) {
+  const any = vitals.some((v) => v.count > 0);
+  return (
+    <div>
+      <h3 className="font-bold">Real visitors&rsquo; page speed</h3>
+      <p className="text-xs text-muted">Average of what visitors&rsquo; own browsers measured, sent to Analytics from 20 Dec 2026.</p>
+      {!any ? (
+        <p className="text-sm text-muted mt-1">No speed readings yet. They appear once visitors open pages.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line text-sm">
+          {vitals.map((v) => {
+            const info = VITAL_INFO[v.name];
+            const rating = v.count === 0 ? null : v.avg <= info.good ? 'Good' : v.avg <= info.poor ? 'Needs work' : 'Poor';
+            const tone = rating === 'Good' ? 'text-ok' : rating === 'Poor' ? 'text-bad' : 'text-warn';
+            const shown = v.count === 0 ? '-' : info.unit === 'cls' ? (v.avg / 1000).toFixed(3) : `${fmt(v.avg)} ms`;
+            return (
+              <li key={v.name} className="py-1.5 flex gap-3 items-baseline">
+                <span className="flex-1">{info.label} <span className="text-muted">({v.name})</span></span>
+                <span className="tabular-nums font-semibold">{shown}</span>
+                <span className={`w-24 text-right text-xs ${rating ? tone : 'text-muted'}`}>{rating ?? 'no data'}</span>
+                <span className="w-20 text-right text-xs text-muted">{fmt(v.count)} readings</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function TrafficBlock({ t }: { t: Traffic }) {
+  const tt = t.totals;
+  return (
+    <>
+      <h3 className="font-bold mt-5">Traffic</h3>
+      <div className="mt-2 grid gap-3 grid-cols-2 sm:grid-cols-5">
+        <Tile label="Live now" value={fmt(t.realtime.users)} note="last 30 minutes" />
+        <Tile label="Visitors" value={fmt(tt.users)} />
+        <Tile label="New visitors" value={fmt(tt.newUsers)} />
+        <Tile label="Visits" value={fmt(tt.sessions)} />
+        <Tile label="Page views" value={fmt(tt.views)} />
+      </div>
+      <Bars label="Visitors" points={t.daily.map((d) => ({ date: d.date, value: d.users }))} />
+      {t.realtime.pages.length > 0 && (
+        <p className="text-sm mt-3">
+          <span className="font-semibold">Open right now:</span>{' '}
+          {t.realtime.pages.map((p) => `${p.name} (${p.users})`).join(', ')}
+        </p>
+      )}
+
+      <h3 className="font-bold mt-6">Visitor behaviour</h3>
+      <div className="mt-2 grid gap-3 grid-cols-2 sm:grid-cols-4">
+        <Tile label="Engaged visits" value={pct(tt.engagementRate)} note="stayed 10s+, 2+ pages or acted" />
+        <Tile label="Left at once" value={pct(tt.bounceRate)} note="bounce rate" />
+        <Tile label="Time per visitor" value={dur(tt.engagementSecPerUser)} note="active time on site" />
+        <Tile label="Pages per visit" value={tt.viewsPerSession.toFixed(1)} />
+      </div>
+      <div className="mt-4 grid gap-6 lg:grid-cols-2">
+        <div>
+          <h4 className="font-semibold text-sm">Most-viewed pages</h4>
+          <Table head={['Page', 'Views', 'Visitors', 'Avg time']}
+            rows={t.pages.map((p) => [p.path, fmt(p.views), fmt(p.users), dur(p.avgSec)])} />
+        </div>
+        <div>
+          <h4 className="font-semibold text-sm">First page of a visit</h4>
+          <Table head={['Landing page', 'Visits', 'Engaged']}
+            rows={t.landing.map((p) => [p.path || '(not set)', fmt(p.sessions), pct(p.engagementRate)])} />
+          <h4 className="font-semibold text-sm mt-4">What visitors did</h4>
+          <Table head={['Event', 'Count']} rows={t.events.map((e) => [e.name, fmt(e.count)])} />
+        </div>
+      </div>
+
+      <h3 className="font-bold mt-6">Where visitors come from</h3>
+      <div className="mt-2 grid gap-6 lg:grid-cols-3">
+        <div>
+          <h4 className="font-semibold text-sm">Channel</h4>
+          <Table head={['Channel', 'Visits']} rows={t.channels.map((c) => [c.name, fmt(c.sessions)])} />
+          <h4 className="font-semibold text-sm mt-4">Source</h4>
+          <Table head={['Source', 'Visits']} rows={t.sources.map((c) => [c.name, fmt(c.sessions)])} />
+        </div>
+        <div>
+          <h4 className="font-semibold text-sm">Country</h4>
+          <Table head={['Country', 'Visitors']} rows={t.countries.map((c) => [c.name, fmt(c.users)])} />
+          <h4 className="font-semibold text-sm mt-4">Device</h4>
+          <Table head={['Device', 'Visitors']} rows={t.devices.map((c) => [c.name, fmt(c.users)])} />
+        </div>
+        <div>
+          <h4 className="font-semibold text-sm">City</h4>
+          <Table head={['City', 'Visitors']} rows={t.cities.map((c) => [c.name, fmt(c.users)])} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function SearchBlock({ s }: { s: Search }) {
+  const tt = s.totals;
+  return (
+    <>
+      <div className="mt-2 grid gap-3 grid-cols-2 sm:grid-cols-4">
+        <Tile label="Clicks from Google" value={fmt(tt.clicks)} />
+        <Tile label="Times shown in Google" value={fmt(tt.impressions)} note="impressions" />
+        <Tile label="Click rate" value={pct(tt.ctr)} />
+        <Tile label="Average position" value={tt.position ? tt.position.toFixed(1) : '-'} />
+      </div>
+      <Bars label="Times shown in Google" points={s.daily.map((d) => ({ date: d.date, value: d.impressions }))} />
+      <div className="mt-4 grid gap-6 lg:grid-cols-2">
+        <div>
+          <h4 className="font-semibold text-sm">Searches people used</h4>
+          <Table head={['Search', 'Clicks', 'Shown', 'Position']}
+            rows={s.queries.map((q) => [q.key, fmt(q.clicks), fmt(q.impressions), q.position.toFixed(1)])}
+            empty="No searches yet. A new site takes a few days to appear." />
+        </div>
+        <div>
+          <h4 className="font-semibold text-sm">Pages shown in Google</h4>
+          <Table head={['Page', 'Clicks', 'Shown', 'Position']}
+            rows={s.pages.map((q) => [q.key.replace('https://ruledesk.in', '') || '/', fmt(q.clicks), fmt(q.impressions), q.position.toFixed(1)])}
+            empty="No pages shown yet." />
+        </div>
+      </div>
+      <div className="mt-4 grid gap-6 lg:grid-cols-2">
+        <div>
+          <h4 className="font-semibold text-sm">Device</h4>
+          <Table head={['Device', 'Clicks', 'Shown']}
+            rows={s.devices.map((d) => [d.key.toLowerCase(), fmt(d.clicks), fmt(d.impressions)])} />
+        </div>
+        <div>
+          <h4 className="font-semibold text-sm">Sitemaps</h4>
+          <Table head={['Sitemap', 'Pages', 'Errors', 'Last read by Google']}
+            rows={s.sitemaps.map((m) => [m.path.replace('https://ruledesk.in', ''), fmt(m.submitted), fmt(m.errors),
+              m.lastDownloaded ? new Date(m.lastDownloaded).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'not yet'])} />
+        </div>
+      </div>
+      <p className="text-xs text-muted mt-3">
+        {day(s.from)} to {day(s.to)}. Google adds search data 2 to 3 days late, so the last days are usually empty.
+      </p>
+    </>
+  );
+}
+
+export default async function SiteAnalytics({ range }: { range: RangeKey }) {
+  const [traffic, search] = await Promise.all([getTraffic(range), getSearch(range)]);
+  const account = serviceAccountEmail();
+  return (
+    <section id="analytics" className="card p-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-lg font-bold flex-1">Site analytics</h2>
+        <nav className="flex gap-1 text-sm" aria-label="Date range">
+          {(Object.keys(RANGES) as RangeKey[]).map((k) => (
+            <Link key={k} href={`/admin?range=${k}#analytics`} scroll={false}
+              className={`px-3 py-1 rounded-full border ${k === range ? 'bg-brand text-white border-brand' : 'border-line hover:bg-muted-soft'}`}>
+              {RANGES[k]}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <p className="text-muted text-sm mt-1">
+        From Google Analytics and Search Console, refreshed every few minutes. Admin pages are never counted.
+      </p>
+
+      {traffic.ok ? <TrafficBlock t={traffic.data} /> : <Problem what="Google Analytics" p={traffic.problem} account={account} />}
+
+      <h3 className="font-bold mt-6">Google Search (Search Console)</h3>
+      {search.ok ? <SearchBlock s={search.data} /> : <Problem what="Search Console" p={search.problem} account={account} />}
+
+      <h3 className="font-bold mt-6">Site speed</h3>
+      <div className="mt-2 grid gap-6 lg:grid-cols-2">
+        {traffic.ok ? <VitalsBlock vitals={traffic.data.vitals} /> : (
+          <p className="text-sm text-muted">Real visitors&rsquo; speed shows here once Google Analytics is connected above.</p>
+        )}
+        <SpeedTest />
+      </div>
+    </section>
+  );
+}
+
+export function SiteAnalyticsLoading() {
+  return (
+    <section id="analytics" className="card p-6">
+      <h2 className="text-lg font-bold">Site analytics</h2>
+      <p className="text-muted text-sm mt-1">Loading from Google Analytics and Search Console&hellip;</p>
+    </section>
+  );
+}

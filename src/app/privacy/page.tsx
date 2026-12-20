@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <PolicyShell
       title="Privacy policy"
-      updated={ga ? '19 December 2026' : undefined}
+      updated={ga ? '20 December 2026' : undefined}
       intro={
         <>
           <p>
@@ -76,7 +76,8 @@ export default function PrivacyPage() {
             We do not collect payment card or bank details, and we do not use
             advertising cookies. We use Google Analytics to count visits and see which
             pages are used. It sets its own cookies and records the pages you open,
-            your browser and device type and your approximate location. We do not send
+            how quickly they load, your browser and device type and your approximate
+            location. We do not send
             your name or email address to Google Analytics.
           </p>
         ) : (
@@ -111,7 +112,7 @@ export default function PrivacyPage() {
           <li><strong className="text-ink">Google</strong>: &ldquo;Continue with Google&rdquo; sign-in, if you choose it.</li>
           <li><strong className="text-ink">Resend</strong>: sending account emails from noreply@ruledesk.in.</li>
           {ga && (
-            <li><strong className="text-ink">Google Analytics</strong>: counting visits and the pages people open, so we know which parts of the site are used.</li>
+            <li><strong className="text-ink">Google Analytics</strong>: counting visits, the pages people open and how quickly they load, so we know which parts of the site are used and where it is slow.</li>
           )}
           <li>
             <strong className="text-ink">A payment provider</strong> such as Razorpay,

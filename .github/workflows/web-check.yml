@@ -4,7 +4,7 @@ on:
   push:
     branches: [delete-account-page]
 permissions:
-  contents: read
+  contents: write
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -28,9 +28,14 @@ jobs:
           curl -s -o out/delete.html -w '%{http_code} delete\n' http://localhost:3100/delete-account
           curl -s -o out/vacancies.json -w '%{http_code} vacancies %{size_download}\n' http://localhost:3100/api/app/vacancies
           curl -s -o out/login.html -w '%{http_code} login\n' 'http://localhost:3100/login?next=/delete-account'
+          grep -c 'Log in to delete my account' out/delete.html
           for w in 412 1280; do google-chrome --headless --no-sandbox --hide-scrollbars --window-size=$w,2400 --virtual-time-budget=8000 --screenshot=out/delete-$w.png http://localhost:3100/delete-account; done
           google-chrome --headless --no-sandbox --hide-scrollbars --window-size=1280,5200 --virtual-time-budget=8000 --screenshot=out/privacy.png http://localhost:3100/privacy
           node -e 'const j=require("./out/vacancies.json"); console.log(j.v, j.issues.map(i=>i.key+":"+i.adverts.length+":"+i.adverts.filter(a=>a.official).length), j.groups.length)'
-      - uses: actions/upload-artifact@v4
+      - name: Put the results on a throwaway branch
         if: always()
-        with: { name: web-check, path: out, retention-days: 3 }
+        run: |
+          cd out && git init -q -b web-check-output
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "check of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" web-check-output

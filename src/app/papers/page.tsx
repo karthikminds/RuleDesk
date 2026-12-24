@@ -91,6 +91,9 @@ export default async function PapersPage({
     .reduce((s, r) => s + (r.question_count ?? 0), 0);
 
   // Every filter runs in the database, so the count and the pages are exact.
+  // mix_order mixes the organisations, so one long series (SSC CGL shifts)
+  // doesn't fill the first pages. The database keeps it up to date by itself
+  // (db/20261224_papers_mix_order.sql); the app's Papers tab uses the same order.
   let query = supabase
     .from('papers')
     .select(
@@ -98,7 +101,7 @@ export default async function PapersPage({
       { count: 'exact' },
     )
     .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
-    .order('exam_year', { ascending: false })
+    .order('mix_order', { ascending: true, nullsFirst: false })
     .order('code', { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
@@ -293,11 +296,11 @@ export default async function PapersPage({
           {pages > 1 && (
             <nav className="mt-5 flex items-center justify-between text-sm" aria-label="Pages">
               {page > 1
-                ? <Link href={href({ page: String(page - 1) })} className="btn btn-ghost btn-sm">← Newer</Link>
+                ? <Link href={href({ page: String(page - 1) })} className="btn btn-ghost btn-sm">← Previous</Link>
                 : <span />}
               <span className="text-muted">Page {page} of {pages}</span>
               {page < pages
-                ? <Link href={href({ page: String(page + 1) })} className="btn btn-ghost btn-sm">Older →</Link>
+                ? <Link href={href({ page: String(page + 1) })} className="btn btn-ghost btn-sm">Next →</Link>
                 : <span />}
             </nav>
           )}

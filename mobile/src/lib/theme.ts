@@ -1,33 +1,34 @@
-// Day-mode colours, the same as the website's.
+// Day-mode colours of the website's blue layout (src/app/globals.css on the site).
 export const C = {
-  bg: '#f5f7fb',
+  bg: '#f8fafc',
   surface: '#ffffff',
-  ink: '#0f1b2d',
-  ink2: '#2b3a4f',
-  muted: '#5b6b80',
+  ink: '#0f172a',
+  ink2: '#334155',
+  muted: '#475569',
   line: '#e2e8f0',
-  lineStrong: '#cdd5e0',
-  brand: '#2155d6',
-  brandDark: '#1946b8',
-  brandSoft: '#eef3ff',
-  brandLine: '#dbe6ff',
-  masthead: '#1c3f9c',
-  mastheadMuted: '#c9d6f5',
-  gold: '#ffc43d',
-  ok: '#12945a',
-  okSoft: '#e7f6ee',
-  warn: '#b77400',
-  warnSoft: '#fff5e0',
-  bad: '#d23b3b',
-  badSoft: '#fdecec',
+  lineStrong: '#cbd5e1',
+  brand: '#1d4ed8',
+  brandDark: '#1e3a8a',
+  brandSoft: '#eff6ff',
+  brandLine: '#dbeafe',
+  gold: '#facc15',
+  ok: '#15803d',
+  okSoft: '#dcfce7',
+  warn: '#a16207',
+  warnSoft: '#fef9c3',
+  bad: '#b91c1c',
+  badSoft: '#fee2e2',
   review: '#6d3fd6',
   reviewSoft: '#f1ecfd',
   teal: '#0d7d8c',
   tealSoft: '#e6f6f8',
-  mutedSoft: '#eef1f5',
-  ruleBg: '#f7f9fc',
+  mutedSoft: '#f1f5f9',
+  ruleBg: '#f8fafc',
 };
 
-export const R = { card: 14, button: 10, pill: 999 };
+export const R = { card: 10, button: 8, pill: 999 };
+
+/** Outfit for headings, as on the site. Loaded in src/app/_layout.tsx; never add fontWeight to it. */
+export const F = { bold: 'Outfit_700Bold', semi: 'Outfit_600SemiBold' };
 
 export const fmt = (n: number) => n.toLocaleString('en-IN');

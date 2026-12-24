@@ -9,12 +9,12 @@ import { appUpdateLabel } from '../../lib/updates';
 import { SITE, supabase } from '../../lib/supabase';
 import { C } from '../../lib/theme';
 
-function Row({ icon, label, onPress, tone = C.brand }: { icon: IconName; label: string; onPress: () => void; tone?: string }) {
+function Row({ icon, label, onPress, tone = C.brand, last }: { icon: IconName; label: string; onPress: () => void; tone?: string; last?: boolean }) {
   return (
     <Pressable onPress={onPress} android_ripple={{ color: C.brandLine }}
-      style={[s.row, { paddingVertical: 14, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: C.line }]}>
+      style={[s.row, { paddingVertical: 14, paddingHorizontal: 4, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.line }]}>
       <Icon name={icon} size={20} color={tone} />
-      <Text style={[s.body, { flex: 1 }]}>{label}</Text>
+      <Text style={[s.body, { flex: 1 }, tone === C.bad && { color: C.bad }]}>{label}</Text>
       <Icon name="chevron-forward" size={16} color={C.muted} />
     </Pressable>
   );
@@ -56,12 +56,16 @@ export default function More() {
 
       <Card style={{ marginTop: 14, paddingVertical: 4 }}>
         {session && <Row icon="stats-chart" label="My tests and scores" onPress={() => router.push('/history')} />}
+        <Row icon="briefcase-outline" label="Vacancies" onPress={() => router.push('/vacancies')} />
+        <Row icon="calculator-outline" label="8th CPC pay calculator" onPress={() => router.push('/pay-calculator')} />
         <Row icon="globe-outline" label="Open ruledesk.in" onPress={web('/')} />
         <Row icon="chatbubbles-outline" label="Discussion Desk" onPress={web('/discuss')} />
         <Row icon="cloud-upload-outline" label="Upload a paper" onPress={web('/contribute')} />
         <Row icon="chatbox-ellipses-outline" label="Send feedback" onPress={web('/feedback')} />
+        <Row icon="information-circle-outline" label="About and official sources" onPress={() => router.push('/about')} />
         <Row icon="shield-checkmark-outline" label="Privacy" onPress={web('/privacy')} />
-        <Row icon="document-outline" label="Terms" onPress={web('/terms')} />
+        <Row icon="document-outline" label="Terms" onPress={web('/terms')} last={!session} />
+        {session && <Row icon="trash-outline" label="Delete my account" tone={C.bad} onPress={() => router.push('/delete-account')} last />}
       </Card>
 
       {session && (

@@ -15,6 +15,8 @@ type AuthState = {
   signInWithEmail: (email: string, password: string) => Promise<string | null>;
   signUpWithEmail: (name: string, email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+  /** Deletes the signed-in person's own account; null when it worked, else what to tell them. */
+  deleteAccount: () => Promise<string | null>;
 };
 
 const Ctx = createContext<AuthState | null>(null);
@@ -106,8 +108,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   }
 
+  async function deleteAccount(): Promise<string | null> {
+    // The server works out whose account it is from this session; no id is sent.
+    const { data, error } = await supabase.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
+    if (error || !(data as { deleted?: boolean } | null)?.deleted) {
+      const status = (error as { context?: { status?: number } } | null)?.context?.status;
+      if (status === 401) return 'Your session ended. Please log out, log in again and then delete your account.';
+      if (status === 403) return 'This account runs RuleDesk, so it cannot be deleted here.';
+      return 'Your account was not deleted. Please check your internet and try again.';
+    }
+    // The account is gone: forget its session and saved screens on this phone.
+    await supabase.auth.signOut({ scope: 'local' });
+    await clearUserCache();
+    return null;
+  }
+
   return (
-    <Ctx.Provider value={{ session, ready, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut }}>
+    <Ctx.Provider value={{ session, ready, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut, deleteAccount }}>
       {children}
     </Ctx.Provider>
   );

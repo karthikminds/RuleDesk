@@ -3,11 +3,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PaperRow from '../../components/PaperRow';
-import { Button, Card, Icon, Notice, SectionTitle, s, type IconName } from '../../components/ui';
+import { Button, Card, Chip, Icon, Logo, Notice, SectionTitle, s, type IconName } from '../../components/ui';
+import VacancyRow from '../../components/VacancyRow';
 import { useAuth } from '../../lib/auth';
 import { isFresh, readCache, writeCache } from '../../lib/cache';
 import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
-import { C, fmt } from '../../lib/theme';
+import { C, F, fmt } from '../../lib/theme';
+import { closingSoonest, freshVacancies, savedVacancies, todayIST, type VacancyData } from '../../lib/vacancies';
 import type { PaperRowT } from '../../lib/types';
 import { PausedTests } from '../../components/PausedTests';
 
@@ -17,12 +19,18 @@ type Dash = {
   goal: { daily_goal: number | null } | null;
 };
 
-const TILES: { title: string; body: string; icon: IconName; tone: [string, string]; go: () => void }[] = [
+type Tile = { title: string; body: string; icon: IconName; tone: [string, string]; go: () => void };
+const TILES: Tile[] = [
   { title: 'Question papers', body: 'Real exam papers', icon: 'document-text', tone: [C.brandSoft, C.brand], go: () => router.navigate('/papers') },
-  { title: 'Topic tests', body: 'Rules, by subject', icon: 'layers', tone: [C.reviewSoft, C.review], go: () => router.navigate('/topics') },
+  { title: 'Topic & mock tests', body: 'Rules, by subject', icon: 'layers', tone: [C.reviewSoft, C.review], go: () => router.navigate('/topics') },
   { title: 'My mistakes', body: 'Revise what you missed', icon: 'book', tone: [C.badSoft, C.bad], go: () => router.navigate('/notebook') },
   { title: 'My tests', body: 'Scores and history', icon: 'stats-chart', tone: [C.okSoft, C.ok], go: () => router.push('/history') },
+  { title: 'Vacancies', body: 'From Employment News', icon: 'briefcase', tone: [C.tealSoft, C.teal], go: () => router.push('/vacancies') },
+  { title: 'Pay calculator', body: '8th CPC estimate', icon: 'calculator', tone: [C.warnSoft, C.warn], go: () => router.push('/pay-calculator') },
 ];
+
+/** Posts people look for most (the "Popular" words on the website's home page). */
+const POPULAR = ['Junior Assistant', 'Superintendent', 'Section Officer', 'Stenographer', 'Assistant Registrar'];
 
 export default function Home() {
   const insets = useSafeAreaInsets();
@@ -34,6 +42,7 @@ export default function Home() {
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [jobs, setJobs] = useState<VacancyData | null>(null);
 
   const uid = session?.user.id ?? null;
   type Pub = { recent: PaperRowT[]; counts: { papers: number; questions: number } };
@@ -91,18 +100,26 @@ export default function Home() {
     writeCache(`u:${uid}:home`, mine);
   }, [uid]);
 
+  const loadJobs = useCallback(async (force: boolean) => {
+    const fresh = await freshVacancies(force);
+    if (fresh) setJobs(fresh);
+  }, []);
+  useEffect(() => { void savedVacancies().then((d) => setJobs((x) => x ?? d)); }, []);
+
   const load = useCallback(async (force = false) => {
-    await Promise.all([loadPublic(force), loadMine()]);
-  }, [loadPublic, loadMine]);
+    await Promise.all([loadPublic(force), loadMine(), loadJobs(force)]);
+  }, [loadPublic, loadMine, loadJobs]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const onRefresh = async () => { setRefreshing(true); await load(true); setRefreshing(false); };
-  const search = () => {
-    const term = q.trim();
+  const search = (text: string) => {
+    const term = text.trim();
     if (term) router.navigate({ pathname: '/papers', params: { q: term } });
   };
 
+  const today = todayIST();
+  const closing = jobs ? closingSoonest(jobs, 3, today) : [];
   const goal = dash?.goal?.daily_goal || 20;
   const todayPct = dash ? Math.min(100, Math.round((100 * dash.answered_today) / goal)) : 0;
   const accuracy = dash && dash.answered ? Math.round((100 * dash.correct) / dash.answered) : null;
@@ -113,30 +130,32 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.brand]} />}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={{ backgroundColor: C.masthead, paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 22 }}>
-        <View style={s.row}>
-          <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="bookmark" size={22} color={C.masthead} />
-          </View>
-          <View>
-            <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800' }}>
-              RuleDesk<Text style={{ color: C.gold }}>.in</Text>
-            </Text>
-            <Text style={{ color: C.mastheadMuted, fontSize: 12 }}>Reference question papers · The rule behind every answer</Text>
-          </View>
-        </View>
-        <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 12, paddingHorizontal: 12 }}>
-          <Icon name="search" size={18} color={C.mastheadMuted} />
+      <View style={[s.row, { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line, paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 10 }]}>
+        <Logo size={32} />
+        <Text style={{ fontFamily: F.bold, fontSize: 21, color: C.ink }}>RuleDesk<Text style={{ color: C.brand }}>.in</Text></Text>
+      </View>
+      <View style={{ backgroundColor: C.brandSoft, borderBottomWidth: 1, borderBottomColor: C.line, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 14 }}>
+        <Text style={{ fontFamily: F.semi, fontSize: 21, lineHeight: 28, color: C.ink }}>
+          Question papers for central government jobs, with the rule behind every answer
+        </Text>
+        <View style={[s.search, { marginTop: 14 }]}>
+          <Icon name="search" size={18} color={C.muted} />
           <TextInput
             value={q}
             onChangeText={setQ}
-            onSubmitEditing={search}
+            onSubmitEditing={() => search(q)}
             returnKeyType="search"
-            placeholder="Search papers, posts, RD codes"
-            placeholderTextColor={C.mastheadMuted}
-            style={{ flex: 1, color: '#fff', fontSize: 16, paddingVertical: 12, paddingHorizontal: 8 }}
+            placeholder="Junior Assistant, IIT, RD-204…"
+            placeholderTextColor={C.muted}
+            accessibilityLabel="Search papers"
+            style={s.searchInput}
           />
+          {q ? <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel="Clear search"><Icon name="close-circle" size={18} color={C.muted} /></Pressable> : null}
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+          style={{ marginHorizontal: -16, marginTop: 10 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+          {POPULAR.map((t) => <Chip key={t} label={t} onPress={() => search(t)} />)}
+        </ScrollView>
       </View>
 
       <View style={s.pad}>
@@ -207,9 +226,19 @@ export default function Home() {
           </Text>
         )}
 
+        {closing.length > 0 && (
+          <>
+            <SectionTitle
+              title="Vacancies closing soon"
+              right={<Pressable onPress={() => router.push('/vacancies')} hitSlop={8}><Text style={{ color: C.brand, fontWeight: '700' }}>See all</Text></Pressable>}
+            />
+            {closing.map((a) => <VacancyRow key={a.href} a={a} today={today} />)}
+          </>
+        )}
+
         <SectionTitle
-          title="Recently added"
-          right={<Pressable onPress={() => router.navigate('/papers')}><Text style={{ color: C.brand, fontWeight: '700' }}>See all</Text></Pressable>}
+          title="Recently added papers"
+          right={<Pressable onPress={() => router.navigate('/papers')} hitSlop={8}><Text style={{ color: C.brand, fontWeight: '700' }}>See all</Text></Pressable>}
         />
         {recent.map((p) => <PaperRow key={p.id} p={p} />)}
       </View>

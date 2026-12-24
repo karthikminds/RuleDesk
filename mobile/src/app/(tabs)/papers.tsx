@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PaperRow from '../../components/PaperRow';
-import { Empty, Icon, Notice, s } from '../../components/ui';
+import { Chip, Empty, Icon, Notice, s } from '../../components/ui';
 import { readCache, writeCache } from '../../lib/cache';
 import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
 import { C, fmt } from '../../lib/theme';
@@ -115,19 +115,8 @@ export default function Papers() {
     setMore(false);
   }
 
-  const chip = (on: boolean, label: string, onPress: () => void, icon?: boolean) => (
-    <Pressable
-      key={label}
-      onPress={onPress}
-      style={{
-        flexDirection: 'row', alignItems: 'center', gap: 4,
-        paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1,
-        borderColor: on ? C.brand : C.line, backgroundColor: on ? C.brand : C.surface,
-      }}
-    >
-      <Text style={{ color: on ? '#fff' : C.ink2, fontWeight: '600', fontSize: 13 }}>{label}</Text>
-      {icon && <Icon name="chevron-down" size={14} color={on ? '#fff' : C.muted} />}
-    </Pressable>
+  const chip = (on: boolean, label: string, onPress: () => void, more?: boolean) => (
+    <Chip key={label} on={on} label={label} onPress={onPress} icon={more ? 'chevron-down' : undefined} />
   );
 
   return (

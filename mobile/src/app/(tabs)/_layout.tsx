@@ -1,7 +1,7 @@
 import type { ColorValue } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
-import { C } from '../../lib/theme';
+import { C, F } from '../../lib/theme';
 
 type Name = React.ComponentProps<typeof Ionicons>['name'];
 const icon = (on: Name, off: Name) =>
@@ -11,9 +11,9 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: C.masthead },
-        headerTintColor: '#fff',
-        headerTitleStyle: { fontWeight: '800' },
+        headerStyle: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line },
+        headerTintColor: C.ink,
+        headerTitleStyle: { fontFamily: F.semi, fontSize: 20 },
         tabBarActiveTintColor: C.brand,
         tabBarInactiveTintColor: C.muted,
         tabBarStyle: { backgroundColor: C.surface, borderTopColor: C.line },

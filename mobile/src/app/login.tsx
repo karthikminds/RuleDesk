@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Icon, Notice, s } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { SITE } from '../lib/supabase';
@@ -9,6 +10,7 @@ import { C } from '../lib/theme';
 
 export default function Login() {
   const { session, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
+  const headerHeight = useHeaderHeight();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -32,7 +34,7 @@ export default function Login() {
   async function submit() {
     setError(null); setNotice(null);
     if (!email.trim() || !password) { setError('Please enter your email and password.'); return; }
-    if (mode === 'signup' && password.length < 6) { setError('The password must be at least 6 characters.'); return; }
+    if (mode === 'signup' && password.length < 8) { setError('The password must be at least 8 characters.'); return; }
     setBusy('email');
     if (mode === 'login') {
       const e = await signInWithEmail(email, password);
@@ -46,7 +48,7 @@ export default function Login() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <ScrollView style={s.screen} contentContainerStyle={[s.pad, { paddingTop: 24 }]} keyboardShouldPersistTaps="handled">
         <Text style={s.h1}>{mode === 'login' ? 'Welcome back' : 'Create a free account'}</Text>
         <Text style={[s.muted, { marginTop: 4 }]}>Use the same account as on ruledesk.in.</Text>
@@ -81,6 +83,7 @@ export default function Login() {
             <Text style={{ color: C.brand, fontWeight: '600', fontSize: 13 }}>Forgot password?</Text>
           </Pressable>
         )}
+        {mode === 'signup' && <Text style={[s.muted, { fontSize: 12, marginTop: 6 }]}>At least 8 characters.</Text>}
         {error && <Notice text={error} />}
         {notice && <Notice text={notice} tone="ok" />}
         <Button title={mode === 'login' ? 'Log in' : 'Create account'} busy={busy === 'email'} disabled={busy !== null} style={{ marginTop: 18 }} onPress={submit} />
@@ -91,6 +94,13 @@ export default function Login() {
             <Text style={{ color: C.brand, fontWeight: '700' }}>{mode === 'login' ? 'Create a free account' : 'Log in'}</Text>
           </Text>
         </Pressable>
+        <Text style={[s.muted, { marginTop: 22, textAlign: 'center', fontSize: 12, lineHeight: 18 }]}>
+          By creating an account you agree to the{' '}
+          <Text style={{ color: C.brand, fontWeight: '600' }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>Terms</Text>
+          {' '}and{' '}
+          <Text style={{ color: C.brand, fontWeight: '600' }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/privacy`)}>Privacy policy</Text>.
+          RuleDesk is for people aged 18 or over.
+        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

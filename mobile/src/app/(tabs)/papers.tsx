@@ -133,7 +133,7 @@ export default function Papers() {
             placeholderTextColor={C.muted}
             style={{ flex: 1, fontSize: 16, paddingVertical: 10, paddingHorizontal: 8, color: C.ink }}
           />
-          {q ? <Pressable onPress={() => { setQ(''); setTerm(''); }} hitSlop={10}><Icon name="close-circle" size={18} color={C.muted} /></Pressable> : null}
+          {q ? <Pressable onPress={() => { setQ(''); setTerm(''); }} hitSlop={10} accessibilityLabel="Clear search"><Icon name="close-circle" size={18} color={C.muted} /></Pressable> : null}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
           {chip(Boolean(org), org ? org.name : 'Organisation', () => setOrgOpen(true), true)}

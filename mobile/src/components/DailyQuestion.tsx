@@ -65,7 +65,7 @@ export function DailyQuestion({ onAnswered }: { onAnswered?: () => void }) {
       ) : optionsOf(d).map(([l, text]) => (
         <Pressable key={l} onPress={() => void pick(l)} disabled={Boolean(busy)} accessibilityRole="button" android_ripple={{ color: C.brandLine }}
           style={{ flexDirection: 'row', gap: 10, marginTop: 8, padding: 11, borderRadius: 8, borderWidth: 1, borderColor: busy === l ? C.brand : C.line, backgroundColor: busy === l ? C.brandSoft : C.surface }}>
-          <Text style={{ fontWeight: '800', color: C.muted }}>{l}</Text>
+          <Text style={{ fontWeight: '800', lineHeight: 22, color: C.muted }}>{l}</Text>
           <Text style={[s.body, { flex: 1 }]}>{text}</Text>
         </Pressable>
       ))}

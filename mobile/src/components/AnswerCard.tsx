@@ -26,7 +26,7 @@ export function OptionList({ q, correct, chosen }: { q: Options; correct: string
         return (
           <View key={l} accessible accessibilityLabel={`${l}. ${text}${right ? '. Right answer' : ''}${mine ? '. Your answer' : ''}`}
             style={{ flexDirection: 'row', gap: 8, marginTop: 6, padding: 8, borderRadius: 8, backgroundColor: right ? C.okSoft : mine ? C.badSoft : 'transparent' }}>
-            <Text style={{ fontWeight: '800', color: right ? C.ok : mine ? C.bad : C.muted }}>{l}</Text>
+            <Text style={{ fontWeight: '800', lineHeight: 22, color: right ? C.ok : mine ? C.bad : C.muted }}>{l}</Text>
             <Text style={[s.body, { flex: 1, fontSize: 14 }]}>{text}</Text>
             {right ? <Icon name="checkmark" size={18} color={C.ok} /> : mine ? <Icon name="close" size={18} color={C.bad} /> : null}
           </View>

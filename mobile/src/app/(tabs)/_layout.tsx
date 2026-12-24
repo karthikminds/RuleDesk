@@ -18,8 +18,8 @@ export default function TabLayout() {
         headerTitleStyle: { fontFamily: F.semi, fontSize: 20 },
         tabBarActiveTintColor: C.brand,
         tabBarInactiveTintColor: C.muted,
-        tabBarStyle: { backgroundColor: C.surface, borderTopColor: C.line, height: 60 + insets.bottom, paddingTop: 5, paddingBottom: insets.bottom + 5 },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarStyle: { backgroundColor: C.surface, borderTopColor: C.line, height: 66 + insets.bottom, paddingTop: 5, paddingBottom: insets.bottom + 6 },
+        tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
         sceneStyle: { backgroundColor: C.bg },
       }}
     >

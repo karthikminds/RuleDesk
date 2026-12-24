@@ -127,7 +127,7 @@ export default function Topics() {
         <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingHorizontal: 10 }}>
           <Icon name="search" size={18} color={C.muted} />
           <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => search(q)} returnKeyType="search"
-            placeholder="For example FR 56 or casual leave" placeholderTextColor={C.muted}
+            placeholder="FR 56 or casual leave" placeholderTextColor={C.muted}
             style={{ flex: 1, fontSize: 16, paddingVertical: 10, paddingHorizontal: 8, color: C.ink }} />
           {q ? <Pressable onPress={() => search('')} hitSlop={10}><Icon name="close-circle" size={18} color={C.muted} /></Pressable> : null}
         </View>

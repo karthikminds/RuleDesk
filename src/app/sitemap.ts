@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/feedback`, changeFrequency: 'monthly', priority: 0.2 },
     { url: `${BASE}/privacy`, changeFrequency: 'yearly', priority: 0.1 },
     { url: `${BASE}/terms`, changeFrequency: 'yearly', priority: 0.1 },
+    { url: `${BASE}/delete-account`, changeFrequency: 'yearly', priority: 0.1 },
   ];
   for (const a of ISSUES.flatMap((i) => i.adverts)) {
     pages.push({ url: `${BASE}${advertHref(a)}`, changeFrequency: 'weekly', priority: 0.5 });

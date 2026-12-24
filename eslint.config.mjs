@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The Android app has its own config.
     "mobile/**",
+    // Supabase Edge Functions run on Deno, not Next.js.
+    "supabase/**",
   ]),
 ]);
 

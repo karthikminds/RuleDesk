@@ -121,6 +121,7 @@ export default function RootLayout({
               <ul className="mt-3 space-y-2">
                 <li><Link href="/privacy" className="hover:text-white">Privacy</Link></li>
                 <li><Link href="/terms" className="hover:text-white">Terms</Link></li>
+                <li><Link href="/delete-account" className="hover:text-white">Delete account</Link></li>
                 {/* About, Contact and Refunds show once published (src/lib/siteInfo.ts). */}
                 {infoPagesPublished() && (
                   <>

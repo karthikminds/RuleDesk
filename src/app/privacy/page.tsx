@@ -16,13 +16,13 @@ export default function PrivacyPage() {
   return (
     <PolicyShell
       title="Privacy policy"
-      updated={ga ? '20 December 2026' : undefined}
+      updated={ga ? '24 December 2026' : undefined}
       intro={
         <>
           <p>
-            RuleDesk.in (&ldquo;RuleDesk&rdquo;, &ldquo;we&rdquo;) is a practice site for
-            central government recruitment and competitive exams. This page explains
-            what we collect when you use the site, why we collect it, who handles it
+            RuleDesk.in (&ldquo;RuleDesk&rdquo;, &ldquo;we&rdquo;) is a practice site and
+            Android app for central government recruitment and competitive exams. This
+            page explains what we collect when you use the site or the app, why we collect it, who handles it
             for us and what you can ask us to do with it.
           </p>
           <p>
@@ -95,6 +95,13 @@ export default function PrivacyPage() {
             or tracking cookies, and we do not run third-party analytics.
           </p>
         )}
+        {(ga || clarity) && (
+          <p>
+            The RuleDesk Android app itself has no analytics, advertising or tracking
+            tools. When a button in the app opens a page of this website, that page
+            works as described here.
+          </p>
+        )}
         {clarity && (
           <p>
             We also use Microsoft Clarity to see how pages are used. It records how
@@ -128,6 +135,7 @@ export default function PrivacyPage() {
           <li><strong className="text-ink">Supabase</strong>: database, sign-in and file storage.</li>
           <li><strong className="text-ink">Cloudflare</strong>: hosting, domain and security.</li>
           <li><strong className="text-ink">Google</strong>: &ldquo;Continue with Google&rdquo; sign-in, if you choose it.</li>
+          <li><strong className="text-ink">Expo</strong>: sending updates to the Android app.</li>
           <li><strong className="text-ink">Resend</strong>: sending account emails from noreply@ruledesk.in.</li>
           {ga && (
             <li><strong className="text-ink">Google Analytics</strong>: counting visits, the pages people open and how quickly they load, so we know which parts of the site are used and where it is slow.</li>
@@ -175,9 +183,11 @@ export default function PrivacyPage() {
           <li>Technical logs: for a short period set by our hosting and security providers.</li>
         </List>
         <p>
-          When you ask us to delete your account, we delete your account, practice
-          history and uploads within 30 days, unless the law requires us to keep
-          something longer.
+          You can delete your account yourself, in the app under Me or on the{' '}
+          <Link href="/delete-account" className="text-brand underline">delete account page</Link>.
+          Your account, practice history and uploads are then deleted at once. If you
+          ask us to do it instead, we do it within 30 days. We keep something longer
+          only if the law requires it.
         </p>
       </Section>
 

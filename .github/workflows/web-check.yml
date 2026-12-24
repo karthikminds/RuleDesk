@@ -1,0 +1,36 @@
+name: Website check (branch only)
+# Temporary: checks the delete-account branch without putting it live. Not merged to main.
+on:
+  push:
+    branches: [delete-account-page]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://sksypwrdjlosmzwjmfwk.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_JqWt-Cx0w9BGxTH-IhgLuw_7yOdqE6f
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci
+      - run: npx next build
+      - run: npx tsc --noEmit
+      - run: npx eslint src/app/delete-account src/app/api/app src/app/privacy src/app/layout.tsx src/app/sitemap.ts
+      - name: Open the pages
+        run: |
+          mkdir -p out
+          (npx next start -p 3100 > out/server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3100/privacy && break; sleep 1; done
+          curl -s -o out/delete.html -w '%{http_code} delete\n' http://localhost:3100/delete-account
+          curl -s -o out/vacancies.json -w '%{http_code} vacancies %{size_download}\n' http://localhost:3100/api/app/vacancies
+          curl -s -o out/login.html -w '%{http_code} login\n' 'http://localhost:3100/login?next=/delete-account'
+          for w in 412 1280; do google-chrome --headless --no-sandbox --hide-scrollbars --window-size=$w,2400 --virtual-time-budget=8000 --screenshot=out/delete-$w.png http://localhost:3100/delete-account; done
+          google-chrome --headless --no-sandbox --hide-scrollbars --window-size=1280,5200 --virtual-time-budget=8000 --screenshot=out/privacy.png http://localhost:3100/privacy
+          node -e 'const j=require("./out/vacancies.json"); console.log(j.v, j.issues.map(i=>i.key+":"+i.adverts.length+":"+i.adverts.filter(a=>a.official).length), j.groups.length)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: web-check, path: out, retention-days: 3 }

@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CountLine, FilterBox, Pager, VacancyRow } from '../components/NeatList';
 import { Empty, Icon, Loading, Notice, s } from '../components/ui';
+import { hasWords, searchText } from '../lib/searchWords';
 import { shortName } from '../lib/shortName';
 import { C } from '../lib/theme';
 import {
@@ -55,10 +56,9 @@ export default function Vacancies() {
   const today = todayIST();
   const all = useMemo(() => (data ? vacancyItems(data, today) : []), [data, today]);
   const list = useMemo(() => {
-    const words = q.toLowerCase().split(/[\s,]+/).filter(Boolean);
     const date = LAST.find(([k]) => k === last)?.[2] ?? isOpen;
     return all.filter((v) => date(v) && (!group || v.a.group === group) && (!steno || v.a.star)
-      && words.every((w) => `${v.a.org} ${v.a.post} ${shortName(v.a.org)}`.toLowerCase().includes(w)));
+      && hasWords(searchText(v.a.org, v.a.post, shortName(v.a.org)), q));
   }, [all, q, last, group, steno]);
 
   if (!data) return <Loading />;

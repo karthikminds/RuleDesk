@@ -5,6 +5,7 @@ import Pager from '@/components/Pager';
 import Select from '@/components/Select';
 import ShareButtons from '@/components/ShareButtons';
 import VacancyBrowser from '@/components/VacancyBrowser';
+import { hasWords } from '@/lib/searchWords';
 import { ALL_ADVERTS, ISSUES, todayIST } from '@/lib/vacancies';
 import { GROUPS } from '@/lib/vacancyGroups';
 import { BUCKETS, vacancyItems, type Bucket, type VacancyItem } from '@/lib/vacancyList';
@@ -48,10 +49,9 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
   const steno = one(sp.steno) === '1' || show === 'steno' ? '1' : '';
 
   const all = vacancyItems(todayIST());
-  const words = q.toLowerCase().split(/[\s,]+/).filter(Boolean);
   const list = all.filter((v) => (last ? LAST[last].test(v) : isOpen(v))
     && (!group || v.group === group) && (!steno || v.steno)
-    && words.every((w) => v.text.includes(w)));
+    && hasWords(v.text, q));
 
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const page = Math.min(Math.max(1, Math.floor(Number(one(sp.page))) || 1), pages);

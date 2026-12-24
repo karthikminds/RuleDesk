@@ -1,196 +1,110 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import PaperRow from '../../components/PaperRow';
-import { Chip, Empty, Icon, Notice, s } from '../../components/ui';
-import { readCache, writeCache } from '../../lib/cache';
-import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { CountLine, FilterBox, Pager, PaperGroupRow } from '../../components/NeatList';
+import { Empty, Icon, Notice, s } from '../../components/ui';
+import { isFresh, readCache, writeCache } from '../../lib/cache';
+import { groupPapers, loadPapers, searchPapers, type PaperItem } from '../../lib/paperList';
 import { C, fmt } from '../../lib/theme';
-import type { PaperRowT } from '../../lib/types';
+import { PAPER_TYPE_LABEL } from '../../lib/types';
 
-const PAGE = 20;
-type Org = { id: string; slug: string; name: string };
-type Filter = 'all' | 'objective' | 'descriptive' | 'cgl26';
-const FILTERS: [Filter, string][] = [
-  ['all', 'All papers'], ['objective', 'Objective'], ['descriptive', 'Descriptive'], ['cgl26', 'SSC CGL 2026 series'],
-];
+/** Entries to a page; all shifts of one exam are one entry. */
+const PAGE = 14;
+const KEY = 'papers:all';
+const FOCUS: Record<string, string> = { office: 'Office and clerical', technical: 'Technical and domain', general: 'General (all posts)' };
+const NONE = { org: '', year: '', type: '', focus: '' };
 
-/** Keeps a search term from breaking the database filter. */
-const clean = (t: string) => t.replace(/[,()%*\\]/g, ' ').trim();
+/** The values of one field with how many papers have each. */
+function choices(papers: PaperItem[], value: (p: PaperItem) => string, label: (p: PaperItem) => string): [string, string][] {
+  const m = new Map<string, { label: string; n: number }>();
+  for (const p of papers) {
+    const e = m.get(value(p));
+    if (e) e.n += 1;
+    else m.set(value(p), { label: label(p), n: 1 });
+  }
+  return [...m].map(([v, e]) => [v, `${e.label} (${fmt(e.n)})`]);
+}
 
 export default function Papers() {
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ q?: string; at?: string }>();
   const [q, setQ] = useState(params.q ?? '');
-  const [term, setTerm] = useState(params.q ?? '');
-  const [filter, setFilter] = useState<Filter>('all');
-  const [org, setOrg] = useState<Org | null>(null);
-  const [orgs, setOrgs] = useState<Org[]>([]);
-  const [orgOpen, setOrgOpen] = useState(false);
-  const [rows, setRows] = useState<PaperRowT[]>([]);
-  const [total, setTotal] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [more, setMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const reqId = useRef(0);
-  const [reload, setReload] = useState(0);
+  const [f, setF] = useState(NONE);
+  const [page, setPage] = useState(1);
+  const [papers, setPapers] = useState<PaperItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const scroll = useRef<ScrollView>(null);
 
+  // A search from Home starts afresh; `at` changes each time, so the same word works twice.
   useEffect(() => {
-    if (params.q !== undefined) { setQ(params.q); setTerm(params.q); }
-  }, [params.q, params.at]); // `at` changes with each search from Home, so the same word works twice
+    if (params.q !== undefined) { setQ(params.q); setF(NONE); setPage(1); }
+  }, [params.q, params.at]);
 
+  /** The whole list is kept on the phone, so filters and search answer at once, offline too. */
+  const load = useCallback(async (force: boolean) => {
+    if (!force && isFresh(KEY, 300_000)) return;
+    const fresh = await loadPapers();
+    setFailed(!fresh);
+    if (fresh) { setPapers(fresh); writeCache(KEY, fresh); }
+  }, []);
   useEffect(() => {
-    (async () => {
-      if (orgs.length) return;
-      const saved = await readCache<Org[]>('papers:orgs');
-      if (saved?.length) setOrgs((x) => (x.length ? x : saved));
-      const [{ data: o, error: e1 }, { data: used, error: e2 }] = await Promise.all([
-        supabase.from('organisations').select('id,slug,name').order('name'),
-        supabase.from('papers').select('org_id').eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999),
-      ]);
-      if (e1 || e2) return;
-      const have = new Set((used ?? []).map((r) => r.org_id));
-      const list = ((o ?? []) as Org[]).filter((x) => have.has(x.id));
-      setOrgs(list);
-      writeCache('papers:orgs', list);
-    })();
-  }, [reload]); // eslint-disable-line react-hooks/exhaustive-deps
+    void readCache<PaperItem[]>(KEY).then((c) => { if (c?.length) setPapers((x) => x ?? c); });
+    void load(false);
+  }, [load]);
 
-  const fetchPage = useCallback(async (from: number) => {
-    let query = supabase
-      .from('papers')
-      .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,question_count,duration_min,organisations(name,slug)', { count: 'exact' })
-      .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
-      // Organisations mixed together, as on the website, so the SSC CGL shifts don't fill the first screens.
-      .order('mix_order', { ascending: true, nullsFirst: false }).order('code', { ascending: false })
-      .range(from, from + PAGE - 1);
-    if (filter === 'objective' || filter === 'descriptive') query = query.eq('paper_type', filter);
-    if (filter === 'cgl26') query = query.like('code', 'RD-CGL26-%');
-    if (org) query = query.eq('org_id', org.id);
-    const t = clean(term);
-    if (t) query = query.or(`title.ilike.%${t}%,post.ilike.%${t}%,code.ilike.%${t}%`);
-    return query;
-  }, [filter, org, term]);
+  const all = useMemo(() => papers ?? [], [papers]);
+  const list = useMemo(() => searchPapers(all.filter((p) => (!f.org || p.orgSlug === f.org) && (!f.year || String(p.year) === f.year)
+    && (!f.type || p.type === f.type) && (!f.focus || p.focus === f.focus)), q), [all, f, q]);
+  const entries = useMemo(() => groupPapers(list), [list]);
+  const options = useMemo(() => ({
+    org: choices(all, (p) => p.orgSlug, (p) => p.org).sort((a, b) => a[1].toLowerCase().localeCompare(b[1].toLowerCase())),
+    year: choices(all, (p) => String(p.year), (p) => String(p.year)).sort((a, b) => b[0].localeCompare(a[0])),
+    type: choices(all, (p) => p.type, (p) => PAPER_TYPE_LABEL[p.type]),
+    focus: choices(all, (p) => p.focus, (p) => FOCUS[p.focus] ?? p.focus),
+  }), [all]);
 
-  // The first page of the plain list is saved, so it shows at once next time.
-  const plain = filter === 'all' && !org && !clean(term);
-
-  useEffect(() => {
-    const id = ++reqId.current;
-    let showedSaved = false;
-    let fetched = false;
-    setError(null);
-    if (!refreshing) {
-      setLoading(true);
-      if (plain) {
-        void readCache<{ rows: PaperRowT[]; total: number }>('papers:first-mixed').then((c) => {
-          if (c && !fetched && id === reqId.current && c.rows.length) { showedSaved = true; setRows(c.rows); setTotal(c.total); setLoading(false); }
-        });
-      }
-    }
-    fetchPage(0).then(({ data, error: e, count }) => {
-      if (id !== reqId.current) return;
-      fetched = true;
-      setRefreshing(false);
-      setLoading(false);
-      if (e) {
-        setError('Could not load papers. Check your internet and pull down to try again.');
-        if (!showedSaved) { setRows([]); setTotal(null); }
-        return; // a saved copy that is already showing stays on screen
-      }
-      const list = (data ?? []) as unknown as PaperRowT[];
-      setRows(list);
-      setTotal(count ?? null);
-      if (plain) writeCache('papers:first-mixed', { rows: list, total: count ?? list.length });
-    });
-  }, [fetchPage, reload]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function loadMore() {
-    if (more || loading || total === null || rows.length >= total) return;
-    setMore(true);
-    const id = reqId.current;
-    const { data, error: e } = await fetchPage(rows.length);
-    if (id === reqId.current && !e) setRows((r) => [...r, ...((data ?? []) as unknown as PaperRowT[])]);
-    setMore(false);
-  }
-
-  const chip = (on: boolean, label: string, onPress: () => void, more?: boolean) => (
-    <Chip key={label} on={on} label={label} onPress={onPress} icon={more ? 'chevron-down' : undefined} />
-  );
+  const pages = Math.max(1, Math.ceil(entries.length / PAGE));
+  const at = Math.min(page, pages);
+  const filtered = Boolean(q.trim() || f.org || f.year || f.type || f.focus);
+  const set = (k: keyof typeof NONE) => (v: string) => { setF((x) => ({ ...x, [k]: v })); setPage(1); };
+  const toPage = (p: number) => { setPage(p); scroll.current?.scrollTo({ y: 0, animated: false }); };
 
   return (
     <View style={s.screen}>
-      <View style={{ backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line, paddingTop: 10 }}>
-        <View style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderRadius: 12, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12 }}>
-          <Icon name="search" size={18} color={C.muted} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            onSubmitEditing={() => setTerm(q)}
-            returnKeyType="search"
-            placeholder="Search papers, posts, RD codes"
-            placeholderTextColor={C.muted}
-            style={{ flex: 1, fontSize: 16, paddingVertical: 10, paddingHorizontal: 8, color: C.ink }}
-          />
-          {q ? <Pressable onPress={() => { setQ(''); setTerm(''); }} hitSlop={10} accessibilityLabel="Clear search"><Icon name="close-circle" size={18} color={C.muted} /></Pressable> : null}
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
-          {chip(Boolean(org), org ? org.name : 'Organisation', () => setOrgOpen(true), true)}
-          {FILTERS.map(([v, label]) => chip(filter === v, label, () => setFilter(v)))}
-        </ScrollView>
-      </View>
-
-      {loading ? (
-        <View style={{ padding: 40 }}><ActivityIndicator size="large" color={C.brand} /></View>
-      ) : (
-        <FlatList
-          data={rows}
-          keyExtractor={(p) => p.id}
-          renderItem={({ item }) => <PaperRow p={item} />}
-          contentContainerStyle={s.pad}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.4}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setReload((n) => n + 1); }} colors={[C.brand]} />}
-          ListHeaderComponent={
-            <>
-              {error && <Notice text={error} />}
-              {total !== null && total > 0 && (
-                <Text style={[s.muted, { marginBottom: 10 }]}>{fmt(total)} {total === 1 ? 'paper' : 'papers'}</Text>
-              )}
-            </>
-          }
-          ListEmptyComponent={error ? undefined : <Empty title="No papers found" body="Try another word, or clear the filters." />}
-          ListFooterComponent={more ? <ActivityIndicator color={C.brand} style={{ marginVertical: 16 }} /> : undefined}
-        />
-      )}
-
-      <Modal visible={orgOpen} animationType="slide" onRequestClose={() => setOrgOpen(false)}>
-        <View style={[s.screen, { paddingTop: insets.top }]}>
-          <View style={[s.row, { justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: C.surface }]}>
-            <Text style={s.h2}>Organisation</Text>
-            <Pressable onPress={() => setOrgOpen(false)} hitSlop={12}><Icon name="close" size={26} /></Pressable>
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} colors={[C.brand]}
+          onRefresh={async () => { setRefreshing(true); await load(true); setRefreshing(false); }} />}
+      >
+        <View style={{ backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line, paddingHorizontal: 14, paddingVertical: 12, gap: 8 }}>
+          <View style={s.search}>
+            <Icon name="search" size={18} color={C.muted} />
+            <TextInput value={q} onChangeText={(t) => { setQ(t); setPage(1); }} returnKeyType="search" autoCorrect={false}
+              placeholder="Post, organisation or RD code" placeholderTextColor={C.muted} accessibilityLabel="Search papers" style={s.searchInput} />
+            {q ? <Pressable onPress={() => { setQ(''); setPage(1); }} hitSlop={10} accessibilityLabel="Clear search"><Icon name="close-circle" size={18} color={C.muted} /></Pressable> : null}
           </View>
-          <FlatList
-            data={[{ id: '', slug: '', name: 'All organisations' }, ...orgs]}
-            keyExtractor={(o) => o.id || 'all'}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
-            renderItem={({ item }) => {
-              const on = (org?.id ?? '') === item.id;
-              return (
-                <Pressable
-                  onPress={() => { setOrg(item.id ? item : null); setOrgOpen(false); }}
-                  style={[s.row, { justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: C.surface }]}
-                >
-                  <Text style={[s.body, { flex: 1 }, on && { color: C.brand, fontWeight: '700' }]}>{item.name}</Text>
-                  {on && <Icon name="checkmark" size={20} color={C.brand} />}
-                </Pressable>
-              );
-            }}
-          />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <FilterBox label="All organisations" value={f.org} options={options.org} onChange={set('org')} />
+            <FilterBox label="All years" value={f.year} options={options.year} onChange={set('year')} />
+            <FilterBox label="All paper types" value={f.type} options={options.type} onChange={set('type')} />
+            <FilterBox label="All post types" value={f.focus} options={options.focus} onChange={set('focus')} />
+          </View>
         </View>
-      </Modal>
+
+        <View style={{ paddingHorizontal: 14, paddingBottom: 28 }}>
+          {failed && <Notice text="Could not load the latest papers. Check your internet and pull down to try again." tone={papers ? 'warn' : 'bad'} />}
+          {!papers ? (failed ? null : <ActivityIndicator size="large" color={C.brand} style={{ marginTop: 40 }} />) : (
+            <>
+              <CountLine count={list.length} text={list.length === 1 ? 'paper' : 'papers'} right=""
+                onClear={filtered ? () => { setQ(''); setF(NONE); setPage(1); } : undefined} />
+              {entries.slice((at - 1) * PAGE, at * PAGE).map((g) => <PaperGroupRow key={g.papers[0].code} g={g} />)}
+              {entries.length === 0 && <Empty title="No paper matches this" body="Try another word, or clear the filters." />}
+              <Pager page={at} pages={pages} onPage={toPage} />
+            </>
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }

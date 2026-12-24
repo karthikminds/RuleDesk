@@ -1,3 +1,4 @@
+import { hasPhrase, hasWords, searchText } from './searchWords';
 import { shortName } from './shortName';
 import { CHAPTER_CODE_LIKE, supabase } from './supabase';
 import type { PaperType } from './types';
@@ -47,14 +48,10 @@ export const postLabel = (post: string) => post.replace(/ 20\d\d Shift 0?/, ', S
 
 /** Papers matching the words typed: the whole phrase if any paper has it, else every word. */
 export function searchPapers(list: PaperItem[], q: string): PaperItem[] {
-  const phrase = q.toLowerCase().replace(/\s+/g, ' ').trim();
-  if (!phrase) return list;
-  const text = new Map(list.map((p) => [p,
-    `${p.org} ${p.post} ${p.year} ${p.title} ${p.code} ${p.when} ${shortName(p.org)}`.toLowerCase()]));
-  const exact = list.filter((p) => text.get(p)!.includes(phrase));
-  if (exact.length > 0) return exact;
-  const words = phrase.split(/[\s,]+/).filter(Boolean);
-  return list.filter((p) => words.every((w) => text.get(p)!.includes(w)));
+  if (!searchText(q).trim()) return list;
+  const text = new Map(list.map((p) => [p, searchText(p.org, p.post, p.year, p.title, p.code, p.when, shortName(p.org))]));
+  const exact = list.filter((p) => hasPhrase(text.get(p)!, q));
+  return exact.length > 0 ? exact : list.filter((p) => hasWords(text.get(p)!, q));
 }
 
 export type PaperGroup = { label: string; papers: PaperItem[] };

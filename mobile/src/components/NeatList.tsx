@@ -30,7 +30,7 @@ function Row({ org, title, city, sub, end, tone, onPress, first, boxed, label }:
       <View style={n.mid}>
         <View style={n.titleRow}>
           <Text style={[n.title, { flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
-          {city ? <Text style={n.title} numberOfLines={1}>{city}</Text> : null}
+          {city ? <Text style={[n.title, { flexShrink: 0, marginLeft: 3 }]} numberOfLines={1}>{city.trim()}</Text> : null}
         </View>
         <Text style={n.sub} numberOfLines={1}>{sub}</Text>
       </View>

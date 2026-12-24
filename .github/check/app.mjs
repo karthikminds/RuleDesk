@@ -1,0 +1,42 @@
+// Opens the web build of the app in the runner's own Chrome; no packages needed.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
+const ROOT = '/tmp/web', OUT = 'out/';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png' };
+http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(ROOT, 'index.html'); r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(3200);
+const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-web-security', '--remote-debugging-port=9333', '--user-data-dir=/tmp/cdp', 'about:blank'], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let ws;
+for (let i = 0; i < 40; i++) { try { const t = await (await fetch('http://127.0.0.1:9333/json')).json(); ws = new WebSocket(t.find((x) => x.type === 'page').webSocketDebuggerUrl); break; } catch { await sleep(250); } }
+await new Promise((r) => { ws.onopen = r; });
+let id = 0; const wait = new Map(); const errors = [];
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { wait.get(d.id)?.(d.result ?? d); wait.delete(d.id); }
+  if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 300) ?? d.params.exceptionDetails.text);
+  if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(d.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 300)); };
+const cmd = (method, params = {}) => new Promise((r) => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+const js = async (e) => { const r = await cmd('Runtime.evaluate', { expression: `(async()=>{${e}})()`, awaitPromise: true, returnByValue: true }); return r.result?.value ?? r.exceptionDetails?.exception?.description; };
+await cmd('Page.enable'); await cmd('Runtime.enable');
+await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+const go = async (p, ms = 5000) => { await cmd('Page.navigate', { url: 'http://localhost:3200' + p }); await sleep(ms); };
+const shot = async (n) => { const r = await cmd('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(`${OUT}${n}.png`, Buffer.from(r.data, 'base64')); };
+const say = (n, v) => console.log(n, JSON.stringify(v));
+const text = `return document.body.innerText.replace(/\\n+/g,' | ').slice(0,1800)`;
+const tap = (t, nth = 0) => js(`const e=[...document.querySelectorAll('[role=button],[role=tab],[role=checkbox],[tabindex="0"]')].filter(x=>x.getBoundingClientRect().height&&(x.innerText.includes(${JSON.stringify(t)})||(x.getAttribute('aria-label')||'').includes(${JSON.stringify(t)})))[${nth}]; if(!e) return 'NOT FOUND'; const b=e.getBoundingClientRect(); for (const k of ['pointerdown','mousedown','pointerup','mouseup','click']) e.dispatchEvent(new MouseEvent(k,{bubbles:true,cancelable:true,clientX:b.x+5,clientY:b.y+5,button:0})); return 'ok'`);
+const type = (v) => js(`const e=[...document.querySelectorAll('input')].filter(x=>x.getBoundingClientRect().height).at(-1); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(v)}); e.dispatchEvent(new Event('input',{bubbles:true}));`);
+await go('/', 7000); await shot('app-home'); say('home', await js(text));
+say('tab', await tap('Question papers')); await sleep(700); await shot('app-home-papers'); say('home papers', await js(text));
+await js(`const s=[...document.querySelectorAll('div')].filter(d=>d.scrollHeight>d.clientHeight+50&&getComputedStyle(d).overflowY!=='visible').at(0); s&&s.scrollTo(0,9999)`); await sleep(500); await shot('app-home-end');
+await go('/vacancies'); await shot('app-vac'); say('vac', await js(text));
+say('next', await tap('Next')); await sleep(500); say('vac p2', await js(text));
+say('steno', await tap('Steno')); await sleep(500); await shot('app-vac-steno'); say('vac steno', await js(text));
+say('last', await tap('Any last date')); await sleep(900); await shot('app-vac-pick'); say('pick', await tap('Within 7 days')); await sleep(900); say('vac 7', await js(text));
+say('clear', await tap('Clear filters')); await sleep(500); await type('nit'); await sleep(500); say('vac q', await js(text));
+await go('/vacancies'); say('open', await tap('Reserve Bank')); await sleep(1500); await shot('app-vac-open'); say('at', await js('return location.pathname'));
+await go('/papers', 6000); await shot('app-pap'); say('pap', await js(text));
+say('next', await tap('Next')); await sleep(500); await shot('app-pap-2'); say('pap p2', await js(text));
+await type('cgl'); await sleep(600); await shot('app-pap-cgl'); say('pap cgl', await js(text));
+say('choose', await tap('53 shifts')); await sleep(900); await shot('app-pap-sheet'); say('sheet', (await js('return document.body.innerText')).match(/Shift \d+/g)?.length);
+say('shift', await tap('Shift 7')); await sleep(2500); say('at', await js('return location.pathname'));
+await go('/papers?q=Junior%20Assistant&at=1'); say('pap q', await js(text));
+say('errors', [...new Set(errors)]);
+ws.close(); chrome.kill(); process.exit(0);

@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { CountLine, FilterBox, Pager, PaperGroupRow } from '../../components/NeatList';
 import { Empty, Icon, Notice, s } from '../../components/ui';
@@ -33,7 +33,7 @@ export default function Papers() {
   const [papers, setPapers] = useState<PaperItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   // A search from Home starts afresh; `at` changes each time, so the same word works twice.
   useEffect(() => {

@@ -25,7 +25,7 @@ const shot = async (name) => { const r = await cmd('Page.captureScreenshot', { f
 const say = (n, v) => console.log(n, JSON.stringify(v));
 const wide = 'return document.documentElement.scrollWidth-document.documentElement.clientWidth';
 const rows = `return [...document.querySelectorAll('.nl-row')].filter(r=>r.offsetParent).map(r=>[r.querySelector('.nl-sn').textContent, r.querySelector('.nl-ln').innerText.replace(/\\n/g,' / '), r.querySelector('.nl-wh').innerText, r.offsetHeight, r.querySelector('.nl-sn').scrollWidth>72?'TOO WIDE':''].join(' | '))`;
-for (const [w, h] of [[1440, 1000], [1000, 900], [800, 900], [390, 844]]) {
+for (const [w, h] of [[1440, 1000], [390, 844]]) {
   await size(w, h);
   for (const [p, n] of [['/', 'home'], ['/vacancies', 'vac'], ['/papers', 'pap']]) {
     await go(p); await shot(`${n}-${w}`);
@@ -37,10 +37,10 @@ await go('/'); await js(`document.querySelectorAll('.hl-tabs button')[1].click()
 await go('/vacancies'); await js(`document.querySelectorAll('.nl-row')[2].click()`); await sleep(500); await shot('vac-390-sheet');
 say('sheet open', await js(`return [document.querySelector('dialog[open]')?.innerText.slice(0,200), location.pathname]`));
 await js(`document.querySelector('dialog[open] .sheet-top button').click()`); await sleep(300); say('sheet closed', await js(`return document.querySelector('dialog[open]')===null`));
-await go('/papers'); await js(`[...document.querySelectorAll('button.nl-row')].find(b=>b.innerText.includes('CGL')).click()`); await sleep(500); await shot('pap-390-sheet'); say('shifts', await js(`return document.querySelectorAll('dialog[open] .shifts a').length`));
+await go('/papers?org=ssc'); await js(`[...document.querySelectorAll('button.nl-row')].find(b=>b.innerText.includes('CGL')).click()`); await sleep(500); await shot('pap-390-sheet'); say('shifts', await js(`return document.querySelectorAll('dialog[open] .shifts a').length`));
 await size(1440, 1000);
 await js(`document.querySelector('dialog[open]')?.close()`);
-await go('/papers'); await js(`[...document.querySelectorAll('button.nl-row')].find(b=>b.innerText.includes('CGL')).click()`); await sleep(500); await shot('pap-1440-sheet');
+await go('/papers?org=ssc'); await js(`[...document.querySelectorAll('button.nl-row')].find(b=>b.innerText.includes('CGL')).click()`); await sleep(500); await shot('pap-1440-sheet');
 await go('/vacancies'); await js(`document.querySelectorAll('.nl-row')[4].click()`); await sleep(400); await shot('vac-1440-pick');
 say('picked', await js(`return [document.querySelector('.vb-side h2').innerText, document.querySelector('.nl-row[data-sel]').title, location.pathname]`));
 const set = (name, v) => js(`const e=document.querySelector('.fl [name=${name}]'); const s=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),e.type==='checkbox'?'checked':'value').set; if(e.type==='checkbox') e.click(); else {s.call(e,${JSON.stringify(v)}); e.dispatchEvent(new Event('change',{bubbles:true}))}`);

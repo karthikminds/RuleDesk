@@ -237,8 +237,8 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
               {questionCount > 0 ? (
                 <>
                   <p className="text-muted mt-1.5">
-                    Take the full paper under exam conditions. When you submit you see your score,
-                    the right answers and the rule position for each question.
+                    Take the full {isChapter ? 'chapter' : 'paper'} in Practice mode, with the answer and explanation as soon as
+                    you pick an option, or in Exam mode, timed, with your score and the answers when you submit.
                   </p>
                   <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 text-sm text-ink-2">
                     {tick(`${questionCount} questions from the actual paper${paper.duration_min ? `, ${paper.duration_min} minutes` : ''}`)}

@@ -94,7 +94,8 @@ export type ResumeData = {
 const SAVE_EVERY_MS = 20_000;
 
 /**
- * Runs a timed practice test. For a paper, pass paperId, slug and the questions.
+ * Runs a test in Practice or Exam mode, as the student picks before it starts.
+ * For a paper, pass paperId, slug and the questions.
  * For a topic-wise exam, pass topicSet (and plannedCount); the questions are
  * drawn at random by the database when the test starts. For a revision test,
  * pass revision; the questions come from the student's own mistakes, weak
@@ -114,8 +115,6 @@ export default function PracticeRunner({
 }) {
   // A resumed test that is not a paper was drawn at random when it started.
   const drawn = Boolean(topicSet || revision || custom || (resume && !slug));
-  // Topic-wise exams and custom tests can be taken in Practice or Exam mode.
-  const canPractise = Boolean(topicSet || custom);
   const back = backHref ?? `/paper/${slug}`;
   const backText = backLabel ?? 'Back to paper';
   const feedbackFrom = drawn ? back : `/paper/${slug}/practice`;
@@ -272,7 +271,7 @@ export default function PracticeRunner({
     void saveProgress(false);
   }
 
-  async function start(chosen: TestMode = 'exam') {
+  async function start(chosen: TestMode) {
     setMode(chosen);
     setStarting(true);
     setStartError(null);
@@ -282,7 +281,7 @@ export default function PracticeRunner({
 
     if (drawn) {
       const { data: rows, error: rpcError } = revision
-        ? await supabase.rpc('start_revision_test', {
+        ? await supabase.rpc(chosen === 'practice' ? 'start_revision_practice' : 'start_revision_test', {
             p_mode: revision.mode, p_count: revision.count, p_topic: revision.topic ?? null,
           })
         : custom
@@ -317,7 +316,7 @@ export default function PracticeRunner({
 
     const { data, error } = await supabase
       .from('attempts')
-      .insert({ user_id: user.id, paper_id: paperId })
+      .insert({ user_id: user.id, paper_id: paperId, mode: chosen })
       .select('id')
       .single();
 
@@ -371,7 +370,7 @@ export default function PracticeRunner({
               <PausedTests match={pausedMatch} heading="Carry on where you paused" className="mt-5" />
             )}
             <dl className="mt-6 grid grid-cols-3 gap-3 text-center">
-              {[['Questions', String(count), 'questions'], [canPractise ? 'Exam minutes' : 'Minutes', String(minutes), 'clock'], ['Negative marks', 'None', 'check']].map(([k, v, icon]) => (
+              {[['Questions', String(count), 'questions'], ['Exam minutes', String(minutes), 'clock'], ['Negative marks', 'None', 'check']].map(([k, v, icon]) => (
                 <div key={k} className="rounded-lg border border-line bg-bg py-3">
                   <span className="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-brand">
                     <Icon name={icon as 'clock'} size={16} />
@@ -381,68 +380,44 @@ export default function PracticeRunner({
                 </div>
               ))}
             </dl>
-            {canPractise ? (
-              <>
-                <h2 className="mt-6 text-base">How do you want to take it?</h2>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {([
-                    ['practice', 'Practice mode', 'target', [
-                      'See the right answer and its explanation as soon as you pick an option.',
-                      'No clock. Your first pick for each question counts.',
-                    ], 'Start practice'],
-                    ['exam', 'Exam mode', 'clock', [
-                      `Timed like the real exam: ${minutes} minutes.`,
-                      'Answers and explanations come after you submit.',
-                    ], 'Start exam'],
-                  ] as const).map(([value, title, icon, lines, cta]) => (
-                    <div key={value} className="flex flex-col rounded-xl border border-line bg-bg p-4">
-                      <span className="flex items-center gap-2 font-display text-lg font-bold">
-                        <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-brand">
-                          <Icon name={icon} size={16} />
-                        </span>
-                        {title}
-                      </span>
-                      <ul className="mt-2 flex-1 space-y-1.5 text-sm text-ink-2">
-                        {lines.map((t) => (
-                          <li key={t} className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-ok" />{t}</li>
-                        ))}
-                      </ul>
-                      <button
-                        onClick={() => start(value)}
-                        disabled={starting}
-                        className={`btn mt-4 w-full !py-3 ${value === 'practice' ? 'btn-primary' : 'btn-outline'}`}
-                      >
-                        {starting && mode === value ? 'Starting…' : cta}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                {startError && <p className="mt-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{startError}</p>}
-                <div className="mt-4">
-                  <Link href={back} className="text-sm font-semibold text-brand">← {backText}</Link>
-                </div>
-              </>
-            ) : (
-              <>
-                <h2 className="mt-6 text-base">Before you start</h2>
-                <ul className="mt-2 space-y-2 text-sm text-ink-2">
-                  {[
-                    'One mark a question. Move freely between questions and mark any for review.',
-                    'The test submits itself when the clock runs out.',
-                    'After you submit you see every answer with its explanation and rule position.',
-                  ].map((t) => (
-                    <li key={t} className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-ok" />{t}</li>
-                  ))}
-                </ul>
-                {startError && <p className="mt-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{startError}</p>}
-                <div className="mt-6 flex flex-wrap gap-2">
-                  <button onClick={() => start()} disabled={starting} className="btn btn-primary !px-6 !py-3">
-                    {starting ? 'Starting…' : 'Start the test'}
+            <h2 className="mt-6 text-base">How do you want to take it?</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {([
+                ['practice', 'Practice mode', 'target', [
+                  'See the right answer and its explanation as soon as you pick an option.',
+                  'No clock. Your first pick for each question counts.',
+                ], 'Start practice'],
+                ['exam', 'Exam mode', 'clock', [
+                  revision ? `Timed: ${minutes} minutes, one minute a question.` : `Timed like the real exam: ${minutes} minutes.`,
+                  'It submits itself when time runs out. Answers and explanations come after you submit.',
+                ], 'Start exam'],
+              ] as const).map(([value, title, icon, lines, cta]) => (
+                <div key={value} className="flex flex-col rounded-xl border border-line bg-bg p-4">
+                  <span className="flex items-center gap-2 font-display text-lg font-bold">
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-brand">
+                      <Icon name={icon} size={16} />
+                    </span>
+                    {title}
+                  </span>
+                  <ul className="mt-2 flex-1 space-y-1.5 text-sm text-ink-2">
+                    {lines.map((t) => (
+                      <li key={t} className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-ok" />{t}</li>
+                    ))}
+                  </ul>
+                  <button
+                    onClick={() => start(value)}
+                    disabled={starting}
+                    className={`btn mt-4 w-full !py-3 ${value === 'practice' ? 'btn-primary' : 'btn-outline'}`}
+                  >
+                    {starting && mode === value ? 'Starting…' : cta}
                   </button>
-                  <Link href={back} className="btn btn-outline !py-3">{backText}</Link>
                 </div>
-              </>
-            )}
+              ))}
+            </div>
+            {startError && <p className="mt-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{startError}</p>}
+            <div className="mt-4">
+              <Link href={back} className="text-sm font-semibold text-brand">← {backText}</Link>
+            </div>
           </div>
         </div>
       </div>
@@ -608,12 +583,12 @@ export default function PracticeRunner({
     <div className="pb-24 lg:pb-10">
       {/* Exam bar: covers the site header while the test runs. */}
       <div className="sticky top-0 z-50 bg-navy text-white">
-        <div className="mx-auto max-w-6xl px-4 flex items-center gap-3 py-2.5 text-sm">
+        <div className="mx-auto max-w-6xl px-4 flex items-center gap-2 sm:gap-3 py-2.5 text-sm whitespace-nowrap">
           <span className="hidden sm:block truncate font-semibold max-w-[22rem]">{paperTitle}</span>
           <span className="tabular-nums text-white/80">Q {index + 1}/{questions.length}</span>
           {practice ? (
             <span className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-white/10 px-2.5 py-1 font-semibold tabular-nums">
-              <Icon name="target" size={15} />Practice · {rightCount} right
+              <Icon name="target" size={15} /><span className="hidden sm:inline">Practice ·</span>{rightCount} right
             </span>
           ) : (
             <span
@@ -633,8 +608,9 @@ export default function PracticeRunner({
                 className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-2.5 py-1.5 font-medium">
                 <Icon name="pause" size={14} /><span className="hidden sm:inline">Pause</span>
               </button>
-              <button onClick={() => setPaletteOpen((o) => !o)} className="lg:hidden rounded-md border border-white/30 px-3 py-1.5 font-medium">
-                {paletteOpen ? 'Close' : 'Questions'}
+              <button onClick={() => setPaletteOpen((o) => !o)} aria-label={paletteOpen ? 'Close the question list' : 'All questions'} aria-expanded={paletteOpen}
+                className="lg:hidden inline-flex items-center gap-1.5 rounded-md border border-white/30 px-2.5 py-1.5 font-medium">
+                <Icon name="questions" size={14} /><span className="hidden sm:inline">{paletteOpen ? 'Close' : 'Questions'}</span>
               </button>
               <button onClick={() => setConfirming(true)} className="btn btn-success btn-sm">{practice ? 'Finish' : 'Submit'}</button>
             </>

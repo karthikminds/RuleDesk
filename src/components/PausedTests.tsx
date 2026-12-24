@@ -74,14 +74,14 @@ export default function PausedTests({ match, heading = 'Paused tests', className
         {rows.map((t) => (
           <li key={t.id} className="card flex flex-wrap items-center gap-3 p-4">
             <span className="icon-tile bg-warn-soft text-warn"><Icon name="pause" size={18} /></span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 basis-40">
               <span className="block truncate font-semibold">{t.title}</span>
               <span className="text-xs text-muted">
                 {t.mode === 'practice' ? 'Practice' : 'Exam'} · {t.answered} of {t.total} answered
                 {t.mode === 'exam' && t.seconds_left != null && <> · {timeLeft(t.seconds_left)}</>}
               </span>
             </span>
-            <button onClick={() => discard(t)} disabled={busy === t.id} className="btn btn-ghost btn-sm">
+            <button onClick={() => discard(t)} disabled={busy === t.id} className="btn btn-ghost btn-sm ml-auto">
               {busy === t.id ? 'Discarding…' : 'Discard'}
             </button>
             <Link href={resumeHref(t)} className="btn btn-primary btn-sm">

@@ -64,7 +64,7 @@ export default async function RevisionPage() {
       <div className="mx-auto max-w-5xl px-4 py-7">
         <h1 className="text-2xl sm:text-3xl">Revision</h1>
         <p className="mt-1 text-muted text-sm max-w-2xl">
-          Short timed tests built from your own record: one minute a question, no negative marks.
+          Short tests built from your own record, in Practice or Exam mode, with no negative marks.
           Results go back into your notebook and progress.
         </p>
 

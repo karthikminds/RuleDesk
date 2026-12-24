@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Empty, Icon, Loading, SectionTitle, s } from '../../components/ui';
-import { StatusTag } from '../../components/VacancyRow';
+import { StatusTag } from '../../components/StatusTag';
 import { SITE } from '../../lib/supabase';
 import { C } from '../../lib/theme';
 import {

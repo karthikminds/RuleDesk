@@ -62,8 +62,6 @@ export async function freshVacancies(force = false): Promise<VacancyData | null>
   }
 }
 
-export const allAdverts = (d: VacancyData) => d.issues.flatMap((i) => i.adverts);
-
 /** '/vacancies/en38-1-nfl' -> 'en38-1-nfl': the advert's name in the app's own address. */
 export const advertSlug = (a: Advert) => a.href.replace(/^\/vacancies\//, '');
 
@@ -90,19 +88,55 @@ export function statusOf(a: Advert, today = todayIST()): { status: Status; days:
   return { status: days <= 7 ? 'soon' : 'open', days };
 }
 
-/** Open adverts with a fixed last date, the ones closing soonest first (Home shows a few). */
-export function closingSoonest(d: VacancyData, count: number, today = todayIST()): Advert[] {
-  return allAdverts(d)
-    .filter((a) => a.close && statusOf(a, today).status !== 'closed')
-    .sort((x, y) => x.close!.localeCompare(y.close!) || x.n - y.n)
-    .slice(0, count);
+/** Where a vacancy's last date stands; the list is grouped in this order, as on the website. */
+export type Bucket = 'week' | 'later' | 'days' | 'notice' | 'closed';
+export const BUCKETS: [Bucket, string][] = [
+  ['week', 'Closing in 7 days'],
+  ['later', 'Closing later'],
+  ['days', 'Days counted from the Employment News date'],
+  ['notice', 'Last date is in the notice'],
+  ['closed', 'Closed'],
+];
+/** One vacancy as the lists show it. */
+export type VacancyItem = {
+  a: Advert;
+  /** Last date in short: '24 Dec', '21 days', 'Walk-in' or 'Notice'. */
+  date: string;
+  tone: 'bad' | 'warn' | 'plain' | 'muted';
+  bucket: Bucket;
+  /** Days left for a fixed last date, else null. */
+  left: number | null;
+};
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const NUMBER_WORDS: Record<string, number> = { four: 4, six: 6 };
+
+/** The advert as a list item, and its place inside its bucket. */
+function toItem(a: Advert, issue: number, today: string): [VacancyItem, number] {
+  const { days } = statusOf(a, today);
+  if (a.close && days !== null) {
+    return [{
+      a, left: days,
+      date: `${Number(a.close.slice(8))} ${MONTHS[Number(a.close.slice(5, 7)) - 1]}`,
+      bucket: days < 0 ? 'closed' : days <= 7 ? 'week' : 'later',
+      tone: days < 0 ? 'muted' : days <= 1 ? 'bad' : days <= 7 ? 'warn' : 'plain',
+    }, days];
+  }
+  const m = /whichever/.test(a.last) ? null
+    : /(\d+)(?:th)? (day)s?\b/.exec(a.last) ?? /(\d+|four|six) (weeks)/.exec(a.last);
+  if (!m) return [{ a, left: null, date: /^walk-in/i.test(a.last) ? 'Walk-in' : 'Notice', bucket: 'notice', tone: 'muted' }, 0];
+  const q = NUMBER_WORDS[m[1]] ?? Number(m[1]);
+  const weeks = m[2] === 'weeks';
+  // An older issue's days started earlier.
+  return [{ a, left: null, date: `${q} ${weeks ? 'weeks' : 'days'}`, bucket: 'days', tone: 'muted' }, (weeks ? q * 7 : q) - issue * 7];
 }
 
-/** '60 posts' from '60', '01 (SC)' or '2300+'; null when the count is not a number. */
-export function postCount(vac: string): string | null {
-  const m = /^0*(\d[\d,]*)\s*(\+)?/.exec(vac.trim());
-  if (!m) return null;
-  return `${m[1]}${m[2] ?? ''} post${m[1] !== '1' || m[2] ? 's' : ''}`;
+/** Every vacancy of every issue, closing soonest first. */
+export function vacancyItems(d: VacancyData, today = todayIST()): VacancyItem[] {
+  const place = (b: Bucket) => BUCKETS.findIndex(([k]) => k === b);
+  return d.issues.flatMap((i, n) => i.adverts.map((a) => toItem(a, n, today)))
+    .sort(([x, i], [y, j]) => place(x.bucket) - place(y.bucket) || i - j)
+    .map(([item]) => item);
 }
 
 /** Only plain https links open. */

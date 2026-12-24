@@ -1,16 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import PaperRow from '../../components/PaperRow';
-import { Button, Card, Chip, Icon, Logo, Notice, SectionTitle, s, type IconName } from '../../components/ui';
-import VacancyRow from '../../components/VacancyRow';
+import { HomePaperRow, VacancyRow } from '../../components/NeatList';
+import { Button, Card, Chip, Icon, Logo, Notice, s, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { isFresh, readCache, writeCache } from '../../lib/cache';
 import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
 import { C, F, fmt } from '../../lib/theme';
-import { closingSoonest, freshVacancies, savedVacancies, todayIST, type VacancyData } from '../../lib/vacancies';
-import type { PaperRowT } from '../../lib/types';
+import { freshVacancies, savedVacancies, todayIST, vacancyItems, type VacancyData } from '../../lib/vacancies';
 import { DailyQuestion } from '../../components/DailyQuestion';
 import { PausedTests } from '../../components/PausedTests';
 
@@ -33,10 +31,15 @@ const TILES: Tile[] = [
 /** Posts people look for most (the "Popular" words on the website's home page). */
 const POPULAR = ['Junior Assistant', 'Superintendent', 'Section Officer', 'Stenographer', 'Assistant Registrar'];
 
+/** Rows in the short list under the search box, for each tab. */
+const LIST_ROWS = 6;
+type NewPaper = { slug: string; post: string; org: string; year: number };
+
 export default function Home() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
-  const [recent, setRecent] = useState<PaperRowT[]>([]);
+  const [recent, setRecent] = useState<NewPaper[]>([]);
+  const [tab, setTab] = useState<'v' | 'p'>('v');
   const [dash, setDash] = useState<Dash | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [counts, setCounts] = useState<{ papers: number; questions: number } | null>(null);
@@ -46,12 +49,12 @@ export default function Home() {
   const [jobs, setJobs] = useState<VacancyData | null>(null);
 
   const uid = session?.user.id ?? null;
-  type Pub = { recent: PaperRowT[]; counts: { papers: number; questions: number } };
+  type Pub = { recent: NewPaper[]; counts: { papers: number; questions: number } };
   type Mine = { dash: Dash | null; name: string | null };
 
   // Show the last copy at once, then refresh it.
   useEffect(() => {
-    void readCache<Pub>('home').then((c) => {
+    void readCache<Pub>('home:lists').then((c) => {
       if (c) { setRecent((r) => (r.length ? r : c.recent)); setCounts((x) => x ?? c.counts); }
     });
   }, []);
@@ -64,27 +67,28 @@ export default function Home() {
 
   /** Papers list and totals: the same for everyone, so refreshed at most every 5 minutes. */
   const loadPublic = useCallback(async (force: boolean) => {
-    if (!force && isFresh('home', 300_000)) return;
-    const [{ data: rows, error: e1 }, { data: all }] = await Promise.all([
-      supabase.from('papers')
-        .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,question_count,duration_min,organisations(name)')
-        .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
-        .order('created_at', { ascending: false }).limit(5),
-      supabase.from('papers').select('paper_type,question_count')
-        .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE).range(0, 9999),
-    ]);
-    setOffline(Boolean(e1));
-    if (e1) return;
-    const recentRows = (rows ?? []) as unknown as PaperRowT[];
-    setRecent(recentRows);
-    if (all) {
-      const c = {
-        papers: all.length,
-        questions: all.filter((r) => r.paper_type === 'objective').reduce((t, r) => t + (r.question_count ?? 0), 0),
-      };
-      setCounts(c);
-      writeCache('home', { recent: recentRows, counts: c });
-    }
+    if (!force && isFresh('home:lists', 300_000)) return;
+    const { data, error } = await supabase.from('papers')
+      .select('slug,title,post,exam_year,org_id,paper_type,question_count,organisations(name)')
+      .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
+      .order('created_at', { ascending: false }).order('code').range(0, 9999);
+    setOffline(Boolean(error));
+    if (error || !data) return;
+    const all = data as unknown as {
+      slug: string; title: string | null; post: string | null; exam_year: number; org_id: string;
+      paper_type: string; question_count: number | null; organisations: { name: string } | null;
+    }[];
+    // The newest paper of each organisation, so the list isn't one series.
+    const seen = new Set<string>();
+    const newest = all.filter((p) => !seen.has(p.org_id) && Boolean(seen.add(p.org_id))).slice(0, LIST_ROWS)
+      .map((p) => ({ slug: p.slug, post: p.post || p.title || '', org: p.organisations?.name ?? '', year: p.exam_year }));
+    const c = {
+      papers: all.length,
+      questions: all.filter((r) => r.paper_type === 'objective').reduce((t, r) => t + (r.question_count ?? 0), 0),
+    };
+    setRecent(newest);
+    setCounts(c);
+    writeCache('home:lists', { recent: newest, counts: c });
   }, []);
 
   /** Your progress: changes after every test, so loaded each time Home is shown. */
@@ -120,7 +124,9 @@ export default function Home() {
   };
 
   const today = todayIST();
-  const closing = jobs ? closingSoonest(jobs, 3, today) : [];
+  const openJobs = useMemo(() => (jobs ? vacancyItems(jobs, today) : []).filter((v) => v.bucket !== 'closed'), [jobs, today]);
+  // The ones with a fixed last date, closing soonest first.
+  const closing = openJobs.filter((v) => v.left !== null).slice(0, LIST_ROWS);
   const goal = dash?.goal?.daily_goal || 20;
   const todayPct = dash ? Math.min(100, Math.round((100 * dash.answered_today) / goal)) : 0;
   const accuracy = dash && dash.answered ? Math.round((100 * dash.correct) / dash.answered) : null;
@@ -160,6 +166,30 @@ export default function Home() {
       </View>
 
       <View style={s.pad}>
+        <View style={[s.card, { padding: 0, overflow: 'hidden', marginBottom: 16 }]}>
+          <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line }}>
+            {([['v', 'Vacancies', 'briefcase-outline'], ['p', 'Question papers', 'document-text-outline']] as const).map(([k, title, icon]) => {
+              const on = tab === k;
+              return (
+                <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                  style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderBottomWidth: 3, borderBottomColor: on ? C.brand : 'transparent', paddingTop: 3 }}>
+                  <Icon name={icon} size={18} color={on ? C.brand : C.muted} />
+                  <Text style={{ fontSize: 15, fontWeight: '600', color: on ? C.brand : C.muted }}>{title}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={{ minHeight: 44 * LIST_ROWS }}>
+            {tab === 'v'
+              ? closing.map((v, i) => <VacancyRow key={v.a.href} v={v} first={i === 0} />)
+              : recent.map((p, i) => <HomePaperRow key={p.slug} p={p} first={i === 0} />)}
+          </View>
+          <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: C.line }}>
+            {tab === 'v'
+              ? <Button title={openJobs.length ? `See all ${openJobs.length} vacancies` : 'See all vacancies'} kind="outline" onPress={() => router.push('/vacancies')} />
+              : <Button title={counts ? `See all ${fmt(counts.papers)} papers` : 'See all papers'} kind="outline" onPress={() => router.navigate('/papers')} />}
+          </View>
+        </View>
         {offline && <View style={{ marginBottom: 12 }}><Notice text="No internet connection. Pull down to try again." /></View>}
         {session && dash ? (
           <Card>
@@ -231,22 +261,6 @@ export default function Home() {
             {fmt(counts.papers)} papers · {fmt(counts.questions)} questions
           </Text>
         )}
-
-        {closing.length > 0 && (
-          <>
-            <SectionTitle
-              title="Vacancies closing soon"
-              right={<Pressable onPress={() => router.push('/vacancies')} hitSlop={8}><Text style={{ color: C.brand, fontWeight: '700' }}>See all</Text></Pressable>}
-            />
-            {closing.map((a) => <VacancyRow key={a.href} a={a} today={today} />)}
-          </>
-        )}
-
-        <SectionTitle
-          title="Recently added papers"
-          right={<Pressable onPress={() => router.navigate('/papers')} hitSlop={8}><Text style={{ color: C.brand, fontWeight: '700' }}>See all</Text></Pressable>}
-        />
-        {recent.map((p) => <PaperRow key={p.id} p={p} />)}
       </View>
     </ScrollView>
   );

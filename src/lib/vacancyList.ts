@@ -2,6 +2,7 @@ import {
   ALL_ADVERTS, ISSUES, advertHref, issueOf, statusOf, type Advert,
 } from './vacancies';
 import { groupOf, postCount, type GroupKey } from './vacancyGroups';
+import { searchText } from './searchWords';
 import { shortName } from './shortName';
 
 /** Where a vacancy's last date stands; the list is grouped in this order. */
@@ -76,7 +77,7 @@ function toItem(a: Advert, today: string): [VacancyItem, number] {
     last: a.last, vac: a.vac, elig: a.elig, age: a.age,
     source: `${issue.title}, page ${a.page}`,
     group: groupOf(a), steno: a.star,
-    text: `${a.org} ${a.post} ${shortName(a.org)}`.toLowerCase(),
+    text: searchText(a.org, a.post, shortName(a.org)),
   }, sort];
 }
 

@@ -1,4 +1,4 @@
--- 24 December 2026. Karthik: "Yes, fix 1 to 5" (3 = hide the faulty questions, with a backup first).
+-- 24 December 2026: hide faulty questions, with a backup first.
 -- Each question below was read one by one. Reasons:
 --   same option twice   two options are the same, so two answers are right
 --   unfinished options  "Alternative Option A" and the like were never filled in, or an option gives the answer away

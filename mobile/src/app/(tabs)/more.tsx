@@ -56,6 +56,8 @@ export default function More() {
 
       <Card style={{ marginTop: 14, paddingVertical: 4 }}>
         {session && <Row icon="stats-chart" label="My tests and scores" onPress={() => router.push('/history')} />}
+        {session && <Row icon="trending-up" label="My progress" onPress={() => router.push('/progress')} />}
+        {session && <Row icon="bookmark-outline" label="Saved questions" onPress={() => router.navigate({ pathname: '/notebook', params: { tab: 'saved', at: String(Date.now()) } })} />}
         <Row icon="briefcase-outline" label="Vacancies" onPress={() => router.push('/vacancies')} />
         <Row icon="calculator-outline" label="8th CPC pay calculator" onPress={() => router.push('/pay-calculator')} />
         <Row icon="globe-outline" label="Open ruledesk.in" onPress={web('/')} />

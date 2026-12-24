@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { PausedTests } from '../components/PausedTests';
+import { isChapterTitle } from '../lib/types';
 
 type Attempt = {
   id: string; submitted_at: string; score: number | null; total: number | null;
@@ -15,7 +16,7 @@ type Attempt = {
 type Revision = { id: string; submitted_at: string; score: number | null; total: number | null; mode: string };
 type Row = {
   id: string; at: string; score: number; total: number; title: string;
-  kind: 'Paper' | 'Topic test' | 'Mock test' | 'Revision'; practice: boolean; slug: string | null;
+  kind: 'Paper' | 'Topic test' | 'Mock test' | 'Chapter' | 'Revision'; practice: boolean; slug: string | null;
 };
 
 const REVISION_TITLE: Record<string, string> = {
@@ -54,7 +55,7 @@ export default function History() {
       ...((a.data ?? []) as unknown as Attempt[]).map((x): Row => ({
         id: x.id, at: x.submitted_at, score: x.score ?? 0, total: x.total ?? 0,
         title: x.papers?.title ?? x.topic_sets?.title ?? x.custom_title ?? 'Test',
-        kind: x.topic_sets ? 'Topic test' : x.custom_title ? 'Mock test' : 'Paper',
+        kind: x.topic_sets ? 'Topic test' : isChapterTitle(x.custom_title) ? 'Chapter' : x.custom_title ? 'Mock test' : 'Paper',
         practice: x.mode === 'practice', slug: x.papers?.slug ?? null,
       })),
       ...((r.data ?? []) as Revision[]).map((x): Row => ({
@@ -82,7 +83,12 @@ export default function History() {
         <>
           {error ? <Notice text={error} /> : null}
           <PausedTests />
-          {rows.length > 0 ? <SectionTitle title="Finished tests" /> : null}
+          {rows.length > 0 ? (
+            <>
+              <SectionTitle title="Finished tests" />
+              <Text style={[s.muted, { marginTop: -4, marginBottom: 10 }]}>Tap a test to see your answers and the right ones.</Text>
+            </>
+          ) : null}
         </>
       }
       ListEmptyComponent={error ? undefined : (
@@ -91,7 +97,10 @@ export default function History() {
       renderItem={({ item: r }) => {
         const pct = r.total ? Math.round((100 * r.score) / r.total) : 0;
         return (
-          <Card style={{ marginBottom: 10 }} onPress={r.slug ? () => router.push(`/paper/${r.slug}`) : undefined}>
+          <Card style={{ marginBottom: 10 }} onPress={() => router.push({
+            pathname: '/review',
+            params: { kind: r.kind === 'Revision' ? 'revision' : 'attempt', id: r.id, title: r.title, when: when(r.at), ...(r.slug ? { slug: r.slug } : {}) },
+          })}>
             <View style={[s.row, { alignItems: 'flex-start' }]}>
               <View style={{ flex: 1 }}>
                 <Text style={[s.h3, { fontSize: 15 }]} numberOfLines={2}>{r.title}</Text>

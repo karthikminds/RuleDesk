@@ -4,6 +4,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
+import { isChapterTitle } from '../lib/types';
 import { Card, Icon, SectionTitle, s } from './ui';
 
 export type PausedTest = {
@@ -15,13 +16,14 @@ export type PausedTest = {
 };
 
 /** Which paused tests a test's start card should offer. */
-export type PausedMatch = { paperSlug: string } | { topicSet: string } | { custom: true } | { revision: true };
+export type PausedMatch = { paperSlug: string } | { topicSet: string } | { mock: true } | { chapter: string } | { revision: true };
 
 function matches(t: PausedTest, m?: PausedMatch) {
   if (!m) return true;
   if ('paperSlug' in m) return t.paper_slug === m.paperSlug;
   if ('topicSet' in m) return t.topic_set === m.topicSet;
-  if ('custom' in m) return t.custom;
+  if ('mock' in m) return t.custom && !isChapterTitle(t.title);
+  if ('chapter' in m) return t.custom && t.title === m.chapter;
   return t.kind === 'revision';
 }
 
@@ -89,13 +91,17 @@ export function PausedTests({ match, title = 'Paused tests', replace = false }: 
                   {t.mode === 'exam' && t.seconds_left != null ? ` · ${timeLeft(t.seconds_left)}` : ''}
                 </Text>
               </View>
-              <Pressable onPress={() => discard(t)} hitSlop={10} accessibilityLabel="Discard this paused test" style={{ padding: 6 }}>
-                <Icon name="trash-outline" size={20} color={C.muted} />
-              </Pressable>
-              <View style={[s.row, { gap: 4, backgroundColor: C.brand, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 }]}>
-                <Icon name="play" size={14} color="#fff" />
+            </View>
+            <View style={[s.row, { marginTop: 12, gap: 10 }]}>
+              <View style={[s.row, { flex: 1, justifyContent: 'center', gap: 6, backgroundColor: C.brand, paddingVertical: 10, borderRadius: 8 }]}>
+                <Icon name="play" size={15} color="#fff" />
                 <Text style={{ color: '#fff', fontWeight: '700' }}>Resume</Text>
               </View>
+              <Pressable onPress={() => discard(t)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Discard this paused test"
+                style={[s.row, { gap: 6, paddingHorizontal: 12, paddingVertical: 10 }]}>
+                <Icon name="trash-outline" size={17} color={C.muted} />
+                <Text style={{ color: C.muted, fontWeight: '600' }}>Discard</Text>
+              </Pressable>
             </View>
           </Card>
         ))}

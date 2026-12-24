@@ -11,6 +11,7 @@ import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
 import { C, F, fmt } from '../../lib/theme';
 import { closingSoonest, freshVacancies, savedVacancies, todayIST, type VacancyData } from '../../lib/vacancies';
 import type { PaperRowT } from '../../lib/types';
+import { DailyQuestion } from '../../components/DailyQuestion';
 import { PausedTests } from '../../components/PausedTests';
 
 type Dash = {
@@ -115,7 +116,7 @@ export default function Home() {
   const onRefresh = async () => { setRefreshing(true); await load(true); setRefreshing(false); };
   const search = (text: string) => {
     const term = text.trim();
-    if (term) router.navigate({ pathname: '/papers', params: { q: term } });
+    if (term) router.navigate({ pathname: '/papers', params: { q: term, at: String(Date.now()) } });
   };
 
   const today = todayIST();
@@ -186,6 +187,10 @@ export default function Home() {
                 </View>
               ))}
             </View>
+            <Pressable onPress={() => router.push('/progress')} accessibilityRole="button" hitSlop={6} style={[s.row, { marginTop: 12, gap: 4 }]}>
+              <Text style={{ color: C.brand, fontWeight: '700' }}>See my progress by topic</Text>
+              <Icon name="chevron-forward" size={15} color={C.brand} />
+            </Pressable>
             {dash.open_wrong > 0 && (
               <Button
                 title={`Revise my ${dash.open_wrong} ${dash.open_wrong === 1 ? 'mistake' : 'mistakes'}`}
@@ -207,6 +212,7 @@ export default function Home() {
         ) : null}
 
         {session && <PausedTests />}
+        <DailyQuestion onAnswered={() => void loadMine()} />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
           {TILES.map((t) => (

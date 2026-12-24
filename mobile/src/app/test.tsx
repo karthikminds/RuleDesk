@@ -1,16 +1,17 @@
 import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, FlatList, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, AppState, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Card, Empty, Icon, Loading, Notice, Tag, s, type IconName } from '../components/ui';
+import { ResultList, RuleBox, optionsOf } from '../components/AnswerCard';
+import { Button, Card, Chip, Empty, Icon, Loading, Notice, Tag, s, type IconName } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { EXAM_MODELS, modelCounts, modelTotal } from '../lib/mockTests';
-import type { Graded, TestQuestion } from '../lib/types';
+import { chapterTitle, isChapterTitle, type Graded, type TestQuestion } from '../lib/types';
 import { PausedTests, type PausedMatch } from '../components/PausedTests';
 
-type Kind = 'paper' | 'topic' | 'revision' | 'mock';
+type Kind = 'paper' | 'topic' | 'revision' | 'mock' | 'chapter';
 type Mode = 'exam' | 'practice';
 type Params = {
   kind?: Kind; slug?: string; set?: string; title?: string; mode?: string; count?: string; topic?: string; model?: string;
@@ -37,13 +38,13 @@ const RESUME_ERRORS: Record<string, string> = {
 /** How often a running test saves its place (also saved on pause and when the app is left). */
 const SAVE_EVERY_MS = 20_000;
 
-const LETTERS = ['A', 'B', 'C', 'D'] as const;
 const START_ERRORS: Record<string, string> = {
   PASS_REQUIRED: 'This test is part of RuleDesk Pass.',
   TOPIC_TESTS_OFF: 'Topic tests are not open yet.',
   CUSTOM_TESTS_OFF: 'Mock tests are not open yet.',
   NO_QUESTIONS: 'There are no questions on these topics yet.',
   NOT_SIGNED_IN: 'Your session ended. Please log in again.',
+  CHAPTER_NOT_FOUND: 'This chapter could not be found.',
   NOTHING_TO_REVISE: 'There is nothing to revise yet. Take a test first.',
 };
 
@@ -55,37 +56,10 @@ const mmss = (sec: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${String(m).padStart(2, '0')}:${ss}`;
 };
 
-function optionsOf(q: TestQuestion): [string, string][] {
-  return LETTERS
-    .map((l) => [l, q[`option_${l.toLowerCase()}` as 'option_a'] as string | null] as [string, string | null])
-    .filter((x): x is [string, string] => Boolean(x[1] && x[1].trim()));
-}
-
-function RuleBox({ r }: { r: Graded }) {
-  return (
-    <View style={{ marginTop: 10 }}>
-      {r.explanation?.trim()
-        ? <Text style={[s.body, { fontSize: 14 }]}><Text style={{ fontWeight: '700' }}>Explanation: </Text>{r.explanation}</Text>
-        : <Text style={s.muted}>No explanation is available for this question yet.</Text>}
-      {r.locked ? (
-        <Text style={[s.muted, { marginTop: 8 }]}>The rule position is part of RuleDesk Pass.</Text>
-      ) : (r.rule_citation || r.rule_notes || r.similar_example) ? (
-        <View style={{ marginTop: 10, backgroundColor: C.ruleBg, borderLeftWidth: 3, borderLeftColor: C.brand, borderRadius: 8, padding: 10, gap: 4 }}>
-          {r.rule_citation ? <Text style={[s.body, { fontSize: 14 }]}><Text style={{ fontWeight: '700' }}>Rule position: </Text>{r.rule_citation}</Text> : null}
-          {r.rule_notes ? r.rule_notes.split('\n').map((n) => n.replace(/^[*•]\s*/, '').trim()).filter(Boolean).map((n, i) => (
-            <Text key={i} style={[s.muted, { fontSize: 14 }]}>• {n}</Text>
-          )) : null}
-          {r.similar_example ? <Text style={[s.body, { fontSize: 14 }]}><Text style={{ fontWeight: '700' }}>Similar example: </Text>{r.similar_example}</Text> : null}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 export default function TestScreen() {
   const p = useLocalSearchParams<Params>();
   const resumeKind = p.resume === 'attempt' || p.resume === 'revision' ? p.resume : null;
-  const [kind, setKind] = useState<Kind>(p.kind === 'topic' || p.kind === 'revision' || p.kind === 'mock' ? p.kind : 'paper');
+  const [kind, setKind] = useState<Kind>(p.kind && ['topic', 'revision', 'mock', 'chapter'].includes(p.kind) ? p.kind : 'paper');
   const model = kind === 'mock' ? EXAM_MODELS.find((m) => m.code === p.model) : undefined;
   const insets = useSafeAreaInsets();
   const { session, ready } = useAuth();
@@ -94,6 +68,8 @@ export default function TestScreen() {
   const [title, setTitle] = useState(p.title ?? '');
   const [paperId, setPaperId] = useState<string | null>(null);
   const [planned, setPlanned] = useState(0);
+  /** Questions the chapter has, to offer 25, 50, 100 or all of them. */
+  const [chapterSize, setChapterSize] = useState(0);
   const [minutes, setMinutes] = useState(0);
   const [setupError, setSetupError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -123,10 +99,9 @@ export default function TestScreen() {
   const [results, setResults] = useState<Graded[] | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [wrongOnly, setWrongOnly] = useState(false);
   const submitted = useRef(false);
 
-  const canPractise = kind === 'topic' || kind === 'mock';
+  const canPractise = kind === 'topic' || kind === 'mock' || kind === 'chapter';
 
   // Load what the intro card needs.
   useEffect(() => {
@@ -142,7 +117,7 @@ export default function TestScreen() {
           setLoaded(true);
           return;
         }
-        setKind(r.paper_slug ? 'paper' : r.topic_set ? 'topic' : r.custom ? 'mock' : r.kind === 'revision' ? 'revision' : 'paper');
+        setKind(r.paper_slug ? 'paper' : r.topic_set ? 'topic' : r.custom ? (isChapterTitle(r.title) ? 'chapter' : 'mock') : r.kind === 'revision' ? 'revision' : 'paper');
         setTitle(r.title);
         setPaperId(r.paper_id);
         setQuestions(r.questions);
@@ -191,6 +166,16 @@ export default function TestScreen() {
         setPlanned(qs.length);
         setMinutes(paper.duration_min || Math.max(1, qs.length));
         if (qs.length === 0) setSetupError("This paper's questions are not loaded yet.");
+      } else if (kind === 'chapter') {
+        const { data: ch, error: cErr } = await supabase.from('papers').select('title,question_count').eq('slug', p.slug ?? '').maybeSingle();
+        if (cErr) { setSetupError('Could not load this chapter. Check your internet and try again.'); setLoaded(true); return; }
+        if (!ch) { setSetupError('This chapter could not be found.'); setLoaded(true); return; }
+        const n = ch.question_count ?? 0;
+        setTitle(chapterTitle(ch.title));
+        setChapterSize(n);
+        setPlanned(Math.min(25, n));
+        setMinutes(Math.min(25, n));
+        if (n === 0) setSetupError("This chapter's questions are not loaded yet.");
       } else if (kind === 'mock') {
         if (!model) { setSetupError('This mock test could not be found.'); setLoaded(true); return; }
         setTitle(model.title);
@@ -361,7 +346,9 @@ export default function TestScreen() {
       ? await supabase.rpc('start_revision_test', { p_mode: p.mode ?? 'mistakes', p_count: planned, p_topic: p.topic ?? null })
       : kind === 'mock' && model
         ? await supabase.rpc('start_custom_test', { p_title: model.title, p_counts: modelCounts(model), p_mode: chosen })
-        : await supabase.rpc('start_topic_test', { p_set: p.set, p_mode: chosen });
+        : kind === 'chapter'
+          ? await supabase.rpc('start_chapter_test', { p_slug: p.slug, p_count: planned, p_mode: chosen })
+          : await supabase.rpc('start_topic_test', { p_set: p.set, p_mode: chosen });
     setStarting(false);
     if (error) {
       const code = Object.keys(START_ERRORS).find((k) => error.message.includes(k));
@@ -380,7 +367,8 @@ export default function TestScreen() {
       topic_code: r.topic_code, difficulty: r.difficulty,
     })));
     setIndex(0);
-    const mins = kind === 'revision' ? picked.length : minutes;
+    const mins = kind === 'revision' || kind === 'chapter' ? picked.length : minutes;
+    setPlanned(picked.length);
     setMinutes(mins);
     clock.current = { left: mins * 60, elapsed: 0, since: Date.now() };
     setLimitSec(mins * 60);
@@ -436,9 +424,10 @@ export default function TestScreen() {
   if (!attemptId) {
     const pausedMatch: PausedMatch | undefined = kind === 'paper' && p.slug ? { paperSlug: p.slug }
       : kind === 'topic' && p.set ? { topicSet: p.set }
-      : kind === 'mock' ? { custom: true }
+      : kind === 'mock' ? { mock: true }
+      : kind === 'chapter' ? { chapter: title }
       : kind === 'revision' ? { revision: true } : undefined;
-    const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : kind === 'mock' ? 'Mock test' : 'Practice test';
+    const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : kind === 'mock' ? 'Mock test' : kind === 'chapter' ? 'Chapter practice' : 'Practice test';
     const facts: [string, string, IconName][] = [
       ['Questions', String(planned), 'list'],
       [canPractise ? 'Exam minutes' : 'Minutes', String(minutes), 'time'],
@@ -459,6 +448,17 @@ export default function TestScreen() {
               </View>
             ))}
           </View>
+          {kind === 'chapter' && chapterSize > 25 && (
+            <View style={{ marginTop: 16 }}>
+              <Text style={[s.h3, { fontSize: 15 }]}>How many questions?</Text>
+              <View style={[s.row, { marginTop: 8, flexWrap: 'wrap' }]}>
+                {[25, 50, 100].filter((n) => n < chapterSize).concat(chapterSize).map((n) => (
+                  <Chip key={n} label={n === chapterSize ? `All ${n}` : String(n)} on={planned === n} onPress={() => { setPlanned(n); setMinutes(n); }} />
+                ))}
+              </View>
+              <Text style={[s.muted, { marginTop: 8, fontSize: 13 }]}>Questions you have not answered yet come first.</Text>
+            </View>
+          )}
           {canPractise ? (
             <View style={{ marginTop: 16, gap: 12 }}>
               <Card style={{ backgroundColor: C.bg }}>
@@ -502,69 +502,20 @@ export default function TestScreen() {
 
   // ---------- results ----------
   if (results) {
-    const score = results.filter((r) => r.is_correct).length;
-    const attempted = results.filter((r) => r.chosen).length;
-    const pct = results.length ? Math.round((100 * score) / results.length) : 0;
-    const ordered = [...results].sort((a, b) => (posById.get(a.question_id) ?? a.q_no) - (posById.get(b.question_id) ?? b.q_no));
-    const shown = wrongOnly ? ordered.filter((r) => !r.is_correct) : ordered;
+    const items = [...results]
+      .sort((x, y) => (posById.get(x.question_id) ?? x.q_no) - (posById.get(y.question_id) ?? y.q_no))
+      .flatMap((r) => {
+        const q = qById.get(r.question_id);
+        return q ? [{
+          ...r, q_no: posById.get(r.question_id) ?? r.q_no, question: q.question,
+          option_a: q.option_a, option_b: q.option_b, option_c: q.option_c, option_d: q.option_d,
+        }] : [];
+      });
     return (
       <View style={s.screen}>
         <Stack.Screen options={{ title: 'Your result', headerBackVisible: false, headerLeft: () => null }} />
-        <FlatList
-          data={shown}
-          keyExtractor={(r) => r.question_id}
-          contentContainerStyle={[s.pad, { paddingBottom: insets.bottom + 90 }]}
-          ListHeaderComponent={
-            <>
-              <Card style={{ alignItems: 'center' }}>
-                <Text style={s.muted}>{title}</Text>
-                <Text style={{ fontSize: 44, fontWeight: '800', color: pct >= 60 ? C.ok : pct >= 40 ? C.warn : C.bad, marginTop: 6 }}>{score}<Text style={{ fontSize: 24, color: C.muted }}> / {results.length}</Text></Text>
-                <Text style={[s.h3, { marginTop: 2 }]}>{pct}%</Text>
-                <View style={[s.row, { marginTop: 14, gap: 8, alignSelf: 'stretch' }]}>
-                  {[['Correct', score, C.ok], ['Wrong', attempted - score, C.bad], ['Skipped', results.length - attempted, C.muted]].map(([k, v, col]) => (
-                    <View key={k as string} style={{ flex: 1, backgroundColor: C.bg, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}>
-                      <Text style={{ fontSize: 20, fontWeight: '800', color: col as string }}>{v as number}</Text>
-                      <Text style={{ fontSize: 12, color: C.muted }}>{k as string}</Text>
-                    </View>
-                  ))}
-                </View>
-                <Text style={[s.muted, { marginTop: 12, textAlign: 'center', fontSize: 13 }]}>Wrong and skipped questions are added to your Mistakes to revise.</Text>
-              </Card>
-              <View style={[s.row, { marginTop: 16, marginBottom: 10, gap: 8 }]}>
-                {[[false, `All (${results.length})`], [true, `Wrong and skipped (${results.length - score})`]].map(([v, label]) => (
-                  <Pressable key={label as string} onPress={() => setWrongOnly(v as boolean)}
-                    style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: wrongOnly === v ? C.brand : C.line, backgroundColor: wrongOnly === v ? C.brand : C.surface }}>
-                    <Text style={{ color: wrongOnly === v ? '#fff' : C.ink2, fontWeight: '600', fontSize: 13 }}>{label as string}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </>
-          }
-          renderItem={({ item: r }) => {
-            const q = qById.get(r.question_id);
-            return (
-              <Card style={{ marginBottom: 10 }}>
-                <View style={[s.row, { justifyContent: 'space-between' }]}>
-                  <Text style={[s.h3, { color: C.brand }]}>Q{posById.get(r.question_id) ?? r.q_no}</Text>
-                  <Tag text={r.is_correct ? 'Correct' : r.chosen ? 'Wrong' : 'Skipped'} tone={r.is_correct ? 'ok' : r.chosen ? 'bad' : 'muted'} />
-                </View>
-                {q && <Text style={[s.body, { marginTop: 6 }]}>{q.question}</Text>}
-                {q && optionsOf(q).map(([l, text]) => {
-                  const isRight = l === r.correct;
-                  const isMine = l === r.chosen;
-                  return (
-                    <View key={l} style={{ flexDirection: 'row', gap: 8, marginTop: 6, padding: 8, borderRadius: 8, backgroundColor: isRight ? C.okSoft : isMine ? C.badSoft : 'transparent' }}>
-                      <Text style={{ fontWeight: '800', color: isRight ? C.ok : isMine ? C.bad : C.muted }}>{l}</Text>
-                      <Text style={[s.body, { flex: 1, fontSize: 14 }]}>{text}</Text>
-                      {isRight ? <Icon name="checkmark" size={18} color={C.ok} /> : isMine ? <Icon name="close" size={18} color={C.bad} /> : null}
-                    </View>
-                  );
-                })}
-                <RuleBox r={r} />
-              </Card>
-            );
-          }}
-        />
+        <ResultList title={title} items={items} bottom={insets.bottom + 90}
+          note="Wrong and skipped questions are added to your Mistakes to revise. You can open this test again from My tests." />
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, paddingBottom: insets.bottom + 12, backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.line }}>
           <Button title="Done" onPress={() => router.back()} />
         </View>

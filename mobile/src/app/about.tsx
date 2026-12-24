@@ -14,9 +14,9 @@ const SOURCES: [string, string, string][] = [
 
 export default function About() {
   const insets = useSafeAreaInsets();
-  const row = (label: string, sub: string, url: string) => (
+  const row = (label: string, sub: string, url: string, first = false) => (
     <Pressable key={url} onPress={() => WebBrowser.openBrowserAsync(url)}
-      style={[s.row, { paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line }]}>
+      style={[s.row, { paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: C.line }]}>
       <View style={{ flex: 1 }}>
         <Text style={s.h3}>{label}</Text>
         <Text style={[s.muted, { fontSize: 13 }]}>{sub}</Text>
@@ -46,11 +46,11 @@ export default function About() {
       </Card>
       <SectionTitle title="Official sources" />
       <Card style={{ paddingVertical: 4 }}>
-        {SOURCES.map(([a, b, c]) => row(a, b, c))}
+        {SOURCES.map(([a, b, c], i) => row(a, b, c, i === 0))}
       </Card>
       <SectionTitle title="Policies" />
       <Card style={{ paddingVertical: 4 }}>
-        {row('Privacy policy', 'What we collect and why', `${SITE}/privacy`)}
+        {row('Privacy policy', 'What we collect and why', `${SITE}/privacy`, true)}
         {row('Terms of use', 'The terms for the app and the website', `${SITE}/terms`)}
       </Card>
     </ScrollView>

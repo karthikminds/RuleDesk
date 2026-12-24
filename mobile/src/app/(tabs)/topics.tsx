@@ -103,7 +103,7 @@ export default function Topics() {
   const chapterRow = (c: Chapter) => {
     const [n, name] = chapterLabel(c.title);
     return (
-      <Pressable key={c.code} onPress={() => router.push(`/paper/${c.slug}`)}
+      <Pressable key={c.code} onPress={() => session ? router.push({ pathname: '/test', params: { kind: 'chapter', slug: c.slug } }) : router.push('/login')}
         style={[s.row, { paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line }]}>
         <View style={{ minWidth: 30, height: 26, borderRadius: 7, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
           <Text style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>{n ? `Ch ${n}` : 'Ch'}</Text>

@@ -69,3 +69,7 @@ export function chapterLabel(title: string): [string, string] {
   const m = title.match(/Chapter\s+(\d+)\s*:\s*(.+)$/);
   return m ? [m[1], m[2].trim()] : ['', title];
 }
+
+/** "RuleDesk Chapter Practice - Chapter 5: CCS (Leave) Rules" -> "Chapter 5: CCS (Leave) Rules", as chapter tests are named. */
+export const chapterTitle = (title: string) => title.replace(/^.*?(Chapter \d+)/, '$1').slice(0, 120);
+export const isChapterTitle = (title: string | null | undefined) => /^Chapter \d+\b/.test(title ?? '');

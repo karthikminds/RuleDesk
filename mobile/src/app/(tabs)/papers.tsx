@@ -21,7 +21,7 @@ const clean = (t: string) => t.replace(/[,()%*\\]/g, ' ').trim();
 
 export default function Papers() {
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ q?: string }>();
+  const params = useLocalSearchParams<{ q?: string; at?: string }>();
   const [q, setQ] = useState(params.q ?? '');
   const [term, setTerm] = useState(params.q ?? '');
   const [filter, setFilter] = useState<Filter>('all');
@@ -39,7 +39,7 @@ export default function Papers() {
 
   useEffect(() => {
     if (params.q !== undefined) { setQ(params.q); setTerm(params.q); }
-  }, [params.q]);
+  }, [params.q, params.at]); // `at` changes with each search from Home, so the same word works twice
 
   useEffect(() => {
     (async () => {

@@ -63,7 +63,8 @@ export default function Papers() {
       .from('papers')
       .select('id,code,slug,title,post,exam_year,exam_date_text,paper_type,question_count,duration_min,organisations(name,slug)', { count: 'exact' })
       .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
-      .order('exam_year', { ascending: false }).order('code', { ascending: false })
+      // Organisations mixed together, as on the website, so the SSC CGL shifts don't fill the first screens.
+      .order('mix_order', { ascending: true, nullsFirst: false }).order('code', { ascending: false })
       .range(from, from + PAGE - 1);
     if (filter === 'objective' || filter === 'descriptive') query = query.eq('paper_type', filter);
     if (filter === 'cgl26') query = query.like('code', 'RD-CGL26-%');
@@ -84,7 +85,7 @@ export default function Papers() {
     if (!refreshing) {
       setLoading(true);
       if (plain) {
-        void readCache<{ rows: PaperRowT[]; total: number }>('papers:first').then((c) => {
+        void readCache<{ rows: PaperRowT[]; total: number }>('papers:first-mixed').then((c) => {
           if (c && !fetched && id === reqId.current && c.rows.length) { showedSaved = true; setRows(c.rows); setTotal(c.total); setLoading(false); }
         });
       }
@@ -102,7 +103,7 @@ export default function Papers() {
       const list = (data ?? []) as unknown as PaperRowT[];
       setRows(list);
       setTotal(count ?? null);
-      if (plain) writeCache('papers:first', { rows: list, total: count ?? list.length });
+      if (plain) writeCache('papers:first-mixed', { rows: list, total: count ?? list.length });
     });
   }, [fetchPage, reload]); // eslint-disable-line react-hooks/exhaustive-deps
 

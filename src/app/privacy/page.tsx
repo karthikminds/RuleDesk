@@ -102,6 +102,11 @@ export default function PrivacyPage() {
             works as described here.
           </p>
         )}
+        <p>
+          If something breaks in the Android app, the app sends us a short crash report: what went
+          wrong, on which screen, the app version and the Android version. It has no name, email
+          address, account or device ID.
+        </p>
         {clarity && (
           <p>
             We also use Microsoft Clarity to see how pages are used. It records how
@@ -180,6 +185,7 @@ export default function PrivacyPage() {
           <li>Account details and practice history: while your account is open.</li>
           <li>Uploaded papers: while we review them, and afterwards for our records of the paper archive.</li>
           <li>Feedback: as long as it is useful for improving the site.</li>
+          <li>App crash reports: up to six months after the fault was last seen.</li>
           <li>Technical logs: for a short period set by our hosting and security providers.</li>
         </List>
         <p>

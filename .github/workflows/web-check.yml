@@ -1,0 +1,39 @@
+name: Website check (branch only)
+# Temporary: checks the neat-lists branch without putting it live. Not merged to main.
+on:
+  push:
+    branches: [neat-lists]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://sksypwrdjlosmzwjmfwk.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_JqWt-Cx0w9BGxTH-IhgLuw_7yOdqE6f
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci
+      - name: Build, types, lint
+        run: |
+          mkdir -p out
+          set -o pipefail
+          npx next build 2>&1 | tee out/build.log
+          npx tsc --noEmit 2>&1 | tee out/tsc.log
+          npx eslint src/app/page.tsx src/app/papers src/app/vacancies src/components src/lib 2>&1 | tee out/eslint.log
+      - name: Open the pages
+        run: |
+          (npx next start -p 3100 > out/server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3100/privacy && break; sleep 1; done
+          for p in / /vacancies '/vacancies?show=steno' /papers '/papers?series=cgl26'; do curl -s -o /dev/null -w "%{http_code} %{size_download} %{time_total} $p\n" "http://localhost:3100$p" | tee -a out/pages.log; done
+          node .github/check/check.mjs 2>&1 | tee out/check.log
+      - name: Put the results on a throwaway branch
+        if: always()
+        run: |
+          mkdir -p out && cd out && git init -q -b neat-lists-output
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "check of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" neat-lists-output

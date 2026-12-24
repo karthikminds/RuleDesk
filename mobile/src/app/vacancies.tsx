@@ -1,5 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CountLine, FilterBox, Pager, VacancyRow } from '../components/NeatList';
@@ -31,7 +31,7 @@ export default function Vacancies() {
   const [page, setPage] = useState(1);
   const [refreshing, setRefreshing] = useState(false);
   const [offline, setOffline] = useState(false);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
     let live = true;

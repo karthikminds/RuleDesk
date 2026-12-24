@@ -314,27 +314,6 @@ h1, h2, h3, h4 { text-wrap: balance; font-family: var(--font-display); letter-sp
   &::-webkit-scrollbar { display: none; }
 }
 
-/* Moving rows of cards on the home page (src/components/Marquee.tsx). */
-@keyframes marquee-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.marquee {
-  overflow: hidden;
-  padding: 2px 0 6px;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
-}
-.marquee-track { display: flex; width: max-content; animation: marquee-scroll var(--marquee-duration, 90s) linear infinite; }
-.marquee-reverse .marquee-track { animation-direction: reverse; }
-.marquee-group { display: flex; align-items: stretch; gap: 0.75rem; padding-right: 0.75rem; }
-.marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
-/* Less motion: the row stands still and can be swiped instead. */
-@media (prefers-reduced-motion: reduce) {
-  .marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
-  .marquee-copy { display: none; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
@@ -345,12 +324,191 @@ h1, h2, h3, h4 { text-wrap: balance; font-family: var(--font-display); letter-sp
   .pdf-print-note { display: block !important; }
 }
 
-/* Vacancies tables: rows turn into stacked cards on phones (cells carry data-l labels). */
-.vtable tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--muted-soft) 55%, transparent); }
-@media (max-width: 640px) {
-  .vtable thead { display: none; }
-  .vtable tr { display: grid; padding: 10px 12px; border-top: 1px solid var(--line); }
-  .vtable tbody tr:nth-child(even) td { background: none; }
-  .vtable td { display: flow-root; border: 0 !important; padding: 3px 0 3px 6.5em !important; }
-  .vtable td::before { content: attr(data-l); float: left; width: 6em; margin-left: -6.5em; font-size: 12px; font-weight: 500; color: var(--muted); }
+/*
+ * Neat lists (Dec 24 2026): vacancies and question papers as still, one-line
+ * rows. The box in front holds the institution's short name; the last date or
+ * the year is plain text at the end. Used on the home page, /vacancies and
+ * /papers (src/components/ListRow.tsx, PaperRow.tsx, HomeLists.tsx).
+ */
+@layer components {
+.nl-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; height: 38px; padding: 0 14px;
+  border-top: 1px solid var(--line); font-size: 13px; line-height: 1.4; text-align: left;
+  color: var(--ink); cursor: pointer;
+}
+.nl-row:first-child, .nl-gh + .nl-row { border-top: 0; }
+.nl-row:hover { background: var(--brand-soft); }
+.nl-row:focus-visible { outline-offset: -2px; }
+.nl-sn {
+  flex: none; width: 72px; height: 26px; border-radius: 6px; text-align: center; white-space: nowrap;
+  background: var(--brand-soft); color: var(--brand); font-size: 12px; font-weight: 600; line-height: 26px;
+}
+.dark .nl-sn { color: #7ba0ff; }
+.nl-row:hover .nl-sn { background: var(--brand-line); }
+.nl-ln {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  gap: 12px; align-items: baseline;
+}
+.nl-ln > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nl-ln b { font-weight: 600; }
+.nl-ln > span { color: var(--muted); }
+.nl-ln > .nl-cut { display: flex; }
+.nl-cut i { font-style: normal; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.nl-cut i:last-child { flex: none; }
+.nl-two { display: block; }
+.nl-two > * { display: block; line-height: 18px; }
+.nl-two > span { font-size: 12px; }
+.nl-ct { flex: none; width: 66px; text-align: right; font-size: 12px; white-space: nowrap; color: var(--muted); }
+.nl-wh {
+  flex: none; min-width: 48px; text-align: right; white-space: nowrap;
+  font-variant-numeric: tabular-nums; color: var(--ink-2);
+}
+.nl-bad { color: var(--bad); font-weight: 600; }
+.nl-warn { color: var(--warn); font-weight: 600; }
+.nl-muted { color: var(--muted); }
+.dark .nl-bad { color: #ff8a8d; }
+.nl-cta {
+  flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 4px; width: 114px;
+  font-weight: 600; white-space: nowrap; color: var(--brand);
+}
+.nl-gh {
+  padding: 6px 14px; font-size: 13px; line-height: 1.3; color: var(--ink-2);
+  background: var(--muted-soft); border-block: 1px solid var(--line);
+}
+section:first-child > .nl-gh { border-top: 0; }
+.nl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+.nl-grid .nl-row { height: 48px; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); }
+.nl-grid .nl-row:hover { border-color: var(--brand); background: var(--brand-soft); }
+
+/* The two lists on top of the home page. */
+.hl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-block: 20px 22px; }
+.hl-tabs, .hl-all { display: none; }
+.hl-box { background: var(--surface); border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; }
+.hl-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px;
+  padding: 0 14px; background: var(--muted-soft); border-bottom: 1px solid var(--line);
+}
+.hl-head h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; white-space: nowrap; }
+.hl-head a {
+  display: inline-flex; align-items: center; gap: .3em; min-height: 40px; font-size: 14px; font-weight: 600;
+  color: var(--brand); white-space: nowrap;
+}
+.hl-head a:hover { text-decoration: underline; }
+
+/* The heading band, search box and filters of a list page. */
+.fl { display: grid; gap: 10px; margin-top: 14px; }
+.fl[aria-busy=true] { opacity: .6; }
+.fl-v { grid-template-columns: minmax(0, 1fr) 210px 270px auto; }
+.fl-p { grid-template-columns: minmax(0, 1fr) 240px 130px 170px 210px; }
+.fl-search, .fl-select { position: relative; display: block; min-width: 0; }
+.fl-search > svg { position: absolute; left: 13px; top: 13px; color: var(--muted); pointer-events: none; }
+.fl input[type=search], .fl select {
+  width: 100%; height: 44px; border: 1px solid var(--line-strong); border-radius: .5rem;
+  background: var(--input-bg); color: var(--ink); font-size: 16px;
+}
+.fl input[type=search] { padding: 0 82px 0 39px; }
+.fl input::placeholder { color: var(--muted); opacity: 1; text-overflow: ellipsis; }
+.fl-search > button {
+  position: absolute; right: 4px; top: 4px; height: 36px; padding: 0 12px; border-radius: .375rem;
+  font-size: 14px; font-weight: 600; color: var(--brand); cursor: pointer;
+}
+.fl-search > button:hover { background: var(--brand-soft); }
+.fl select { appearance: none; padding: 0 32px 0 12px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.fl select[data-on] { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); font-weight: 500; }
+.fl option { background: var(--surface); color: var(--ink); }
+.fl-select > svg { position: absolute; right: 10px; top: 14px; color: var(--muted); pointer-events: none; }
+.fl-tick { display: flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.fl-tick input { width: 20px; height: 20px; accent-color: #1d4ed8; }
+@media (min-width: 900px) { .fl select, .fl input[type=search] { font-size: 15px; } }
+
+/* Line above a list: how many, and the way to clear the filters. */
+.li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px;
+  font-size: 14px; color: var(--muted);
+}
+.li b { color: var(--ink); font-weight: 600; }
+
+/* Vacancies: the list, with the chosen one's details beside it. */
+.vb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 20px; align-items: start; }
+.vb-side { position: sticky; top: 80px; padding: 20px; }
+.vd { margin: 16px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.vd > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); padding: 9px 0; border-bottom: 1px solid var(--line); }
+.vd dt { color: var(--muted); }
+.vd dd { font-weight: 500; overflow-wrap: anywhere; }
+@media (min-width: 1100px) {
+  .nl-row[data-sel] { background: var(--brand-soft); box-shadow: inset 3px 0 var(--brand); }
+  .nl-row[data-sel] .nl-sn { background: var(--brand-line); }
+}
+
+/* Page numbers. */
+.pg { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 16px 0 22px; font-size: 15px; }
+.pg > a, .pg > .pg-off {
+  display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 12px; font-weight: 500;
+  border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); color: var(--ink);
+}
+.pg > a:hover { border-color: var(--brand); color: var(--brand); }
+.pg > a[aria-current] { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.pg > .pg-off { opacity: .45; }
+.pg > span:not(.pg-off) { padding: 0 8px; font-size: 14px; color: var(--muted); }
+
+/* A box over the page: details of a vacancy, shifts of an exam. */
+.sheet {
+  margin: auto auto 0; width: 100%; max-width: 620px; max-height: 88dvh; padding: 0; overflow: hidden;
+  border-radius: 18px 18px 0 0; background: var(--surface); color: var(--ink);
+}
+.sheet::backdrop { background: rgba(15, 23, 42, .5); }
+.sheet-in { display: flex; flex-direction: column; max-height: 88dvh; }
+.sheet-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 18px;
+  border-bottom: 1px solid var(--line); font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.3;
+}
+.sheet-top button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: .5rem; cursor: pointer; }
+.sheet-top button:hover { background: var(--muted-soft); }
+.sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px 20px; }
+.shifts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.shifts a { border: 1px solid var(--line); border-radius: .5rem; padding: 9px 12px; }
+.shifts a:hover { border-color: var(--brand); background: var(--brand-soft); }
+.shifts b { display: block; font-weight: 600; color: var(--brand); }
+.shifts span { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
+@media (min-width: 1100px) {
+  .sheet { margin: auto; max-width: 720px; max-height: 80dvh; border-radius: 14px; }
+  .sheet-in { max-height: 80dvh; }
+}
+
+/* Tablets and phones: details open over the list, filters two to a line. */
+@media (max-width: 1099px) {
+  .vb { grid-template-columns: minmax(0, 1fr); }
+  .vb-side { display: none; }
+  .fl-v, .fl-p { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .fl-search { grid-column: 1 / -1; }
+}
+/* One box with two tabs in place of two boxes. */
+@media (max-width: 899px) {
+  .hl { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 14px 16px; }
+  .hl-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; background: var(--surface);
+    border: 1px solid var(--line); border-radius: .5rem .5rem 0 0;
+  }
+  .hl-tabs button {
+    display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; font-size: 15px;
+    font-weight: 600; color: var(--muted); border-block: 3px solid transparent; cursor: pointer;
+  }
+  .hl-tabs button[aria-pressed=true] { color: var(--brand); border-bottom-color: var(--brand); }
+  .hl-box { border-top: 0; border-radius: 0 0 .5rem .5rem; }
+  .hl-box[data-off], .hl-head { display: none; }
+  .hl-all { display: block; padding: 12px; border-top: 1px solid var(--line); }
+  .nl-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* Phones: two short lines to a row. */
+@media (max-width: 699px) {
+  .nl-row { height: 44px; padding: 0 12px; gap: 10px; }
+  .nl-grid { gap: 6px; }
+  .nl-grid .nl-row { height: 46px; }
+  .nl-ln { display: block; }
+  .nl-ln > * { display: block; line-height: 17px; }
+  .nl-ln > span { font-size: 12px; }
+  .nl-wh { min-width: 42px; }
+  .nl-ct, .nl-cta { display: none; }
+  .hl-box .nl-row:nth-child(n + 7) { display: none; }
+}
 }

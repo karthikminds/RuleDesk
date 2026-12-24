@@ -13,7 +13,7 @@ type Attempt = {
   custom_title: string | null; mode: string | null;
   papers: { slug: string; title: string } | null; topic_sets: { slug: string; title: string } | null;
 };
-type Revision = { id: string; submitted_at: string; score: number | null; total: number | null; mode: string };
+type Revision = { id: string; submitted_at: string; score: number | null; total: number | null; mode: string; test_mode: string | null };
 type Row = {
   id: string; at: string; score: number; total: number; title: string;
   kind: 'Paper' | 'Topic test' | 'Mock test' | 'Chapter' | 'Revision'; practice: boolean; slug: string | null;
@@ -41,7 +41,7 @@ export default function History() {
         .eq('user_id', uid).not('submitted_at', 'is', null)
         .order('submitted_at', { ascending: false }).limit(100),
       supabase.from('revision_sessions')
-        .select('id,submitted_at,score,total,mode')
+        .select('id,submitted_at,score,total,mode,test_mode')
         .eq('user_id', uid).not('submitted_at', 'is', null).neq('mode', 'daily')
         .order('submitted_at', { ascending: false }).limit(100),
     ]);
@@ -60,7 +60,7 @@ export default function History() {
       })),
       ...((r.data ?? []) as Revision[]).map((x): Row => ({
         id: x.id, at: x.submitted_at, score: x.score ?? 0, total: x.total ?? 0,
-        title: REVISION_TITLE[x.mode] ?? 'Revision test', kind: 'Revision', practice: false, slug: null,
+        title: REVISION_TITLE[x.mode] ?? 'Revision test', kind: 'Revision', practice: x.test_mode === 'practice', slug: null,
       })),
     ].sort((p, q) => Date.parse(q.at) - Date.parse(p.at)).slice(0, 100);
     setRows(list);

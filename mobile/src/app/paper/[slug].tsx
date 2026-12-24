@@ -128,7 +128,7 @@ export default function PaperScreen() {
         <View style={{ marginTop: 16, gap: 10 }}>
           {!session ? (
             <>
-              <Text style={s.muted}>Log in free to take this paper as a test and see the answers.</Text>
+              <Text style={s.muted}>Log in free to take this paper in Practice or Exam mode and see the answers.</Text>
               <Button title="Log in to start" icon="log-in-outline" onPress={() => router.push('/login')} />
             </>
           ) : !canOpen ? (
@@ -145,7 +145,7 @@ export default function PaperScreen() {
                   icon="play"
                   onPress={() => router.push({ pathname: '/test', params: { kind: 'paper', slug: paper.slug } })}
                 />
-                <Text style={[s.muted, { fontSize: 13 }]}>{minutes} minutes · one mark a question · no negative marks</Text>
+                <Text style={[s.muted, { fontSize: 13 }]}>Practice mode with answers as you go, or a {minutes}-minute exam. No negative marks.</Text>
               </>
             ) : (
               <Notice text="This paper's questions are not loaded yet." tone="brand" />

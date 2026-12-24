@@ -101,8 +101,6 @@ export default function TestScreen() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submitted = useRef(false);
 
-  const canPractise = kind === 'topic' || kind === 'mock' || kind === 'chapter';
-
   // Load what the intro card needs.
   useEffect(() => {
     if (!ready) return;
@@ -332,7 +330,7 @@ export default function TestScreen() {
     setStarting(true);
     setStartError(null);
     if (kind === 'paper') {
-      const { data, error } = await supabase.from('attempts').insert({ user_id: session.user.id, paper_id: paperId }).select('id').single();
+      const { data, error } = await supabase.from('attempts').insert({ user_id: session.user.id, paper_id: paperId, mode: chosen }).select('id').single();
       setStarting(false);
       if (error) { setStartError('Could not start the test. Please try again.'); return; }
       clock.current = { left: minutes * 60, elapsed: 0, since: Date.now() };
@@ -343,7 +341,7 @@ export default function TestScreen() {
       return;
     }
     const { data: rows, error } = kind === 'revision'
-      ? await supabase.rpc('start_revision_test', { p_mode: p.mode ?? 'mistakes', p_count: planned, p_topic: p.topic ?? null })
+      ? await supabase.rpc(chosen === 'practice' ? 'start_revision_practice' : 'start_revision_test', { p_mode: p.mode ?? 'mistakes', p_count: planned, p_topic: p.topic ?? null })
       : kind === 'mock' && model
         ? await supabase.rpc('start_custom_test', { p_title: model.title, p_counts: modelCounts(model), p_mode: chosen })
         : kind === 'chapter'
@@ -430,7 +428,7 @@ export default function TestScreen() {
     const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : kind === 'mock' ? 'Mock test' : kind === 'chapter' ? 'Chapter practice' : 'Practice test';
     const facts: [string, string, IconName][] = [
       ['Questions', String(planned), 'list'],
-      [canPractise ? 'Exam minutes' : 'Minutes', String(minutes), 'time'],
+      ['Exam minutes', String(minutes), 'time'],
       ['Negative marks', 'None', 'checkmark-circle'],
     ];
     return (
@@ -459,36 +457,18 @@ export default function TestScreen() {
               <Text style={[s.muted, { marginTop: 8, fontSize: 13 }]}>Questions you have not answered yet come first.</Text>
             </View>
           )}
-          {canPractise ? (
-            <View style={{ marginTop: 16, gap: 12 }}>
-              <Card style={{ backgroundColor: C.bg }}>
-                <Text style={s.h3}>Practice mode</Text>
-                <Text style={[s.muted, { marginTop: 4 }]}>See the right answer and its explanation as soon as you pick. No clock.</Text>
-                <Button title="Start practice" busy={starting && mode === 'practice'} disabled={starting} style={{ marginTop: 10 }} onPress={() => start('practice')} />
-              </Card>
-              <Card style={{ backgroundColor: C.bg }}>
-                <Text style={s.h3}>Exam mode</Text>
-                <Text style={[s.muted, { marginTop: 4 }]}>Timed like the real exam: {minutes} minutes. Answers come after you submit.</Text>
-                <Button title="Start exam" kind="outline" busy={starting && mode === 'exam'} disabled={starting} style={{ marginTop: 10 }} onPress={() => start('exam')} />
-              </Card>
-            </View>
-          ) : (
-            <>
-              <View style={{ marginTop: 16, gap: 8 }}>
-                {[
-                  'One mark a question. Move freely and mark any question for review.',
-                  'The test submits itself when the clock runs out.',
-                  'After you submit, you see every answer with its explanation and rule position.',
-                ].map((t) => (
-                  <View key={t} style={[s.row, { alignItems: 'flex-start' }]}>
-                    <Icon name="checkmark-circle" size={18} color={C.ok} />
-                    <Text style={[s.body, { flex: 1, fontSize: 14 }]}>{t}</Text>
-                  </View>
-                ))}
-              </View>
-              <Button title="Start the test" icon="play" busy={starting} style={{ marginTop: 16 }} onPress={() => start('exam')} />
-            </>
-          )}
+          <View style={{ marginTop: 16, gap: 12 }}>
+            <Card style={{ backgroundColor: C.bg }}>
+              <Text style={s.h3}>Practice mode</Text>
+              <Text style={[s.muted, { marginTop: 4 }]}>See the right answer and its explanation as soon as you pick. No clock. Your first pick counts.</Text>
+              <Button title="Start practice" busy={starting && mode === 'practice'} disabled={starting} style={{ marginTop: 10 }} onPress={() => start('practice')} />
+            </Card>
+            <Card style={{ backgroundColor: C.bg }}>
+              <Text style={s.h3}>Exam mode</Text>
+              <Text style={[s.muted, { marginTop: 4 }]}>{kind === 'revision' ? `Timed: ${minutes} minutes.` : `Timed like the real exam: ${minutes} minutes.`} It submits itself when time runs out. Answers come after you submit.</Text>
+              <Button title="Start exam" kind="outline" busy={starting && mode === 'exam'} disabled={starting} style={{ marginTop: 10 }} onPress={() => start('exam')} />
+            </Card>
+          </View>
           {startError && <Notice text={startError} />}
         </Card>
         {pausedMatch && (

@@ -86,7 +86,7 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
               {fmt(all.length)} papers from {fmt(orgs.length)} organisations, {Math.min(...years)} to {Math.max(...years)}.
             </p>
           )}
-          <FilterForm action="/papers" className="fl-p" placeholder="Search post, organisation or RD code"
+          <FilterForm action="/papers" className="fl-p" placeholder="Post, organisation or RD code"
             values={{ q, org, year, type, focus, series }}>
             <Select name="org" label="All organisations" value={org} options={orgs} />
             <Select name="year" label="All years" value={year}

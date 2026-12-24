@@ -417,7 +417,7 @@ section:first-child > .nl-gh { border-top: 0; }
 .fl select[data-on] { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); font-weight: 500; }
 .fl option { background: var(--surface); color: var(--ink); }
 .fl-select > svg { position: absolute; right: 10px; top: 14px; color: var(--muted); pointer-events: none; }
-.fl-tick { display: flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.fl-tick { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .fl-tick input { width: 20px; height: 20px; accent-color: #1d4ed8; }
 @media (min-width: 900px) { .fl select, .fl input[type=search] { font-size: 15px; } }
 

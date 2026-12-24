@@ -3,9 +3,8 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import HomeCards from '@/components/HomeCards';
 import HomeQuestion from '@/components/HomeQuestion';
-import {
-  PaperTicker, PaperTickerPlaceholder, TickerSection, VacancyTicker, type TickerPaper,
-} from '@/components/HomeTickers';
+import HomeLists from '@/components/HomeLists';
+import { ShortBox, VacancyCells } from '@/components/ListRow';
 import RecentPapers, { type RecentRow, type RecentTab } from '@/components/RecentPapers';
 import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { EXAM_MODELS } from '@/lib/customTests';
@@ -15,6 +14,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { currentUser } from '@/lib/currentUser';
 import { anonClient, publicCached } from '@/lib/publicCache';
 import { type TopicSet } from '@/lib/topicTests';
+import { postLabel, yearOfSlug } from '@/lib/paperList';
+import { vacancyItems } from '@/lib/vacancyList';
 import { advertHref, CURRENT_ISSUE, statusOf, todayIST, type Advert } from '@/lib/vacancies';
 
 export const metadata = { alternates: { canonical: '/' } };
@@ -51,8 +52,8 @@ const ORG_ROWS = 6;
 // Topic sets featured on the home page, by code.
 const FEATURED_SETS = ['TW-02', 'TW-01', 'TW-03', 'TW-06', 'TW-09', 'TW-10'];
 
-// Cards in each moving row on top of the page.
-const TICKER_CARDS = 20;
+// Rows in each of the two lists on top of the page (phones show the first 6, see .hl in globals.css).
+const LIST_ROWS = 8;
 
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-IN');
 
@@ -60,6 +61,10 @@ type TopicConfig = { questions: number; minutes: number };
 type HomeData = {
   paperRows: unknown[]; orgs: unknown[]; latest: unknown[]; postCounts: number[];
   setRows: TopicSet[]; setCounts: [string, number][]; topicConfig: TopicConfig;
+};
+type NewPaper = {
+  id: string; code: string; slug: string; title: string | null; post: string | null;
+  org_id: string; organisations: { name?: string } | null;
 };
 type Qotd = { hit: Hit | null; options: [string, string][] };
 
@@ -155,7 +160,7 @@ async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Prom
 }
 
 /**
- * The home page. Its first view (the vacancy row, what RuleDesk is and the
+ * The home page. Its first view (the vacancy list, what RuleDesk is and the
  * search box) needs nothing from the database, so it is sent at once; the
  * parts that do (papers, counts, the question of the day) follow as soon as
  * their data is in. Before, the whole page waited for the data, so a slow
@@ -163,16 +168,22 @@ async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Prom
  */
 export default function Home() {
   const today = todayIST();
+  const open = vacancyItems(today).filter((v) => v.bucket !== 'closed');
+  // The ones with a fixed last date, closing soonest first.
+  const closing = open.filter((v) => v.left !== null).slice(0, LIST_ROWS);
   return (
     <>
-      <TickerSection>
-        <VacancyTicker adverts={openTickerAdverts(today)} issueTitle={CURRENT_ISSUE.title}
-          total={CURRENT_ISSUE.adverts.length} today={today} />
-        <Suspense fallback={<PaperTickerPlaceholder />}><PaperRow /></Suspense>
-      </TickerSection>
+      <HomeLists
+        vacancies={closing.map((v) => (
+          <Link key={v.key} href={v.href} className="nl-row" title={`${v.org}: ${v.post}`}><VacancyCells v={v} /></Link>
+        ))}
+        vacancyTotal={open.length}
+        papers={<Suspense fallback={<PaperRowsPlaceholder />}><NewPapers /></Suspense>}
+        paperTotal={<Suspense fallback={null}><PaperTotal /></Suspense>}
+      />
 
       {/* Soft blue hero band: what RuleDesk is, search, and the question of the day. */}
-      <section className="mt-5 bg-brand-soft border-y border-line py-8">
+      <section className="bg-brand-soft border-y border-line py-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 flex flex-col gap-4">
             <HeroIntro />
@@ -200,9 +211,35 @@ export default function Home() {
   );
 }
 
-async function PaperRow() {
-  const m = await homeModel();
-  return <PaperTicker papers={m.tickerPapers} />;
+/** The newest paper of each organisation. */
+async function NewPapers() {
+  const { newPapers } = await homeModel();
+  return newPapers.map((p) => {
+    const org = p.organisations?.name ?? '';
+    const post = postLabel(p.post || p.title || p.code);
+    return (
+      <Link key={p.id} href={`/paper/${p.slug}`} className="nl-row" title={`${org}: ${post}`}>
+        <ShortBox org={org} />
+        <span className="nl-ln"><b>{post}</b><span>{org}</span></span>
+        <span className="nl-wh">{yearOfSlug(p.slug)}</span>
+      </Link>
+    );
+  });
+}
+
+async function PaperTotal() {
+  return n((await homeModel()).paperCount);
+}
+
+/** Empty rows while the papers load, so nothing below them jumps. */
+function PaperRowsPlaceholder() {
+  return (
+    <div aria-hidden className="animate-pulse">
+      {Array.from({ length: LIST_ROWS }, (_, i) => (
+        <div key={i} className="nl-row"><span className="nl-sn" /><span className="h-3 flex-1 rounded bg-muted-soft" /></div>
+      ))}
+    </div>
+  );
 }
 
 async function PopularPosts() {
@@ -224,14 +261,6 @@ async function PopularPosts() {
 async function QotdAside() {
   const { qotd } = await homeModel();
   return qotd ? <aside className="lg:col-span-5">{qotd}</aside> : null;
-}
-
-/** Moving vacancy cards: adverts still open, the ones closing soonest first. */
-function openTickerAdverts(today: string) {
-  return CURRENT_ISSUE.adverts
-    .filter((a) => statusOf(a, today).status !== 'closed')
-    .sort((x, y) => (x.close ?? '9999').localeCompare(y.close ?? '9999') || x.n - y.n)
-    .slice(0, TICKER_CARDS);
 }
 
 /** What RuleDesk is and the search box: the same text in the first view and the full page. */
@@ -271,7 +300,7 @@ function HeroIntro() {
 
 /**
  * Everything the data parts of the home page need, worked out once per request
- * (React cache): the heading, search and vacancy row are sent before this is
+ * (React cache): the heading, search and vacancy list are sent before this is
  * ready, and each part below fills in when it is.
  */
 const homeModel = cache(async () => {
@@ -307,11 +336,11 @@ const homeModel = cache(async () => {
   const postCounts = home.postCounts.map((count) => ({ count }));
 
   const today = todayIST();
-  // Moving paper cards: the newest paper of each organisation, so the row isn't one series.
+  // New question papers: the newest paper of each organisation, so the list isn't one series.
   const seenOrgs = new Set<string>();
-  const tickerPapers = ((latest ?? []) as unknown as (TickerPaper & { org_id: string })[])
+  const newPapers = ((latest ?? []) as unknown as NewPaper[])
     .filter((p) => !seenOrgs.has(p.org_id) && Boolean(seenOrgs.add(p.org_id)))
-    .slice(0, TICKER_CARDS);
+    .slice(0, LIST_ROWS);
 
   const allPaperRows = (paperRows ?? []) as { code: string; org_id: string; paper_type: string; question_count: number }[];
   // Chapter practice sits on the Concepts page: its questions count, its papers don't.
@@ -421,7 +450,7 @@ const homeModel = cache(async () => {
   ) : null;
 
   return {
-    tickerPapers, posts, qotd, paperCount, orgsWithPapers, topicsVisible, setTotal, customVisible,
+    newPapers, posts, qotd, paperCount, orgsWithPapers, topicsVisible, setTotal, customVisible,
     discussionCount, plansFrom, signedIn, recentTabs, sets, topicQuestions, topicMinutes,
     newsAdverts, issueDates, today, postsByCount, topOrgs, byOrg, openAccess,
   };

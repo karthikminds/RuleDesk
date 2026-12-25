@@ -77,7 +77,7 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
 
   const paperName = (code: string, title: string) => {
     const p = byCode.get(code);
-    return p ? `${shortName(p.org)}: ${postLabel(p.post)} ${p.year}` : code === 'RD-HOLD' ? 'Being corrected' : title;
+    return p ? `${p.org}: ${postLabel(p.post)} ${p.year}` : code === 'RD-HOLD' ? 'Being corrected' : title;
   };
   const list: ListQuestion[] = items.map((q) => {
     const p = bySlug.get(q.paper_slug);

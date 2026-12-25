@@ -84,7 +84,7 @@ export default async function DashboardPage() {
       <div className="border-b border-line bg-gradient-to-b from-brand-soft to-bg">
         <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-3.5 pb-3 sm:pt-4 sm:pb-3.5">
           <h1 className="text-[1.375rem] sm:text-[1.625rem] leading-tight">Hello, {name}</h1>
-          <p className="mt-0.5 text-sm text-muted">
+          <div className="mt-0.5 text-sm text-muted">
             {goal ? (
               <>
                 {goal.target_exam ? <strong className="font-semibold text-ink-2">{goal.target_exam}</strong> : 'No exam set'}
@@ -92,7 +92,7 @@ export default async function DashboardPage() {
                 {'. '}<GoalButton goal={goal} />
               </>
             ) : isNew ? 'Your tests, scores and mistakes will show here.' : 'Here is where your preparation stands.'}
-          </p>
+          </div>
 
           {/* Everything countable in one line (two on phones). */}
           <div className="st-nums">

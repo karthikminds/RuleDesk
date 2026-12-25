@@ -663,8 +663,6 @@ nav.st-chips { padding: 12px 0 10px; }
   .nl-row[data-sel] { background: var(--brand-soft); }
 }
 @media (max-width: 699px) {
-  .st-tabs { padding-inline: 6px; gap: 0; justify-content: space-between; }
-  .st-tabs > a { padding-inline: 7px; font-size: 13px; }
   .st-nums { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .st-nums > * { flex-direction: column; align-items: center; justify-content: center; gap: 0; height: 46px; padding: 0 2px; font-size: 11.5px; line-height: 16px; text-align: center; }
   .st-nums b { font-size: 15.5px; line-height: 20px; }

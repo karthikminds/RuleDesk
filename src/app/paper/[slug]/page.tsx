@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -9,8 +10,10 @@ import { navFlags, hasSessionCookie } from '@/lib/navFlags';
 import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
 import Icon from '@/components/Icon';
+import ShareButtons from '@/components/ShareButtons';
 import OpenGate from './OpenGate';
 import { driveConfigured } from '@/lib/drive';
+import { paperShareDescription, paperShareText } from '@/lib/paperShare';
 
 type Sibling = { slug: string; title: string; post: string; exam_date_text: string | null; exam_year: number };
 type PaperPublic = {
@@ -95,10 +98,34 @@ const paperData = cache(async (slug: string): Promise<PaperPublic | null> => {
   }
 });
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+/** What the share words need from a paper. */
+const shared = ({ paper, questionCount, answerCount }: PaperPublic) => ({
+  title: paper.title || paper.post,
+  paper_type: paper.paper_type,
+  count: paper.paper_type === 'objective' ? questionCount : answerCount,
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const data = await paperData(slug);
-  return { title: data?.paper.title ?? 'Paper', alternates: { canonical: `/paper/${slug}` } };
+  if (!data) return { title: 'Paper', alternates: { canonical: `/paper/${slug}` } };
+  const { paper } = data;
+  const title = paper.title || paper.post;
+  // Chapter sets are not from one exam, so they carry no exam date.
+  const isChapter = paper.code.startsWith(CHAPTER_CODE_LIKE.replace('%', ''));
+  const description = paperShareDescription(
+    shared(data), isChapter ? null : paper.exam_date_text ?? String(paper.exam_year));
+  // openGraph is what WhatsApp and Telegram show under a shared link.
+  return {
+    title,
+    description,
+    alternates: { canonical: `/paper/${slug}` },
+    openGraph: {
+      type: 'website', siteName: 'RuleDesk.in', locale: 'en_IN', url: `/paper/${slug}`, title, description,
+      images: [{ url: '/icons/icon-512.png', width: 512, height: 512, alt: 'RuleDesk' }],
+    },
+    twitter: { card: 'summary', title, description, images: ['/icons/icon-512.png'] },
+  };
 }
 
 export default async function PaperPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -172,7 +199,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
             <span aria-hidden>›</span><span className="text-brand">{paper.code}</span>
           </nav>
 
-          <header className="mt-4 flex items-center gap-4">
+          <header className="mt-4 flex items-start gap-4">
             <span className="hidden sm:grid place-items-center size-14 rounded-xl bg-surface border border-line text-brand shrink-0">
               <Icon name="building" size={26} />
             </span>
@@ -183,6 +210,12 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
                 {paper.organisations?.ministry && <> · {paper.organisations.ministry}</>}
                 {' · '}<span className="code">{paper.code}</span>
               </p>
+              {/* A draft or hidden paper opens for the admin only, so there is no link to share. */}
+              {paper.status === 'published' && (
+                <div className="mt-3">
+                  <ShareButtons title={paper.title || paper.post} text={paperShareText(shared(data))} path={`/paper/${slug}`} />
+                </div>
+              )}
             </div>
           </header>
 

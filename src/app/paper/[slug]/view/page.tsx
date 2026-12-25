@@ -3,6 +3,9 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { isOpenAccess } from '@/lib/trial';
 import { driveConfigured } from '@/lib/drive';
+import ShareButtons from '@/components/ShareButtons';
+import { paperShareText } from '@/lib/paperShare';
+import type { PaperType } from '@/lib/types';
 import ViewerLoader from './ViewerLoader';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -27,7 +30,7 @@ export default async function PaperViewPage({ params }: { params: Promise<{ slug
 
   const { data: paper } = await supabase
     .from('papers')
-    .select('id,code,slug,title,post,access,has_pdf,organisations(name)')
+    .select('id,code,slug,title,post,access,has_pdf,status,paper_type,organisations(name)')
     .eq('slug', slug)
     .maybeSingle();
   if (!paper) notFound();
@@ -52,6 +55,16 @@ export default async function PaperViewPage({ params }: { params: Promise<{ slug
             {org}{org && ' · '}<span className="code">{paper.code}</span> · Reference question paper
           </p>
         </div>
+        {/* Shares the paper's own page, which opens without a log in. */}
+        {paper.status === 'published' && (
+          <div className="sm:ml-auto">
+            <ShareButtons
+              title={paper.title || paper.post}
+              text={paperShareText({ title: paper.title || paper.post, paper_type: paper.paper_type as PaperType, count: 0 })}
+              path={`/paper/${slug}`}
+            />
+          </div>
+        )}
       </div>
       <ViewerLoader src={`/paper/${slug}/file`} />
     </div>

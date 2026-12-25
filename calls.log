@@ -1,0 +1,13 @@
+[
+  'my_paused_tests',
+  'my_dashboard',
+  'daily_question',
+  'my_question_filters',
+  'topic_tests_visible',
+  'my_questions',
+  'revision_options',
+  'my_progress',
+  'test_review',
+  'answer_daily_question',
+  'mark_mistake_learned'
+]

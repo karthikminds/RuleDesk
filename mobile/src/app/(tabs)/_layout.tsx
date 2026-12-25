@@ -26,7 +26,7 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false, tabBarIcon: icon('home', 'home-outline') }} />
       <Tabs.Screen name="papers" options={{ title: 'Papers', tabBarIcon: icon('document-text', 'document-text-outline') }} />
       <Tabs.Screen name="topics" options={{ title: 'Topics', tabBarIcon: icon('layers', 'layers-outline') }} />
-      <Tabs.Screen name="notebook" options={{ title: 'Mistakes', tabBarIcon: icon('book', 'book-outline') }} />
+      <Tabs.Screen name="study" options={{ title: 'My study', tabBarIcon: icon('stats-chart', 'stats-chart-outline') }} />
       <Tabs.Screen name="more" options={{ title: 'Me', tabBarIcon: icon('person-circle', 'person-circle-outline') }} />
     </Tabs>
   );

@@ -98,7 +98,7 @@ export function PaperGroupRow({ g }: { g: PaperGroup }) {
 }
 
 /** A box that comes up from the bottom of the screen. */
-function Sheet({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>

@@ -21,9 +21,9 @@ function appSignupPage(code: string | null): NextResponse {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Email confirmed - RuleDesk</title>
 <style>body{font-family:system-ui,sans-serif;background:#f5f7fb;color:#14213d;margin:0;padding:48px 20px;text-align:center}
-.card{max-width:420px;margin:0 auto;background:#fff;border:1px solid #dbe2ee;border-radius:14px;padding:28px 22px}
+.card{max-width:420px;margin:0 auto;background:#fff;border:1px solid #dbe2ee;border-radius:16px;padding:28px 22px}
 h1{font-size:22px;margin:0 0 10px}p{line-height:1.5;color:#4a5876}
-a.btn{display:inline-block;margin-top:14px;background:#2155d6;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px}</style>
+a.btn{display:inline-block;margin-top:14px;background:#2155d6;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px}</style>
 </head><body><div class="card"><h1>Your email is confirmed</h1>
 <p>Go back to the RuleDesk app and log in with your email and password.</p>
 <a class="btn" href="${open}">Open the RuleDesk app</a></div></body></html>`;

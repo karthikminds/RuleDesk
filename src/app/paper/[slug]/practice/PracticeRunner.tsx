@@ -587,29 +587,29 @@ export default function PracticeRunner({
           <span className="hidden sm:block truncate font-semibold max-w-[22rem]">{paperTitle}</span>
           <span className="tabular-nums text-white/80">Q {index + 1}/{questions.length}</span>
           {practice ? (
-            <span className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-white/10 px-2.5 py-1 font-semibold tabular-nums">
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-semibold tabular-nums">
               <Icon name="target" size={15} /><span className="hidden sm:inline">Practice ·</span>{rightCount} right
             </span>
           ) : (
             <span
-              className={`ml-auto inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold tabular-nums ${lowTime ? 'bg-bad' : 'bg-white/10'}`}
+              className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold tabular-nums ${lowTime ? 'bg-bad' : 'bg-white/10'}`}
               role="timer" aria-live={lowTime ? 'polite' : 'off'} aria-label="Time left"
             >
               <Icon name="clock" size={15} />{mmss(left)}
             </span>
           )}
           {paused ? (
-            <button onClick={resumeTest} className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 font-semibold text-navy">
+            <button onClick={resumeTest} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-semibold text-navy">
               <Icon name="play" size={14} />Resume
             </button>
           ) : (
             <>
               <button onClick={() => void pause()} aria-label="Pause the test"
-                className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-2.5 py-1.5 font-medium">
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/30 px-2.5 py-1.5 font-medium">
                 <Icon name="pause" size={14} /><span className="hidden sm:inline">Pause</span>
               </button>
               <button onClick={() => setPaletteOpen((o) => !o)} aria-label={paletteOpen ? 'Close the question list' : 'All questions'} aria-expanded={paletteOpen}
-                className="lg:hidden inline-flex items-center gap-1.5 rounded-md border border-white/30 px-2.5 py-1.5 font-medium">
+                className="lg:hidden inline-flex items-center gap-1.5 rounded-full border border-white/30 px-2.5 py-1.5 font-medium">
                 <Icon name="questions" size={14} /><span className="hidden sm:inline">{paletteOpen ? 'Close' : 'Questions'}</span>
               </button>
               <button onClick={() => setConfirming(true)} className="btn btn-success btn-sm">{practice ? 'Finish' : 'Submit'}</button>

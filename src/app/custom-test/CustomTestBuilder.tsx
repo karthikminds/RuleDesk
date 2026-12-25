@@ -130,7 +130,7 @@ export default function CustomTestBuilder({
                       <span className="block text-[0.925rem] font-medium leading-snug">{t.title}</span>
                       <span className="block text-xs text-muted">{t.available.toLocaleString('en-IN')} in the bank</span>
                     </span>
-                    <span className="inline-flex items-center rounded-lg border border-line bg-surface">
+                    <span className="inline-flex items-center rounded-full border border-line bg-surface">
                       <button type="button" className="px-3 py-1.5 text-lg leading-none text-ink-2 hover:text-brand disabled:opacity-40"
                         aria-label={`Fewer ${t.title} questions`} disabled={r.count <= 0}
                         onClick={() => setCount(r.set, r.count - 5)}>−</button>

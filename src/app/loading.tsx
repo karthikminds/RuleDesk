@@ -21,7 +21,7 @@ export default function Loading() {
             <div className="h-4 w-12 rounded bg-line" />
             <div className="h-5 w-4/5 rounded bg-line" />
             <div className="h-3 w-3/5 rounded bg-line" />
-            <div className="mt-2 h-9 w-28 self-end rounded-lg bg-line" />
+            <div className="mt-2 h-9 w-28 self-end rounded-full bg-line" />
           </div>
         ))}
       </div>

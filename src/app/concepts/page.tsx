@@ -129,7 +129,7 @@ export default async function ConceptsPage({
         <input
           name="q" type="search" defaultValue={q}
           placeholder="Try noting, Article 21A, FR 56 or time and work"
-          className="flex-1 rounded-lg border border-line px-4 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
+          className="flex-1 rounded-full border border-line px-4 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
         />
         <button className="btn btn-primary">Search</button>
       </form>

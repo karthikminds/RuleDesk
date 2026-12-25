@@ -1,0 +1,41 @@
+name: App check (branch only)
+# Temporary: checks the app-soft branch without sending an update. Not merged.
+on:
+  push:
+    branches: [app-soft]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+        working-directory: mobile
+      - name: Types and bundles
+        working-directory: mobile
+        run: |
+          mkdir -p ../out
+          set -o pipefail
+          npx tsc --noEmit 2>&1 | tee ../out/tsc.log
+          npx expo export --platform android --output-dir /tmp/android 2>&1 | tail -20 | tee ../out/android.log
+          sed -i "s#https://sksypwrdjlosmzwjmfwk.supabase.co#http://localhost:4100#" src/lib/supabase.ts
+          echo "export default class Alert { static alert(t, m, b) { window.__alert = { t, m, b }; } }" > node_modules/react-native-web/dist/exports/Alert/index.js
+          npx expo export --platform web --output-dir /tmp/web 2>&1 | tail -20 | tee ../out/web.log
+      - name: Open the screens
+        if: always()
+        run: |
+          (node .github/check/mock.mjs serve > out/mock.log 2>&1 &)
+          sleep 2
+          node .github/check/app.mjs 2>&1 | tee out/check.log
+          cp /tmp/mock-calls.json out/calls.json
+      - name: Put the results on a throwaway branch
+        if: always()
+        run: |
+          mkdir -p out && cd out && git init -q -b app-soft-output
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "check of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" app-soft-output

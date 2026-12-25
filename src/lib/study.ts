@@ -50,3 +50,7 @@ export const revisionHref = (mode: string, opts: { topic?: string | null; count?
   if (opts.topic) p.set('topic', opts.topic);
   return `/revision/test?${p.toString()}`;
 };
+
+/** Rule notes are kept as lines that start with * or a bullet. */
+export const ruleNotes = (notes: string | null) =>
+  (notes ?? '').split('\n').map((n) => n.replace(/^[*•]\s*/, '').trim()).filter(Boolean);

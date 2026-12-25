@@ -3,17 +3,19 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { navFlags } from '@/lib/navFlags';
 import AutoSubmitSelect from '@/components/AutoSubmit';
-import SaveQuestionButton from '@/components/SaveQuestionButton';
+import Pager from '@/components/Pager';
+import QuestionList, { type ListQuestion } from '@/components/QuestionList';
 import StudentNav from '@/components/StudentNav';
-import { revisionHref, shortDate, type StudyQuestion } from '@/lib/study';
-import LearnedButton from './LearnedButton';
+import { publishedPapers } from '@/lib/papersBySlug';
+import { postLabel } from '@/lib/paperList';
+import { shortName } from '@/lib/shortName';
+import { revisionHref, ruleNotes, shortDate, type StudyQuestion } from '@/lib/study';
 
-export const metadata = { title: 'Mistake notebook' };
+export const metadata = { title: 'Mistakes' };
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const PAGE_SIZE = 20;
-const LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 type Filters = {
   counts: { wrong: number; skipped: number; learned: number; saved: number };
@@ -42,12 +44,13 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
   const discuss = (await navFlags()).discussions;
 
   const validPaper = paper && /^[0-9a-f-]{36}$/i.test(paper) ? paper : null;
-  const [{ data: rows }, { data: f }] = await Promise.all([
+  const [{ data: rows, error }, { data: f }, { bySlug, byCode }] = await Promise.all([
     supabase.rpc('my_questions', {
       p_view: tab.view, p_kind: tab.kind, p_topic: topic, p_paper: validPaper,
       p_limit: PAGE_SIZE, p_offset: (page - 1) * PAGE_SIZE,
     }),
     supabase.rpc('my_question_filters', { p_view: tab.view, p_kind: tab.kind }),
+    publishedPapers(),
   ]);
 
   const items = (rows ?? []) as StudyQuestion[];
@@ -65,146 +68,114 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
     return s ? `/mistakes?${s}` : '/mistakes';
   };
 
+  // The last question of a page may just have been learned.
+  if (!error && items.length === 0 && page > 1) redirect(href({}));
+
   const reviseMode = tab.key === 'saved' ? 'saved' : 'mistakes';
   const canRevise = (tab.key === 'wrong' || tab.key === 'skipped' || tab.key === 'saved') && total > 0;
+  const filtered = Boolean(topic || validPaper);
+
+  const paperName = (code: string, title: string) => {
+    const p = byCode.get(code);
+    return p ? `${shortName(p.org)}: ${postLabel(p.post)} ${p.year}` : code === 'RD-HOLD' ? 'Being corrected' : title;
+  };
+  const list: ListQuestion[] = items.map((q) => {
+    const p = bySlug.get(q.paper_slug);
+    const held = q.paper_code === 'RD-HOLD';
+    const chapter = /^RD-MCQ-CH/.test(q.paper_code);
+    const topicName = q.topic_name ?? '';
+    const times = q.times_wrong > 1 ? `wrong ${q.times_wrong} times` : '';
+    const state = tab.key === 'learned' ? (q.learned ? 'marked learned' : 'got it right later') : times;
+    const meta = [topicName, state, `last seen ${shortDate(q.last_answered)}`].filter(Boolean).join(', ');
+    return {
+      id: q.question_id, box: p ? shortName(p.org) : chapter ? 'Chapter' : held ? 'Held' : 'Paper',
+      sub: topicName, subPhone: tab.key === 'wrong' && times ? [`${times[0].toUpperCase()}${times.slice(1)}`, topicName].filter(Boolean).join(', ') : topicName,
+      end: shortDate(q.last_answered), endTone: '',
+      question: q.question, options: [q.option_a, q.option_b, q.option_c, q.option_d], chosen: q.chosen, correct: q.correct,
+      explanation: q.explanation, rule: q.rule_citation, notes: ruleNotes(q.rule_notes), similar: null, locked: q.locked,
+      meta: meta[0].toUpperCase() + meta.slice(1),
+      source: held ? { label: 'This question is being corrected', href: null }
+        : { label: `${p ? `${p.org}: ${postLabel(p.post)} ${p.year}` : q.paper_title}, Q${q.q_no}`, href: `/paper/${q.paper_slug}` },
+      learned: tab.key === 'saved' ? null : tab.key === 'learned' && q.learned,
+      saved: q.saved, note: q.note,
+    };
+  });
+
+  const revise = canRevise && (
+    <Link href={revisionHref(reviseMode, { topic, count: Math.min(20, Math.max(5, total)) })} className="btn btn-primary">
+      {topic ? 'Revise this topic' : validPaper ? 'Revise now' : `Revise ${Math.min(20, total)} now`}
+    </Link>
+  );
 
   return (
     <>
       <StudentNav />
-      <div className="mx-auto max-w-4xl px-4 py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl">Mistake notebook</h1>
-            <p className="mt-1 text-muted text-sm max-w-xl">
-              Every question you got wrong or skipped, with the right answer and the rule behind it.
-              Get it right in a revision test, or mark it learned, and it moves out.
+      <div className="border-b border-line bg-gradient-to-b from-brand-soft to-bg">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-3.5 sm:px-6 pt-3.5 pb-3 sm:pt-4 sm:pb-3.5">
+          <div className="min-w-0">
+            <h1 className="text-[1.375rem] sm:text-[1.625rem] leading-tight">Mistakes</h1>
+            <p className="mt-0.5 text-sm text-muted">
+              Press a question to see the answer and the rule.
+              <span className="max-sm:hidden"> Get it right in a revision test, or mark it learned, and it moves out.</span>
             </p>
           </div>
-          {canRevise && (
-            <Link href={revisionHref(reviseMode, { topic, count: Math.min(20, Math.max(5, total)) })} className="btn btn-primary">
-              Revise {topic ? 'this topic' : 'these'} now
-            </Link>
+          <div className="shrink-0 max-sm:hidden">{revise}</div>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pb-7">
+        <div className="st-tools">
+          <div className="st-chips" role="tablist">
+            {TABS.map((t) => (
+              <Link key={t.key} href={href({ view: t.key, topic: null, paper: null })} role="tab" scroll={false}
+                aria-selected={t.key === tab.key} className={`chip ${t.key === tab.key ? 'on' : ''}`}>
+                {t.label}<span className="tabular-nums opacity-80">{filters.counts[t.count]}</span>
+              </Link>
+            ))}
+          </div>
+          {(filters.topics.length > 1 || filters.papers.length > 1 || filtered) && (
+            <form action="/mistakes" className="fl st-filters">
+              {tab.key !== 'wrong' && <input type="hidden" name="view" value={tab.key} />}
+              <span className="fl-select">
+                <AutoSubmitSelect name="topic" defaultValue={topic ?? ''} aria-label="Topic" data-on={topic ? '' : undefined}>
+                  <option value="">All topics</option>
+                  {filters.topics.map((t) => <option key={t.code} value={t.code}>{t.name} ({t.n})</option>)}
+                </AutoSubmitSelect>
+              </span>
+              <span className="fl-select">
+                <AutoSubmitSelect name="paper" defaultValue={validPaper ?? ''} aria-label="Paper" data-on={validPaper ? '' : undefined}>
+                  <option value="">All papers</option>
+                  {filters.papers.map((p) => <option key={p.id} value={p.id}>{paperName(p.code, p.title)} ({p.n})</option>)}
+                </AutoSubmitSelect>
+              </span>
+              <noscript><button className="btn btn-outline btn-sm">Apply</button></noscript>
+            </form>
           )}
+          {revise && <div className="grid w-full sm:hidden">{revise}</div>}
         </div>
 
-        <div className="mt-5 flex gap-2 overflow-x-auto" role="tablist">
-          {TABS.map((t) => (
-            <Link key={t.key} href={href({ view: t.key, topic: null, paper: null })} role="tab"
-              aria-selected={t.key === tab.key}
-              className={`chip ${t.key === tab.key ? 'on' : ''}`}>
-              {t.label}<span className="tabular-nums opacity-80">{filters.counts[t.count]}</span>
-            </Link>
-          ))}
-        </div>
-
-        {(filters.topics.length > 1 || filters.papers.length > 1 || topic || validPaper) && (
-          <form action="/mistakes" className="mt-4 grid gap-2 sm:grid-cols-2 text-sm">
-            {tab.key !== 'wrong' && <input type="hidden" name="view" value={tab.key} />}
-            <label className="block">
-              <span className="sr-only">Topic</span>
-              <AutoSubmitSelect name="topic" defaultValue={topic ?? ''}
-                className="w-full rounded-lg border border-line bg-surface px-3 py-2">
-                <option value="">All topics</option>
-                {filters.topics.map((t) => <option key={t.code} value={t.code}>{t.name} ({t.n})</option>)}
-              </AutoSubmitSelect>
-            </label>
-            <label className="block">
-              <span className="sr-only">Paper</span>
-              <AutoSubmitSelect name="paper" defaultValue={validPaper ?? ''}
-                className="w-full rounded-lg border border-line bg-surface px-3 py-2">
-                <option value="">All papers</option>
-                {filters.papers.map((p) => <option key={p.id} value={p.id}>{p.code} · {p.title} ({p.n})</option>)}
-              </AutoSubmitSelect>
-            </label>
-            <noscript><button className="btn btn-outline btn-sm">Apply</button></noscript>
-          </form>
-        )}
-
-        {items.length === 0 ? (
-          <div className="mt-6 card p-6 text-center">
-            <p className="text-muted">
-              {tab.key === 'wrong' && (filters.counts.learned > 0 ? 'Nothing left to revise here. Every mistake is cleared.' : 'No mistakes yet. Take a practice test and any question you get wrong lands here.')}
-              {tab.key === 'skipped' && 'No skipped questions.'}
-              {tab.key === 'learned' && 'Questions you clear or mark as learned show up here.'}
-              {tab.key === 'saved' && 'Save any question from your test results or this notebook to keep it here with your own note.'}
-            </p>
-            <Link href="/papers" className="btn btn-primary mt-4">Browse papers</Link>
+        {error ? (
+          <p className="card p-8 text-center text-sm text-bad">Could not load your questions. Please refresh the page.</p>
+        ) : list.length === 0 ? (
+          <div className="card p-8 text-center text-sm text-muted">
+            <p className="text-base font-semibold text-ink">{filtered ? 'No question matches this' : {
+              wrong: filters.counts.learned > 0 ? 'Nothing left to revise' : 'No mistakes yet',
+              skipped: 'No skipped questions', learned: 'Nothing learned yet', saved: 'No saved questions',
+            }[tab.key]}</p>
+            <p>{filtered ? 'Try another topic or paper.' : {
+              wrong: filters.counts.learned > 0 ? 'Every mistake is cleared.' : 'Questions you get wrong in any test come here.',
+              skipped: 'Questions you leave out in a test come here.',
+              learned: 'Questions you clear or mark as learned come here.',
+              saved: 'Press Save on any question to keep it here with your own note.',
+            }[tab.key]}</p>
+            {filtered
+              ? <Link href={href({ topic: null, paper: null })} className="btn btn-outline mt-4">Clear filters</Link>
+              : <Link href="/papers" className="btn btn-primary mt-4">Browse papers</Link>}
           </div>
         ) : (
-          <>
-            <p className="mt-5 text-sm text-muted">{total} {total === 1 ? 'question' : 'questions'}</p>
-            <ol className="mt-2 space-y-3">
-              {items.map((q) => {
-                const opts = LETTERS
-                  .map((l) => [l, { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d }[l]] as const)
-                  .filter(([, t]) => Boolean(t));
-                const wrongNow = q.chosen && q.chosen !== q.correct;
-                return (
-                  <li key={q.question_id} className="card p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      {q.topic_name && <span className="tag tag-brand">{q.topic_name}</span>}
-                      {tab.key !== 'saved' && tab.key !== 'learned' && (q.chosen ? <span className="tag tag-bad">Wrong</span> : <span className="tag tag-muted">Skipped</span>)}
-                      {tab.key === 'learned' && <span className="tag tag-ok">{q.learned ? 'Marked learned' : 'Got it right later'}</span>}
-                      {q.times_wrong > 1 && <span className="tag tag-warn">Wrong {q.times_wrong} times</span>}
-                      <span className="ml-auto text-muted">Last seen {shortDate(q.last_answered)}</span>
-                    </div>
-                    <h2 className="mt-2 font-sans text-[0.95rem] font-medium leading-relaxed">{q.question}</h2>
-                    <div className="mt-3 space-y-2 text-sm">
-                      {opts.length > 0 ? opts.map(([l, t]) => (
-                        <div key={l} className={`opt ${l === q.correct ? 'ok' : (l === q.chosen && wrongNow) ? 'bad' : ''}`}>
-                          <span className="opt-l" aria-hidden>{l}</span>
-                          <span className="flex-1">{t}</span>
-                          {l === q.correct && <span className="text-xs font-semibold text-ok">Correct</span>}
-                          {l === q.chosen && wrongNow && <span className="text-xs font-semibold text-bad">Your last answer</span>}
-                        </div>
-                      )) : <p>Correct: <strong>{q.correct}</strong></p>}
-                    </div>
-                    {q.explanation && <p className="mt-3 text-sm text-ink-2">{q.explanation}</p>}
-                    {q.locked ? (
-                      <p className="mt-3 rounded-lg border border-dashed border-brand-line bg-brand-soft px-3 py-2 text-sm text-ink-2">
-                        Rule position is part of RuleDesk Pass. <Link href="/pass" className="text-brand font-semibold">See plans</Link>
-                      </p>
-                    ) : (q.rule_citation || q.rule_notes) && (
-                      <div className="rulebox mt-3 text-sm space-y-1.5">
-                        {q.rule_citation && <p><span className="font-semibold">Rule position:</span> {q.rule_citation}</p>}
-                        {q.rule_notes && (
-                          <ul className="list-disc pl-5 text-ink-2 space-y-0.5">
-                            {q.rule_notes.split('\n').map((n) => n.replace(/^[*•]\s*/, '').trim()).filter(Boolean)
-                              .map((n, i) => <li key={i}>{n}</li>)}
-                          </ul>
-                        )}
-                      </div>
-                    )}
-                    <p className="mt-3 text-xs text-muted">
-                      <span className="code">{q.paper_code}</span> Q{q.q_no} ·{' '}
-                      <Link href={`/paper/${q.paper_slug}`} className="text-brand">{q.paper_title}</Link>
-                      {discuss && (
-                        <>
-                          {' · '}
-                          <Link href={`/discuss?q=${q.question_id}`} className="text-brand font-semibold">Discuss</Link>
-                        </>
-                      )}
-                    </p>
-                    <div className="mt-3 border-t border-line pt-3 flex flex-wrap items-start gap-2">
-                      {tab.key !== 'saved' && (
-                        <LearnedButton questionId={q.question_id} learned={tab.key === 'learned' && q.learned} />
-                      )}
-                      <div className="flex-1 min-w-[14rem]">
-                        <SaveQuestionButton questionId={q.question_id} initialSaved={q.saved} initialNote={q.note} />
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-            {pages > 1 && (
-              <nav className="mt-5 flex items-center justify-between text-sm" aria-label="Pages">
-                {page > 1 ? <Link href={href({ page: page - 1 })} className="btn btn-outline btn-sm">Previous</Link> : <span />}
-                <span className="text-muted">Page {page} of {pages}</span>
-                {page < pages ? <Link href={href({ page: page + 1 })} className="btn btn-outline btn-sm">Next</Link> : <span />}
-              </nav>
-            )}
-          </>
+          <QuestionList key={href({ page })} questions={list} discuss={discuss}>
+            <Pager page={page} pages={pages} href={(n) => href({ page: n })} />
+          </QuestionList>
         )}
       </div>
     </>

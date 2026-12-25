@@ -4,12 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { navFlags } from '@/lib/navFlags';
 import AutoSubmitSelect from '@/components/AutoSubmit';
 import Pager from '@/components/Pager';
-import QuestionList, { type ListQuestion } from '@/components/QuestionList';
-import StudentNav from '@/components/StudentNav';
+import QuestionList from '@/components/QuestionList';
+import StudentNav, { BackToStudy } from '@/components/StudentNav';
 import { publishedPapers } from '@/lib/papersBySlug';
+import { MISTAKE_TABS, mistakeRow } from '@/lib/mistakeRows';
 import { postLabel } from '@/lib/paperList';
-import { shortName } from '@/lib/shortName';
-import { revisionHref, ruleNotes, shortDate, type StudyQuestion } from '@/lib/study';
+import { revisionHref, type StudyQuestion } from '@/lib/study';
 
 export const metadata = { title: 'Mistakes' };
 
@@ -23,17 +23,10 @@ type Filters = {
   papers: { id: string; title: string; code: string; n: number }[];
 };
 
-const TABS = [
-  { key: 'wrong', view: 'open', kind: 'wrong', label: 'To revise', count: 'wrong' },
-  { key: 'skipped', view: 'open', kind: 'skipped', label: 'Skipped', count: 'skipped' },
-  { key: 'learned', view: 'learned', kind: 'all', label: 'Learned', count: 'learned' },
-  { key: 'saved', view: 'saved', kind: 'all', label: 'Saved', count: 'saved' },
-] as const;
-
 export default async function MistakesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const tabKey = one(sp.view) ?? 'wrong';
-  const tab = TABS.find((t) => t.key === tabKey) ?? TABS[0];
+  const tab = MISTAKE_TABS.find((t) => t.key === tabKey) ?? MISTAKE_TABS[0];
   const topic = one(sp.topic) || null;
   const paper = one(sp.paper) || null;
   const page = Math.max(1, Number(one(sp.page)) || 1);
@@ -79,27 +72,7 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
     const p = byCode.get(code);
     return p ? `${p.org}: ${postLabel(p.post)} ${p.year}` : code === 'RD-HOLD' ? 'Being corrected' : title;
   };
-  const list: ListQuestion[] = items.map((q) => {
-    const p = bySlug.get(q.paper_slug);
-    const held = q.paper_code === 'RD-HOLD';
-    const chapter = /^RD-MCQ-CH/.test(q.paper_code);
-    const topicName = q.topic_name ?? '';
-    const times = q.times_wrong > 1 ? `wrong ${q.times_wrong} times` : '';
-    const state = tab.key === 'learned' ? (q.learned ? 'marked learned' : 'got it right later') : times;
-    const meta = [topicName, state, `last seen ${shortDate(q.last_answered)}`].filter(Boolean).join(', ');
-    return {
-      id: q.question_id, box: p ? shortName(p.org) : chapter ? 'Chapter' : held ? 'Held' : 'Paper',
-      sub: topicName, subPhone: tab.key === 'wrong' && times ? [`${times[0].toUpperCase()}${times.slice(1)}`, topicName].filter(Boolean).join(', ') : topicName,
-      end: shortDate(q.last_answered), endTone: '',
-      question: q.question, options: [q.option_a, q.option_b, q.option_c, q.option_d], chosen: q.chosen, correct: q.correct,
-      explanation: q.explanation, rule: q.rule_citation, notes: ruleNotes(q.rule_notes), similar: null, locked: q.locked,
-      meta: meta[0].toUpperCase() + meta.slice(1),
-      source: held ? { label: 'This question is being corrected', href: null }
-        : { label: `${p ? `${p.org}: ${postLabel(p.post)} ${p.year}` : q.paper_title}, Q${q.q_no}`, href: `/paper/${q.paper_slug}` },
-      learned: tab.key === 'saved' ? null : tab.key === 'learned' && q.learned,
-      saved: q.saved, note: q.note,
-    };
-  });
+  const list = items.map((q) => mistakeRow(q, tab.key, bySlug));
 
   const revise = canRevise && (
     <Link href={revisionHref(reviseMode, { topic, count: Math.min(20, Math.max(5, total)) })} className="btn btn-primary">
@@ -109,10 +82,11 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <StudentNav />
+      <StudentNav current="mistakes" />
       <div className="border-b border-line bg-gradient-to-b from-brand-soft to-bg">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-3.5 sm:px-6 pt-3.5 pb-3 sm:pt-4 sm:pb-3.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-3.5 sm:px-6 pt-2.5 pb-3">
           <div className="min-w-0">
+            <BackToStudy to="mistakes" />
             <h1 className="text-[1.375rem] sm:text-[1.625rem] leading-tight">Mistakes</h1>
             <p className="mt-0.5 text-sm text-muted">
               Press a question to see the answer and the rule.
@@ -126,10 +100,10 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
       <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pb-7">
         <div className="st-tools">
           <div className="st-chips" role="tablist">
-            {TABS.map((t) => (
+            {MISTAKE_TABS.map((t) => (
               <Link key={t.key} href={href({ view: t.key, topic: null, paper: null })} role="tab" scroll={false}
                 aria-selected={t.key === tab.key} className={`chip ${t.key === tab.key ? 'on' : ''}`}>
-                {t.label}<span className="tabular-nums opacity-80">{filters.counts[t.count]}</span>
+                {t.label}<span className="tabular-nums opacity-80">{filters.counts[t.key]}</span>
               </Link>
             ))}
           </div>

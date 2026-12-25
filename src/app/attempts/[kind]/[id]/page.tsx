@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import QuestionList, { type ListQuestion } from '@/components/QuestionList';
-import StudentNav from '@/components/StudentNav';
+import StudentNav, { BackToStudy } from '@/components/StudentNav';
 import { loadMyTest, minutes, scoreTone } from '@/lib/myTests';
 import { navFlags } from '@/lib/navFlags';
 import { publishedPapers } from '@/lib/papersBySlug';
@@ -63,15 +63,11 @@ export default async function ReviewPage({ params, searchParams }: {
 
   return (
     <>
-      <StudentNav />
+      <StudentNav current="tests" />
       <div className="border-b border-line bg-gradient-to-b from-brand-soft to-bg">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-3.5 sm:px-6 pt-2.5 pb-3">
           <div className="min-w-0">
-            <Link href="/attempts" className="inline-flex items-center py-1 text-sm font-semibold text-brand hover:underline">
-              <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
-              My tests
-            </Link>
+            <BackToStudy to="tests" label="My tests" />
             <h1 className="text-[1.375rem] sm:text-[1.625rem] leading-tight">{test.title}</h1>
             <p className="mt-0.5 text-sm text-muted">
               {test.from}. {test.practice ? 'Practice' : 'Exam'} on {shortDate(test.at)}{test.seconds != null && `, ${minutes(test.seconds)}`}

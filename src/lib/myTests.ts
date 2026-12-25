@@ -63,7 +63,7 @@ function fromAttempt(r: AttemptRow, papers: Map<string, PaperItem>): MyTest {
 const fromRevision = (r: RevisionRow): MyTest => ({
   kind: 'revision', id: r.id, box: 'Revise', title: REVISION_TITLE[r.mode] ?? 'Revision test', from: 'Revision test',
   practice: r.test_mode === 'practice', score: r.score ?? 0, total: r.total ?? 0, attempted: r.attempted ?? 0,
-  seconds: r.seconds_taken, at: r.submitted_at, again: { href: '/revision', label: 'Revise again' },
+  seconds: r.seconds_taken, at: r.submitted_at, again: { href: '/dashboard#revision', label: 'Revise again' },
 });
 
 /**

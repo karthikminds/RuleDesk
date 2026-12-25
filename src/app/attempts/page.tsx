@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import PausedRows from '@/components/PausedRows';
 import ShowMore from '@/components/ShowMore';
-import StudentNav from '@/components/StudentNav';
+import StudentNav, { BackToStudy } from '@/components/StudentNav';
 import TestRow from '@/components/TestRow';
 import { loadMyTests } from '@/lib/myTests';
 import { publishedPapers } from '@/lib/papersBySlug';
@@ -29,9 +29,10 @@ export default async function MyTestsPage() {
 
   return (
     <>
-      <StudentNav />
+      <StudentNav current="tests" />
       <div className="border-b border-line bg-gradient-to-b from-brand-soft to-bg">
-        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-3.5 pb-3 sm:pt-4 sm:pb-3.5">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-2.5 pb-3">
+          <BackToStudy to="tests" />
           <h1 className="text-[1.375rem] sm:text-[1.625rem] leading-tight">My tests</h1>
           <p className="mt-0.5 text-sm text-muted">
             {n > 0 ? (

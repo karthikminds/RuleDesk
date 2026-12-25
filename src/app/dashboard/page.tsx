@@ -1,20 +1,22 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import RowArrow from '@/components/RowArrow';
 import PausedRows from '@/components/PausedRows';
-import StudentNav from '@/components/StudentNav';
-import TestRow from '@/components/TestRow';
-import { loadMyTests, scoreTone } from '@/lib/myTests';
+import { loadMyTests } from '@/lib/myTests';
 import { publishedPapers } from '@/lib/papersBySlug';
 import { loadPausedRows } from '@/lib/pausedRows';
 import {
   daysUntil, pct, revisionHref, shortDate,
   type DailyQuestion, type DashboardData,
 } from '@/lib/study';
+import type { SectionId } from '@/lib/studySections';
 import DailyQuestionRow from './DailyQuestionRow';
 import GoalButton from './GoalButton';
 import StreakCell from './StreakCell';
+import { MistakesSection, ProgressSection, RevisionSection, SectionWait, TestsSection } from './sections';
+import StudyTabs, { SectionLink } from './StudyTabs';
 
 export const metadata = { title: 'My dashboard' };
 
@@ -40,6 +42,15 @@ function Step({ box, title, body, short, href, cta, main }: {
   );
 }
 
+/** One section of the page: the tabs above go to its id. */
+function Section({ id, children }: { id: SectionId; children: React.ReactNode }) {
+  return (
+    <section id={id} className="st-sec">
+      <div className="mx-auto max-w-7xl px-3.5 sm:px-6">{children}</div>
+    </section>
+  );
+}
+
 export default async function DashboardPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -57,7 +68,6 @@ export default async function DashboardPage() {
   if (error || !dash) {
     return (
       <>
-        <StudentNav />
         <div className="mx-auto max-w-3xl px-4 py-12">
           <h1 className="text-2xl">My dashboard</h1>
           <p className="mt-3 text-muted">Your dashboard could not load just now. Please refresh the page.</p>
@@ -80,7 +90,9 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <StudentNav />
+      <StudyTabs />
+      <div id="study">
+      <section id="dashboard" aria-label="Dashboard">
       <div className="border-b border-line bg-gradient-to-b from-brand-soft to-bg">
         <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-3.5 pb-3 sm:pt-4 sm:pb-3.5">
           <h1 className="text-[1.375rem] sm:text-[1.625rem] leading-tight">Hello, {name}</h1>
@@ -104,17 +116,17 @@ export default async function DashboardPage() {
             {!isNew && (
               <>
                 <StreakCell now={d.streak} best={d.best_streak} />
-                <Link href="/attempts"><b>{num(d.tests_done)}</b> {d.tests_done === 1 ? 'test' : 'tests'}</Link>
-                <Link href="/progress"><b>{num(d.answered)}</b> answered</Link>
-                <Link href="/progress"><b>{d.answered ? `${pct(d.correct, d.answered)}%` : '0%'}</b> right</Link>
-                <Link href="/mistakes"><b>{num(d.open_wrong)}</b> {d.open_wrong === 1 ? 'mistake' : 'mistakes'}</Link>
+                <SectionLink to="tests"><b>{num(d.tests_done)}</b> {d.tests_done === 1 ? 'test' : 'tests'}</SectionLink>
+                <SectionLink to="progress"><b>{num(d.answered)}</b> answered</SectionLink>
+                <SectionLink to="progress"><b>{d.answered ? `${pct(d.correct, d.answered)}%` : '0%'}</b> right</SectionLink>
+                <SectionLink to="mistakes"><b>{num(d.open_wrong)}</b> {d.open_wrong === 1 ? 'mistake' : 'mistakes'}</SectionLink>
               </>
             )}
           </div>
         </div>
       </div>
 
-      <div className="st-two mx-auto max-w-7xl px-3.5 sm:px-6">
+      <div className="st-two st-first mx-auto max-w-7xl px-3.5 sm:px-6">
         <div className="st-stack">
           <section className="card overflow-hidden">
             <div className="st-head"><h2>What to do now</h2></div>
@@ -134,44 +146,9 @@ export default async function DashboardPage() {
               {!isNew && <Step box="Paper" title="Take a full paper" body="Under exam time" href="/papers" cta="Papers" />}
             </ul>
           </section>
-
-          <section className="card overflow-hidden">
-            <div className="st-head">
-              <h2>Recent tests</h2>
-              {!isNew && <Link href="/attempts">See all {num(d.tests_done)}</Link>}
-            </div>
-            {tests.length > 0
-              ? <ul>{tests.slice(0, 6).map((t) => <TestRow key={t.id} t={t} />)}</ul>
-              : <p className="st-none">{isNew ? 'Finish a test and your score shows here.' : 'Your tests could not load just now. Please refresh the page.'}</p>}
-          </section>
         </div>
 
         <div className="st-stack">
-          <section className="card overflow-hidden">
-            <div className="st-head"><h2>Weak topics</h2><Link href="/progress">All topics</Link></div>
-            {d.weak_topics.length === 0 ? (
-              <p className="st-none">
-                {d.answered < 10 ? 'Answer a few questions and your weakest topics show here.' : 'No weak topics right now. Keep it up.'}
-              </p>
-            ) : (
-              <ul>
-                {d.weak_topics.map((w) => {
-                  const p = pct(w.correct, w.answered);
-                  return (
-                    <li key={w.code} className="st-li">
-                      <Link href={revisionHref('weak', { topic: w.code })} className="nl-row" title={`Practise ${w.name}`}>
-                        <span className="nl-ln nl-two"><b>{w.name}</b></span>
-                        <span className="st-of">{w.correct} of {w.answered}</span>
-                        <span className={`st-pct ${scoreTone(p)}`}>{p}%</span>
-                        <span className="st-go">Practise</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-
           {trend.length > 0 && (
             <section className="card overflow-hidden">
               <div className="st-head">
@@ -192,6 +169,19 @@ export default async function DashboardPage() {
             </section>
           )}
         </div>
+      </div>
+      </section>
+
+      <Section id="mistakes">
+        <Suspense fallback={<SectionWait title="Mistakes" className="h-[287px] min-[700px]:h-[280px]" />}><MistakesSection db={supabase} papers={bySlug} /></Suspense>
+      </Section>
+      <Section id="revision">
+        <Suspense fallback={<SectionWait title="Revision" className="h-[475px] min-[700px]:h-[440px] min-[1100px]:h-[234px]" />}><RevisionSection db={supabase} /></Suspense>
+      </Section>
+      <Section id="progress">
+        <Suspense fallback={<SectionWait title="Progress" className="h-[750px] min-[700px]:h-[470px]" />}><ProgressSection db={supabase} /></Suspense>
+      </Section>
+      <Section id="tests"><TestsSection tests={loaded} dash={d} /></Section>
       </div>
     </>
   );

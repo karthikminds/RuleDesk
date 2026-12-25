@@ -137,7 +137,7 @@ textarea,.in{width:100%;border:1px solid var(--ls);border-radius:6px;background:
 
 /* ---- One page: five sections, tabs that stay on top ---- */
 .gb{color:var(--brand)}
-.one .sub{position:sticky;top:65px;z-index:4;box-shadow:0 1px 3px rgba(15,23,42,.06)}.one.app .sub{top:55px}
+.one .sub{position:sticky;top:65px;z-index:4;box-shadow:0 1px 3px rgba(15,23,42,.06)}.one.app .sub{top:54px}
 .sec+.sec{border-top:1px solid var(--line);padding:20px 0 24px}.ph .sec+.sec{padding:16px 0 18px}.sec:last-child{padding-bottom:34px}
 .sech{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:11px}.sech h2{font-size:21px;line-height:1.25}.ph .sech h2{font-size:19px}.sech p{font-size:14px;color:var(--muted);margin-top:1px}.sech p b{color:var(--ink2);font-weight:600}.ph .sech p{font-size:13.5px}
 .two.last{padding-bottom:22px}.ph .two.last{padding-bottom:16px}.two.pair{padding:0;align-items:stretch}.ln .g1{color:var(--ok)}.ln .g2{color:var(--warn)}.ln .g3{color:var(--bad)}.ln .gb{color:var(--brand)}
@@ -394,7 +394,7 @@ function secRevision() {
   const sizes = n => [...new Set([10, 20, 30].map(x => Math.max(5, Math.min(x, n))))];
   return `<div class="w">${head('revision', ph() ? 'Pick how many questions. No negative marks.' : 'Short tests from your own record, no negative marks. Pick how many questions.')}
   <div class="two pair"><section class="card clip do"><div class="ch"><h2>Start a revision test</h2><span>Questions</span></div><ul>${M.map(([b, t, long, short, n, none]) => `<li class="li"><div class="row still">${sn(b)}<span class="ln t"><b>${t}</b><span>${n ? (ph() ? short : long) : none}</span></span>${n ? `<span class="szs">${sizes(n).map(z => `<button data-out="A ${z} question revision test starts: ${t.toLowerCase()}." aria-label="${t}, ${z} questions">${z}</button>`).join('')}</span>` : ''}</div></li>`).join('')}</ul></section>
-  ${weak.length ? `<section class="card clip do"><div class="ch"><h2>One weak topic</h2></div><ul>${weak.map(([n, a, b]) => `<li class="li"><div class="row still"><span class="ln t"><b>${esc(n)}</b><span>${a} of ${b} right, <span class="${tone(per(a, b))} b6">${per(a, b)}%</span></span></span><button class="go" data-out="10 of your mistakes in ${esc(n)} start as a test.">Mistakes</button><button class="go" data-out="A test of 20 questions on ${esc(n)} starts.">Practise</button></div></li>`).join('')}</ul></section>` : ''}</div></div>`;
+  ${weak.length ? `<section class="card clip do"><div class="ch"><h2>One weak topic</h2></div><ul>${weak.map(([n, a, b]) => `<li class="li"><div class="row still"><span class="ln t"><b>${esc(n)}</b><span>${a} of ${b} right, <span class="${tone(per(a, b))} b6">${per(a, b)}%</span></span></span><button class="go" aria-label="Revise my mistakes in ${esc(n)}" data-out="10 of your mistakes in ${esc(n)} start as a test.">Revise</button><button class="go" aria-label="Practise ${esc(n)}" data-out="A test of 20 questions on ${esc(n)} starts.">Practise</button></div></li>`).join('')}</ul></section>` : ''}</div></div>`;
 }
 
 function secProgress() {

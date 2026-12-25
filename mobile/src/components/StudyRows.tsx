@@ -26,8 +26,8 @@ export function Group({ title, right, children }: { title: string; right?: { lab
   );
 }
 
-const Short = ({ text }: { text: string }) => (
-  <View style={r.short}><Text style={r.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{text}</Text></View>
+const Short = ({ text, on }: { text: string; on?: boolean }) => (
+  <View style={[r.short, on && { backgroundColor: C.brandLine }]}><Text style={r.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{text}</Text></View>
 );
 
 /** "Resume >" at the end of a row. */
@@ -56,7 +56,7 @@ export function StudyRow({ box, title, sub, end, onPress, first, label, open, li
       android_ripple={{ color: C.brandLine }}
       style={({ pressed }) => [r.row, !first && r.line, (pressed || open) && { backgroundColor: C.brandSoft }]}
     >
-      <Short text={box} />
+      <Short text={box} on={open} />
       <View style={r.mid}>
         <Text style={[r.title, light && { fontWeight: '500' }]} numberOfLines={1}>{title}</Text>
         {sub ? <Text style={r.sub} numberOfLines={1}>{sub}</Text> : null}

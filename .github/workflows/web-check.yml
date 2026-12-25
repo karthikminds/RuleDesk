@@ -1,0 +1,54 @@
+name: Website check (branch only)
+# Temporary: checks the round-all branch against the live version with a stand-in database. Not merged to main.
+on:
+  push:
+    branches: [round-all]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [laptop, phone, tablet, night, nightphone]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:4100
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_JqWt-Cx0w9BGxTH-IhgLuw_7yOdqE6f
+      GOOGLE_SERVICE_ACCOUNT_KEY: '{"client_email":"made-up@example.com","private_key":"made-up"}'
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: live }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: |
+          mv live /tmp/live
+          npm ci & (cd /tmp/live && npm ci) & wait
+      - name: Build both, types, lint
+        run: |
+          mkdir -p out
+          set -o pipefail
+          (node .github/check/mock.mjs serve > out/mock.log 2>&1 &)
+          sleep 3
+          (cd /tmp/live && npx next build > /tmp/live-build.log 2>&1) &
+          npx next build 2>&1 | tee out/build.log
+          wait
+          if [ "$SHARD" = laptop ]; then npx tsc --noEmit 2>&1 | tee out/tsc.log; npx eslint src 2>&1 | tee out/eslint.log || true; fi
+      - name: Open the pages
+        if: always()
+        run: |
+          (node .github/check/mock.mjs serve > out/mock2.log 2>&1 &)
+          (npx next start -p 3100 > out/server.log 2>&1 &)
+          (cd /tmp/live && npx next start -p 3101 > /tmp/live.log 2>&1 &)
+          for p in 3100 3101; do for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:$p/privacy && break; sleep 1; done; done
+          timeout 1200 node .github/check/check.mjs 2>&1 | tee out/check.log
+      - name: Put the results on a throwaway branch
+        if: always()
+        run: |
+          mkdir -p out && cd out && git init -q -b "round-all-output-$SHARD"
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "check of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "round-all-output-$SHARD"

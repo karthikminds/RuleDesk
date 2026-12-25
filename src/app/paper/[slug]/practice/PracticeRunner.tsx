@@ -518,7 +518,7 @@ export default function PracticeRunner({
 
         <div className="mt-6 flex flex-wrap gap-2">
           <Link href="/dashboard" className="btn btn-primary">My dashboard</Link>
-          <Link href="/mistakes" className="btn btn-outline">Mistake notebook</Link>
+          <Link href="/mistakes" className="btn btn-outline">Mistakes</Link>
           <Link href={back} className="btn btn-outline">{backText}</Link>
           <Link href={`/feedback?from=${feedbackFrom}`} className="btn btn-ghost">Report a wrong answer</Link>
         </div>

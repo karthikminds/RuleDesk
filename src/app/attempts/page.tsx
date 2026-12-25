@@ -1,91 +1,71 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import PausedTests from '@/components/PausedTests';
+import PausedRows from '@/components/PausedRows';
+import ShowMore from '@/components/ShowMore';
+import StudentNav from '@/components/StudentNav';
+import TestRow from '@/components/TestRow';
+import { loadMyTests } from '@/lib/myTests';
+import { publishedPapers } from '@/lib/papersBySlug';
+import { loadPausedRows } from '@/lib/pausedRows';
+import { pct } from '@/lib/study';
 
-export const metadata = { title: 'My attempts' };
+export const metadata = { title: 'My tests' };
 
-type Row = {
-  id: string; started_at: string; submitted_at: string | null;
-  score: number | null; total: number | null; attempted: number | null;
-  seconds_taken: number | null;
-  papers: { slug: string; title: string } | null;
-  topic_sets: { slug: string; title: string } | null;
-  custom_title: string | null;
-  mode: string | null;
-};
+const LIMIT = 100;
 
-export default async function AttemptsPage() {
+export default async function MyTestsPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?next=/attempts');
 
-  const { data } = await supabase
-    .from('attempts')
-    .select('id,started_at,submitted_at,score,total,attempted,seconds_taken,custom_title,mode,papers(slug,title),topic_sets(slug,title)')
-    .order('started_at', { ascending: false })
-    .limit(100);
-
-  const rows = (data ?? []) as unknown as Row[];
-  const done = rows.filter((r) => r.submitted_at);
-
-  const mins = (s: number | null) =>
-    s == null ? '—' : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+  const { bySlug } = await publishedPapers();
+  const [tests, paused] = await Promise.all([
+    loadMyTests(supabase, user.id, bySlug, LIMIT),
+    loadPausedRows(supabase, bySlug),
+  ]);
+  const n = tests?.length ?? 0;
+  const right = pct((tests ?? []).reduce((s, t) => s + t.score, 0), (tests ?? []).reduce((s, t) => s + t.attempted, 0));
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl sm:text-3xl">My attempts</h1>
-
-      <PausedTests className="mt-5" />
-
-      {done.length === 0 ? (
-        <div className="mt-5 card p-6">
-          <p className="text-muted">
-            You have not finished a practice test yet.
+    <>
+      <StudentNav />
+      <div className="border-b border-line bg-gradient-to-b from-brand-soft to-bg">
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-3.5 pb-3 sm:pt-4 sm:pb-3.5">
+          <h1 className="text-[1.375rem] sm:text-[1.625rem] leading-tight">My tests</h1>
+          <p className="mt-0.5 text-sm text-muted">
+            {n > 0 ? (
+              <>
+                {n === LIMIT ? 'Your last ' : ''}<strong className="font-semibold text-ink-2">{n}</strong> {n === 1 ? 'test' : 'tests'},{' '}
+                <strong className="font-semibold text-ink-2">{right}%</strong> right. Press a test to see your answers.
+              </>
+            ) : 'Every test you finish is kept here with your answers.'}
           </p>
-          <Link href="/papers" className="btn btn-primary mt-4">
-            Browse papers
-          </Link>
         </div>
-      ) : (
-        <ul className="mt-5 space-y-3">
-          {done.map((r) => {
-            const accuracy = r.attempted ? Math.round(((r.score ?? 0) / r.attempted) * 100) : 0;
-            return (
-              <li key={r.id} className="card p-5">
-                <div className="flex flex-wrap gap-3 items-baseline">
-                  <span className="font-semibold">{r.papers?.title ?? (r.topic_sets ? `Topic-wise: ${r.topic_sets.title}` : r.custom_title ? `Mock: ${r.custom_title}` : 'Paper')}</span>
-                  {r.mode === 'practice' && <span className="tag tag-muted">Practice mode</span>}
-                  <span className="text-sm text-muted">
-                    {new Date(r.submitted_at!).toLocaleDateString('en-IN', {
-                      day: 'numeric', month: 'short', year: 'numeric',
-                    })}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm">
-                  <strong>{r.score} / {r.total}</strong>
-                  <span className="text-muted"> · {accuracy}% accuracy · {mins(r.seconds_taken)}</span>
-                </p>
-                {r.papers?.slug && (
-                  <Link href={`/paper/${r.papers.slug}`} className="inline-block mt-2 text-sm text-brand font-semibold">
-                    Open the paper →
-                  </Link>
-                )}
-                {r.custom_title && (
-                  <Link href="/custom-test" className="inline-block mt-2 text-sm text-brand font-semibold">
-                    Build another mock test →
-                  </Link>
-                )}
-                {r.topic_sets?.slug && (
-                  <Link href={`/topic-tests/${r.topic_sets.slug}`} className="inline-block mt-2 text-sm text-brand font-semibold">
-                    Take another test on this topic →
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+      </div>
+
+      <div className="st-stack mx-auto max-w-7xl px-3.5 sm:px-6 pt-3.5 pb-7">
+        {paused.length > 0 && (
+          <section className="card overflow-hidden">
+            <div className="st-head"><h2>Paused tests</h2></div>
+            <ul><PausedRows rows={paused} lead /></ul>
+          </section>
+        )}
+        {!tests ? (
+          <p className="card p-8 text-center text-sm text-bad">Could not load your tests. Please refresh the page.</p>
+        ) : n === 0 ? (
+          <div className="card p-8 text-center text-sm text-muted">
+            <p className="text-base font-semibold text-ink">No finished tests yet</p>
+            <p>Take any paper and your score shows here.</p>
+            <Link href="/papers" className="btn btn-primary mt-4">Browse papers</Link>
+          </div>
+        ) : (
+          <section className="card overflow-hidden">
+            <div className="st-head"><h2>Finished tests</h2></div>
+            <ShowMore step={15}>{tests.map((t) => <TestRow key={t.id} t={t} full />)}</ShowMore>
+          </section>
+        )}
+      </div>
+    </>
   );
 }

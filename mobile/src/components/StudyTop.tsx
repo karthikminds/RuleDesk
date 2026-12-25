@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import { daysUntil, pct } from '../lib/myTests';
 import type { SectionId } from '../lib/studySections';
 import { supabase } from '../lib/supabase';
-import { C, F, fmt } from '../lib/theme';
+import { C, F, SOFT, fmt } from '../lib/theme';
 import { Sheet } from './NeatList';
 import { Button, Notice, s } from './ui';
 
@@ -16,8 +16,8 @@ export type Dash = {
 };
 
 /** Hello, the exam and its days left, and everything countable in one box. A number goes to its section. */
-export function StudyTop({ dash, name, go, onGoal, children }: {
-  dash: Dash; name: string | null; go: (s: SectionId) => void; onGoal: () => void; children?: ReactNode;
+export function StudyTop({ dash, name, go, onGoal, soft, children }: {
+  dash: Dash; name: string | null; go: (s: SectionId) => void; onGoal: () => void; soft?: boolean; children?: ReactNode;
 }) {
   const [best, setBest] = useState(false);
   const goal = dash.goal?.daily_goal || 20;
@@ -39,7 +39,7 @@ export function StudyTop({ dash, name, go, onGoal, children }: {
       <Text style={[s.muted, { fontSize: 13.5 }]}>
         {dash.goal ? <Text style={{ fontWeight: '600', color: C.ink2 }}>{dash.goal.target_exam || 'No exam set'}</Text> : null}{goalLine}{dash.goal ? <Text onPress={onGoal} accessibilityRole="button" suppressHighlighting style={{ fontWeight: '600', color: C.brand }}>Change</Text> : null}
       </Text>
-      <View style={{ marginTop: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 8, overflow: 'hidden' }}>
+      <View style={[{ marginTop: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 8, overflow: 'hidden' }, soft && SOFT]}>
         <View accessible accessibilityLabel={`Today ${dash.answered_today} of ${goal} questions`}
           style={[s.row, { gap: 10, minHeight: 36, paddingHorizontal: 12 }]}>
           <Text style={{ fontSize: 13, color: C.muted }}>Today</Text>

@@ -1,57 +1,73 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomePaperRow, VacancyRow } from '../../components/NeatList';
-import { Button, Card, Chip, Icon, Logo, Notice, s, type IconName } from '../../components/ui';
+import { GoalSheet, StudyTop, type Dash } from '../../components/StudyTop';
+import { Button, Icon, Logo, Notice, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { isFresh, readCache, writeCache } from '../../lib/cache';
-import { CHAPTER_CODE_LIKE, supabase } from '../../lib/supabase';
-import { C, F, fmt } from '../../lib/theme';
-import { freshVacancies, savedVacancies, todayIST, vacancyItems, type VacancyData } from '../../lib/vacancies';
-import { GoalSheet, StudyTop, type Dash } from '../../components/StudyTop';
+import { EXAM_MODELS } from '../../lib/mockTests';
+import { shortName } from '../../lib/shortName';
 import { openStudy } from '../../lib/studySections';
+import { CHAPTER_CODE_LIKE, SITE, supabase } from '../../lib/supabase';
+import { C, F, SOFT, fmt } from '../../lib/theme';
+import { freshVacancies, savedVacancies, todayIST, vacancyItems, type VacancyData } from '../../lib/vacancies';
 
-type Tile = { title: string; body: string; icon: IconName; tone: [string, string]; go: () => void };
-const TILES: Tile[] = [
-  { title: 'Question papers', body: 'Real exam papers', icon: 'document-text', tone: [C.brandSoft, C.brand], go: () => router.navigate('/papers') },
-  { title: 'Topic & mock tests', body: 'Rules, by subject', icon: 'layers', tone: [C.reviewSoft, C.review], go: () => router.navigate('/topics') },
-  { title: 'My mistakes', body: 'Revise what you missed', icon: 'book', tone: [C.badSoft, C.bad], go: () => openStudy('mistakes') },
-  { title: 'My tests', body: 'Scores and history', icon: 'stats-chart', tone: [C.okSoft, C.ok], go: () => openStudy('tests') },
-  { title: 'Vacancies', body: 'From Employment News', icon: 'briefcase', tone: [C.tealSoft, C.teal], go: () => router.push('/vacancies') },
-  { title: 'Pay calculator', body: '8th CPC estimate', icon: 'calculator', tone: [C.warnSoft, C.warn], go: () => router.push('/pay-calculator') },
+/** Posts in "Papers by post", as on the website's home page: the search word, and a shorter name where the full one is long. */
+const POSTS: [string, string?][] = [
+  ['Superintendent'], ['Technician'], ['Junior Assistant'], ['Assistant Registrar'], ['Section Officer'],
+  ['Technical Assistant'], ['Junior Secretariat Assistant', 'Jr. Secretariat Asst.'], ['Stenographer'],
 ];
 
-/** Posts people look for most (the "Popular" words on the website's home page). */
-const POPULAR = ['Junior Assistant', 'Superintendent', 'Section Officer', 'Stenographer', 'Assistant Registrar'];
+const web = (path: string) => () => void WebBrowser.openBrowserAsync(`${SITE}${path}`);
+const MORE: [string, string, () => void][] = [
+  ['Mock tests', `${EXAM_MODELS.length} exam patterns`, () => router.navigate({ pathname: '/topics', params: { to: 'mock', at: String(Date.now()) } })],
+  ['Discussion Desk', 'Ask about a question', web('/discuss')],
+  ['Pay calculator', '8th Pay Commission', () => router.push('/pay-calculator')],
+  ['Upload a paper', 'Share one we don’t have', web('/contribute')],
+];
+
+/** Boxes in "Papers by organisation". Institutes of one family (all IITs) share a box. */
+const ORG_BOXES = 8;
 
 /** Rows in the short list under the search box, for each tab. */
 const LIST_ROWS = 6;
 type NewPaper = { slug: string; post: string; org: string; year: number };
+type Org = { name: string; slug: string; n: number };
+type Pub = { recent: NewPaper[]; papers: number; orgs: Org[]; posts: [string, number][] };
+/** Where the lists are kept on the phone ('home:lists' held an older shape). */
+const KEEP = 'home:lists2';
+
+/** One box for each short name. A single institute opens its papers, a family opens a search for its name. */
+function orgBoxes(orgs: Org[]) {
+  const m = new Map<string, Org[]>();
+  for (const o of orgs) m.set(shortName(o.name), [...(m.get(shortName(o.name)) ?? []), o]);
+  return [...m].map(([short, list]) => ({ short, list, n: list.reduce((t, o) => t + o.n, 0) }))
+    .sort((a, b) => b.n - a.n || a.short.localeCompare(b.short)).slice(0, ORG_BOXES);
+}
 
 export default function Home() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
-  const [recent, setRecent] = useState<NewPaper[]>([]);
+  const [pub, setPub] = useState<Pub | null>(null);
+  const [allOrgs, setAllOrgs] = useState(false);
   const [tab, setTab] = useState<'v' | 'p'>('v');
   const [dash, setDash] = useState<Dash | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [goalOpen, setGoalOpen] = useState(false);
-  const [counts, setCounts] = useState<{ papers: number; questions: number } | null>(null);
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [offline, setOffline] = useState(false);
   const [jobs, setJobs] = useState<VacancyData | null>(null);
 
   const uid = session?.user.id ?? null;
-  type Pub = { recent: NewPaper[]; counts: { papers: number; questions: number } };
   type Mine = { dash: Dash | null; name: string | null };
 
   // Show the last copy at once, then refresh it.
   useEffect(() => {
-    void readCache<Pub>('home:lists').then((c) => {
-      if (c) { setRecent((r) => (r.length ? r : c.recent)); setCounts((x) => x ?? c.counts); }
-    });
+    void readCache<Pub>(KEEP).then((c) => { if (c) setPub((x) => x ?? c); });
   }, []);
   useEffect(() => {
     if (!uid) { setDash(null); setName(null); return; }
@@ -64,28 +80,33 @@ export default function Home() {
 
   /** Papers list and totals: the same for everyone, so refreshed at most every 5 minutes. */
   const loadPublic = useCallback(async (force: boolean) => {
-    if (!force && isFresh('home:lists', 300_000)) return;
+    if (!force && isFresh(KEEP, 300_000)) return;
     const { data, error } = await supabase.from('papers')
-      .select('slug,title,post,exam_year,org_id,paper_type,question_count,organisations(name)')
+      .select('slug,title,post,exam_year,org_id,organisations(name,slug)')
       .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
       .order('created_at', { ascending: false }).order('code').range(0, 9999);
     setOffline(Boolean(error));
     if (error || !data) return;
     const all = data as unknown as {
       slug: string; title: string | null; post: string | null; exam_year: number; org_id: string;
-      paper_type: string; question_count: number | null; organisations: { name: string } | null;
+      organisations: { name: string; slug: string } | null;
     }[];
     // The newest paper of each organisation, so the list isn't one series.
     const seen = new Set<string>();
     const newest = all.filter((p) => !seen.has(p.org_id) && Boolean(seen.add(p.org_id))).slice(0, LIST_ROWS)
       .map((p) => ({ slug: p.slug, post: p.post || p.title || '', org: p.organisations?.name ?? '', year: p.exam_year }));
-    const c = {
-      papers: all.length,
-      questions: all.filter((r) => r.paper_type === 'objective').reduce((t, r) => t + (r.question_count ?? 0), 0),
+    const orgs = new Map<string, Org>();
+    for (const { organisations: o } of all) if (o) orgs.set(o.slug, { ...o, n: (orgs.get(o.slug)?.n ?? 0) + 1 });
+    const posts = POSTS.map(([p]): [string, number] => {
+      const word = p.toLowerCase();
+      return [p, all.filter((r) => (r.post ?? '').toLowerCase().includes(word) || (r.title ?? '').toLowerCase().includes(word)).length];
+    });
+    const fresh: Pub = {
+      recent: newest, papers: all.length, posts: posts.filter(([, k]) => k > 0).sort((a, b) => b[1] - a[1]),
+      orgs: [...orgs.values()].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())),
     };
-    setRecent(newest);
-    setCounts(c);
-    writeCache('home:lists', { recent: newest, counts: c });
+    setPub(fresh);
+    writeCache(KEEP, fresh);
   }, []);
 
   /** Your progress: changes after every test, so loaded each time Home is shown. */
@@ -115,9 +136,11 @@ export default function Home() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const onRefresh = async () => { setRefreshing(true); await load(true); setRefreshing(false); };
+  /** The Papers tab, with a word typed in or one organisation picked. */
+  const openPapers = (word: string, org = '') => router.navigate({ pathname: '/papers', params: { q: word, org, at: String(Date.now()) } });
   const search = (text: string) => {
     const term = text.trim();
-    if (term) router.navigate({ pathname: '/papers', params: { q: term, at: String(Date.now()) } });
+    if (term) openPapers(term);
   };
 
   const today = todayIST();
@@ -135,11 +158,14 @@ export default function Home() {
         <Logo size={32} />
         <Text style={{ fontFamily: F.bold, fontSize: 21, color: C.ink }}>RuleDesk<Text style={{ color: C.brand }}>.in</Text></Text>
       </View>
-      <View style={{ backgroundColor: C.brandSoft, borderBottomWidth: 1, borderBottomColor: C.line, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 14 }}>
-        <Text style={{ fontFamily: F.semi, fontSize: 21, lineHeight: 28, color: C.ink }}>
+      <View style={{ backgroundColor: C.brandSoft, borderBottomWidth: 1, borderBottomColor: C.line, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 15 }}>
+        <Text style={{ fontFamily: F.semi, fontSize: 20, lineHeight: 26, color: C.ink }}>
           Question papers for central government jobs, with the rule behind every answer
         </Text>
-        <View style={[s.search, { marginTop: 14 }]}>
+        <Text style={{ marginTop: 6, fontSize: 13.5, lineHeight: 19, color: C.muted }}>
+          Take them as timed tests and see the FR, GFR, CCS or CSMOP provision each answer rests on.
+        </Text>
+        <View style={[s.search, SOFT, { borderRadius: 999, marginTop: 12, paddingHorizontal: 15 }]}>
           <Icon name="search" size={18} color={C.muted} />
           <TextInput
             value={q}
@@ -153,14 +179,10 @@ export default function Home() {
           />
           {q ? <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel="Clear search"><Icon name="close-circle" size={18} color={C.muted} /></Pressable> : null}
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-          style={{ marginHorizontal: -16, marginTop: 10 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-          {POPULAR.map((t) => <Chip key={t} label={t} onPress={() => search(t)} />)}
-        </ScrollView>
       </View>
 
-      <View style={s.pad}>
-        <View style={[s.card, { padding: 0, overflow: 'hidden', marginBottom: 16 }]}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24 }}>
+        <View style={[h.box, SOFT]}>
           <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line }}>
             {([['v', 'Vacancies', 'briefcase-outline'], ['p', 'Question papers', 'document-text-outline']] as const).map(([k, title, icon]) => {
               const on = tab === k;
@@ -175,51 +197,112 @@ export default function Home() {
           </View>
           <View style={{ minHeight: 44 * LIST_ROWS }}>
             {tab === 'v'
-              ? closing.map((v, i) => <VacancyRow key={v.a.href} v={v} first={i === 0} />)
-              : recent.map((p, i) => <HomePaperRow key={p.slug} p={p} first={i === 0} />)}
+              ? closing.map((v, i) => <VacancyRow key={v.a.href} v={v} first={i === 0} soft />)
+              : (pub?.recent ?? []).map((p, i) => <HomePaperRow key={p.slug} p={p} first={i === 0} />)}
           </View>
           <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: C.line }}>
             {tab === 'v'
-              ? <Button title={openJobs.length ? `See all ${openJobs.length} vacancies` : 'See all vacancies'} kind="outline" onPress={() => router.push('/vacancies')} />
-              : <Button title={counts ? `See all ${fmt(counts.papers)} papers` : 'See all papers'} kind="outline" onPress={() => router.navigate('/papers')} />}
+              ? <Button title={openJobs.length ? `See all ${openJobs.length} vacancies` : 'See all vacancies'} kind="outline" style={h.round} onPress={() => router.push('/vacancies')} />
+              : <Button title={pub ? `See all ${fmt(pub.papers)} papers` : 'See all papers'} kind="outline" style={h.round} onPress={() => openPapers('')} />}
           </View>
         </View>
-        {offline && <View style={{ marginBottom: 12 }}><Notice text="No internet connection. Pull down to try again." /></View>}
+        {offline && <Notice text="No internet connection. Pull down to try again." />}
         {session && dash ? (
-          <View style={{ marginHorizontal: -16 }}>
-            <StudyTop dash={dash} name={name} go={openStudy} onGoal={() => setGoalOpen(true)}>
-              <Button title="Open My study" icon="stats-chart" style={{ marginTop: 12 }} onPress={() => openStudy('dashboard')} />
-            </StudyTop>
+          <View style={{ marginHorizontal: -16, marginTop: 16 }}>
+            <StudyTop dash={dash} name={name} go={openStudy} onGoal={() => setGoalOpen(true)} soft />
             <GoalSheet goal={dash.goal} open={goalOpen} onClose={() => setGoalOpen(false)} onSaved={() => void loadMine()} />
           </View>
         ) : !session ? (
-          <Card style={{ backgroundColor: C.brandSoft, borderColor: C.brandLine }}>
-            <Text style={s.h2}>Practise with real exam papers</Text>
-            <Text style={[s.muted, { marginTop: 6 }]}>
-              Log in free to take tests, see the rule behind every answer and keep your mistakes to revise.
-            </Text>
-            <Button title="Log in or sign up" style={{ marginTop: 14 }} onPress={() => router.push('/login')} />
-          </Card>
+          <View style={[h.box, SOFT, h.login]}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14.5, lineHeight: 20, fontWeight: '600', color: C.ink }}>Take tests, keep your mistakes</Text>
+              <Text style={{ fontSize: 13, lineHeight: 18, color: C.muted }}>Free login</Text>
+            </View>
+            <Button title="Log in" style={[h.round, { minHeight: 44 }]} onPress={() => router.push('/login')} />
+          </View>
         ) : null}
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
-          {TILES.map((t) => (
-            <Pressable key={t.title} onPress={t.go} style={({ pressed }) => [s.card, { width: '48%', flexGrow: 1, padding: 14 }, pressed && { opacity: 0.85 }]}>
-              <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: t.tone[0], alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={t.icon} size={20} color={t.tone[1]} />
+        {pub && pub.orgs.length > 0 && (
+          <Part title="Papers by organisation" first={Boolean(session && dash)} more={allOrgs ? 'Show less' : `See all ${pub.orgs.length}`} expanded={allOrgs} onMore={() => setAllOrgs(!allOrgs)}>
+            <View style={h.grid}>
+              {orgBoxes(pub.orgs).map((b) => (
+                <Pressable key={b.short} accessibilityRole="button" android_ripple={{ color: C.brandLine }}
+                  accessibilityLabel={`${b.list.length > 1 ? `All ${b.short}` : b.list[0].name}, ${b.n} papers`}
+                  onPress={() => (b.list.length > 1 ? openPapers(b.short) : openPapers('', b.list[0].slug))}
+                  style={({ pressed }) => [h.box, SOFT, h.org, pressed && { backgroundColor: C.brandSoft }]}>
+                  <Text style={{ fontFamily: F.semi, fontSize: 17, lineHeight: 22, color: C.brand }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{b.short}</Text>
+                  <Text style={h.small} numberOfLines={1} maxFontSizeMultiplier={1.1}>{b.n} papers</Text>
+                </Pressable>
+              ))}
+            </View>
+            {allOrgs && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
+                {pub.orgs.map((o) => (
+                  <Pressable key={o.slug} accessibilityRole="button" onPress={() => openPapers('', o.slug)} style={{ width: '50%', minHeight: 40, justifyContent: 'center', paddingRight: 10 }}>
+                    <Text style={{ fontSize: 13, lineHeight: 18, color: C.ink }}>{o.name} <Text style={{ color: C.muted }}>{o.n}</Text></Text>
+                  </Pressable>
+                ))}
               </View>
-              <Text style={[s.h3, { marginTop: 10 }]}>{t.title}</Text>
-              <Text style={[s.muted, { fontSize: 13 }]}>{t.body}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        {counts && (
-          <Text style={[s.muted, { marginTop: 14, textAlign: 'center' }]}>
-            {fmt(counts.papers)} papers · {fmt(counts.questions)} questions
-          </Text>
+            )}
+          </Part>
         )}
+
+        {pub && pub.posts.length > 0 && (
+          <Part title="Papers by post" more="See all" onMore={() => openPapers('')}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, columnGap: 6 }}>
+              {pub.posts.map(([p, k]) => (
+                <Pressable key={p} accessibilityRole="button" accessibilityLabel={`${p}, ${k} papers`} onPress={() => openPapers(p)}
+                  style={({ pressed }) => [h.post, SOFT, h.round, pressed && { backgroundColor: C.brandSoft }]}>
+                  <Text style={{ fontSize: 13, fontWeight: '500', color: C.ink }} maxFontSizeMultiplier={1.2}>{POSTS.find(([w]) => w === p)?.[1] ?? p}</Text>
+                  <View style={h.count}><Text style={{ fontSize: 12, fontWeight: '600', color: C.brand }} maxFontSizeMultiplier={1.1}>{k}</Text></View>
+                </Pressable>
+              ))}
+            </View>
+          </Part>
+        )}
+
+        <Part title="More on RuleDesk">
+          <View style={[h.box, SOFT, { flexDirection: 'row', flexWrap: 'wrap' }]}>
+            {MORE.map(([title, line, go], i) => (
+              <Pressable key={title} accessibilityRole="button" accessibilityLabel={title} onPress={go} android_ripple={{ color: C.brandLine }}
+                style={{ width: '50%', paddingHorizontal: 12, paddingVertical: 9, borderColor: C.line, borderLeftWidth: i % 2, borderTopWidth: i > 1 ? 1 : 0 }}>
+                <Text style={{ fontSize: 13.5, lineHeight: 20, fontWeight: '600', color: C.ink }} numberOfLines={1}>{title}</Text>
+                <Text style={h.small} numberOfLines={1}>{line}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Part>
       </View>
     </ScrollView>
   );
 }
+
+/** One part of the screen: its name, a link beside it, and its content. */
+function Part({ title, more, expanded, onMore, first, children }: {
+  title: string; more?: string; expanded?: boolean; onMore?: () => void; first?: boolean; children: ReactNode;
+}) {
+  return (
+    <View style={first ? { marginTop: 2 } : { marginTop: 16, borderTopWidth: 1, borderTopColor: C.line }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 50 }}>
+        <Text accessibilityRole="header" style={{ flexShrink: 1, fontFamily: F.semi, fontSize: 18.5, color: C.ink }}>{title}</Text>
+        {more && (
+          <Pressable onPress={onMore} hitSlop={12} accessibilityRole="button" accessibilityState={expanded === undefined ? {} : { expanded }} accessibilityLabel={`${more}, ${title}`}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: C.brand }}>{more}</Text>
+          </Pressable>
+        )}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+const h = StyleSheet.create({
+  box: { backgroundColor: C.surface, overflow: 'hidden' },
+  round: { borderRadius: 999 },
+  login: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingVertical: 11, paddingHorizontal: 14 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  org: { flexBasis: '22%', flexGrow: 1, height: 58, alignItems: 'center', justifyContent: 'center' },
+  small: { fontSize: 12, lineHeight: 17, color: C.muted },
+  post: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingLeft: 12, paddingRight: 5, backgroundColor: C.surface },
+  count: { minWidth: 27, height: 28, paddingHorizontal: 4, borderRadius: 999, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' },
+});

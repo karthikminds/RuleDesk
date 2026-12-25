@@ -1,5 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Card, Icon, Notice, SectionTitle, Tag, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -19,6 +19,12 @@ const SUGGESTIONS = ['FR 56', 'GFR 2017', 'Article 21A', 'Noting', 'CCS leave', 
 
 export default function Topics() {
   const { session } = useAuth();
+  const params = useLocalSearchParams<{ to?: string; at?: string }>();
+  // "Mock tests" on Home opens this screen at its mock tests; the lists above may still be loading, so it follows them for a moment.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const mockY = useRef<number | null>(null);
+  const follow = useRef(0);
+  const toMocks = () => { if (mockY.current !== null) scroll.current?.scrollTo({ y: Math.max(0, mockY.current - 8), animated: false }); };
   const [sets, setSets] = useState<TopicSet[]>([]);
   const [counts, setCounts] = useState<Map<string, number>>(new Map());
   const [chapters, setChapters] = useState<Chapter[]>([]);
@@ -32,6 +38,14 @@ export default function Topics() {
   const [refreshing, setRefreshing] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [offline, setOffline] = useState(false);
+
+  useEffect(() => {
+    if (params.to !== 'mock') return;
+    follow.current = Date.now() + 4000;
+    setHits(null);
+    setQ('');
+    toMocks();
+  }, [params.to, params.at]);
 
   type Saved = {
     visible: boolean; mocksOn: boolean; sets: TopicSet[]; counts: [string, number][];
@@ -117,6 +131,8 @@ export default function Topics() {
 
   return (
     <ScrollView
+      ref={scroll}
+      onScrollBeginDrag={() => { follow.current = 0; }}
       style={s.screen}
       contentContainerStyle={s.pad}
       keyboardShouldPersistTaps="handled"
@@ -205,7 +221,7 @@ export default function Topics() {
             </>
           )}
           {mocksOn && (
-            <>
+            <View onLayout={(e) => { mockY.current = e.nativeEvent.layout.y; if (Date.now() < follow.current) toMocks(); }}>
               <SectionTitle title="Mock tests" />
               <Text style={[s.muted, { marginBottom: 10 }]}>Full tests mixed from several subjects, in practice or exam mode. These follow the topic mix of past papers, not an official pattern.</Text>
               {EXAM_MODELS.map((m) => (
@@ -223,7 +239,7 @@ export default function Topics() {
                   />
                 </Card>
               ))}
-            </>
+            </View>
           )}
           {loose.length > 0 && (
             <>

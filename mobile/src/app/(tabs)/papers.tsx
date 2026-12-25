@@ -26,19 +26,19 @@ function choices(papers: PaperItem[], value: (p: PaperItem) => string, label: (p
 }
 
 export default function Papers() {
-  const params = useLocalSearchParams<{ q?: string; at?: string }>();
+  const params = useLocalSearchParams<{ q?: string; org?: string; at?: string }>();
   const [q, setQ] = useState(params.q ?? '');
-  const [f, setF] = useState(NONE);
+  const [f, setF] = useState({ ...NONE, org: params.org ?? '' });
   const [page, setPage] = useState(1);
   const [papers, setPapers] = useState<PaperItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  // A search from Home starts afresh; `at` changes each time, so the same word works twice.
+  // A search or an organisation from Home starts afresh; `at` changes each time, so the same one works twice.
   useEffect(() => {
-    if (params.q !== undefined) { setQ(params.q); setF(NONE); setPage(1); }
-  }, [params.q, params.at]);
+    if (params.q !== undefined) { setQ(params.q); setF({ ...NONE, org: params.org ?? '' }); setPage(1); }
+  }, [params.q, params.org, params.at]);
 
   /** The whole list is kept on the phone, so filters and search answer at once, offline too. */
   const load = useCallback(async (force: boolean) => {

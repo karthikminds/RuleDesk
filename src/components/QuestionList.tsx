@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import LearnedButton from '@/app/mistakes/LearnedButton';
 import SaveQuestionButton from './SaveQuestionButton';
 
@@ -81,25 +82,36 @@ const watch = (cb: () => void) => {
  * Opened answers stay mounted, so a note being written isn't lost when
  * another question is pressed.
  */
-export default function QuestionList({ questions, discuss, children }: {
+export default function QuestionList({ questions, discuss, inline = false, foot, children }: {
   questions: ListQuestion[]; discuss: boolean;
+  /** Answers open under their row on computers too (the one page of the student). */
+  inline?: boolean;
+  /** The last row of the box: "See all". */
+  foot?: React.ReactNode;
   /** Shown under the list: page numbers. */
   children?: React.ReactNode;
 }) {
-  const wide = useSyncExternalStore(watch, () => window.matchMedia(WIDE).matches, () => true);
+  const roomy = useSyncExternalStore(watch, () => window.matchMedia(WIDE).matches, () => true);
+  const wide = roomy && !inline;
   const [picked, setPicked] = useState<string | null>(null);
   const [opened, setOpened] = useState<string[]>([]);
   const has = (id: string | null) => questions.some((q) => q.id === id);
   const current = has(picked) ? picked : wide ? questions[0]?.id ?? null : null;
   const mounted = questions.filter((q) => q.id === current || opened.includes(q.id));
 
-  function press(id: string) {
-    setOpened((o) => [...new Set([...o, id, ...(current ? [current] : [])])]);
-    setPicked(!wide && current === id ? null : id);
+  function press(id: string, row: HTMLElement) {
+    const before = row.getBoundingClientRect().top;
+    flushSync(() => {
+      setOpened((o) => [...new Set([...o, id, ...(current ? [current] : [])])]);
+      setPicked(!wide && current === id ? null : id);
+    });
+    // An answer that closed above would move the pressed row away from under the finger.
+    const moved = row.getBoundingClientRect().top - before;
+    if (!wide && moved) window.scrollBy({ top: moved, behavior: 'instant' });
   }
 
   return (
-    <div className="st-split">
+    <div className={inline ? undefined : 'st-split'}>
       <div>
         <ul className="card overflow-hidden">
           {questions.map((q) => {
@@ -107,7 +119,7 @@ export default function QuestionList({ questions, discuss, children }: {
             return (
               <li key={q.id} className="st-li st-col">
                 <button type="button" className="nl-row" data-sel={on ? '' : undefined} title={q.question}
-                  aria-expanded={wide ? undefined : on} aria-pressed={wide ? on : undefined} onClick={() => press(q.id)}>
+                  aria-expanded={wide ? undefined : on} aria-pressed={wide ? on : undefined} onClick={(e) => press(q.id, e.currentTarget)}>
                   <span className="nl-sn">{q.box}</span>
                   <span className="st-ques">
                     <b>{q.question}</b>
@@ -120,6 +132,7 @@ export default function QuestionList({ questions, discuss, children }: {
               </li>
             );
           })}
+          {foot}
         </ul>
         {children}
       </div>

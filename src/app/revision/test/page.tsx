@@ -39,7 +39,7 @@ export default async function RevisionTestPage({ searchParams }: { searchParams:
       plannedCount={count}
       minutes={count}
       questions={[]}
-      backHref="/revision"
+      backHref="/dashboard#revision"
       backLabel="Back to revision"
     />
   );

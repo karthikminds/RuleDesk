@@ -20,7 +20,8 @@ const SUGGESTIONS = ['FR 56', 'GFR 2017', 'Article 21A', 'Noting', 'CCS leave', 
 export default function Topics() {
   const { session } = useAuth();
   const params = useLocalSearchParams<{ to?: string; at?: string }>();
-  // "Mock tests" on Home opens this screen at its mock tests; the lists above may still be loading, so it follows them for a moment.
+  // "Mock tests" on Home opens this screen at its mock tests. The lists may still be loading, so it goes there once they are
+  // in, and stays with them for a moment while the parts above settle. A scroll or a search by hand ends that.
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const mockY = useRef<number | null>(null);
   const follow = useRef(0);
@@ -41,7 +42,7 @@ export default function Topics() {
 
   useEffect(() => {
     if (params.to !== 'mock') return;
-    follow.current = Date.now() + 4000;
+    follow.current = Date.now() + (mockY.current === null ? 20_000 : 1_500);
     setHits(null);
     setQ('');
     toMocks();
@@ -96,6 +97,7 @@ export default function Topics() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   async function search(term: string) {
+    follow.current = 0;
     const t = term.trim();
     setQ(term);
     if (!t) { setHits(null); return; }
@@ -221,7 +223,12 @@ export default function Topics() {
             </>
           )}
           {mocksOn && (
-            <View onLayout={(e) => { mockY.current = e.nativeEvent.layout.y; if (Date.now() < follow.current) toMocks(); }}>
+            <View onLayout={(e) => {
+              mockY.current = e.nativeEvent.layout.y;
+              if (Date.now() >= follow.current) return;
+              toMocks();
+              follow.current = Math.min(follow.current, Date.now() + 1_500);
+            }}>
               <SectionTitle title="Mock tests" />
               <Text style={[s.muted, { marginBottom: 10 }]}>Full tests mixed from several subjects, in practice or exam mode. These follow the topic mix of past papers, not an official pattern.</Text>
               {EXAM_MODELS.map((m) => (

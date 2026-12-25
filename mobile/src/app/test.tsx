@@ -266,7 +266,7 @@ export default function TestScreen() {
     setPaletteOpen(false);
     setSaveNote('Saving…');
     const ok = await saveProgress(true);
-    setSaveNote(ok ? 'Saved. Carry on now, or later from Home or My tests, in the app or on ruledesk.in.'
+    setSaveNote(ok ? 'Saved. Carry on now, or later from My study or My tests, in the app or on ruledesk.in.'
       : 'Could not save just now. Check your internet, then press Resume and Pause again.');
     return ok;
   }, [saveProgress]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -299,7 +299,7 @@ export default function TestScreen() {
   // still on only blocks it a second time, so the test screen stayed open.
   const inTest = Boolean(attemptId) && !results;
   const [leaving, setLeaving] = useState(false);
-  // Leaving pauses the test, so it can be resumed later from Home or My tests.
+  // Leaving pauses the test, so it can be resumed later from My study or My tests.
   usePreventRemove(inTest && !leaving, ({ repeat }) => {
     const leave = () => { setLeaving(true); repeat(); };
     const failed = () => Alert.alert('Could not save your place', 'Check your internet. If you leave now, this test cannot be resumed.', [
@@ -308,7 +308,7 @@ export default function TestScreen() {
     ]);
     // Already paused: save once more and go, no need to ask.
     if (latest.current.paused) { void pauseTest().then((ok) => (ok ? leave() : failed())); return; }
-    Alert.alert('Pause and leave?', 'Your answers and the time left are kept. Carry on later from Home or My tests, in the app or on ruledesk.in.', [
+    Alert.alert('Pause and leave?', 'Your answers and the time left are kept. Carry on later from My study or My tests, in the app or on ruledesk.in.', [
       { text: 'Stay', style: 'cancel' },
       {
         text: 'Pause and leave',
@@ -548,7 +548,7 @@ export default function TestScreen() {
               {mode === 'exam' ? `The clock is stopped at ${mmss(left)}. ` : ''}{answeredCount} of {questions.length} answered.
             </Text>
             <Text style={[s.muted, { marginTop: 6, textAlign: 'center', fontSize: 13 }]}>
-              {saveNote ?? 'Your place is saved. Carry on now, or later from Home or My tests, in the app or on ruledesk.in.'}
+              {saveNote ?? 'Your place is saved. Carry on now, or later from My study or My tests, in the app or on ruledesk.in.'}
             </Text>
             <Button title="Resume the test" icon="play" style={{ marginTop: 16, alignSelf: 'stretch' }} onPress={resumeTest} />
             <Button title="Leave for now" kind="outline" style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={() => router.back()} />

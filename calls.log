@@ -1,0 +1,13 @@
+[
+  'my_paused_tests',
+  'my_dashboard',
+  'daily_question',
+  'my_questions',
+  'my_question_filters',
+  'test_review',
+  'REFUSED POST /rest/v1/rpc/revision_options',
+  'answer_daily_question',
+  'discard_paused_test',
+  'save_question',
+  'mark_mistake_learned'
+]

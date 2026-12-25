@@ -1,0 +1,26 @@
+papers rd-312-iit-tirupati-deputy-registrar-2024 rd-316-iit-jodhpur-assistant-registrar-lde-computer-proficiency-test-2023 rd-028-ncsm-bitm-technician-a-draughtsman-2026 rd-212-iit-tirupati-junior-technician-workshop-welder-2023
+test exam clock moved 3,3 in 3.1 s; asked: attempts,save_test_progress,save_test_progress,grade_attempt
+test practice clock moved  in 3.1 s; asked: start_topic_test,check_practice_answer,check_practice_answer,save_test_progress,save_test_progress,grade_attempt
+test revexam clock moved 3,3 in 3.1 s; asked: start_revision_test,save_test_progress,save_test_progress,grade_revision
+test mockexam clock moved 3,3 in 3.1 s; asked: start_custom_test,save_test_progress,save_test_progress,grade_attempt
+SQUARE
+   SPAN.grid place-items-center shrink-0 bg-brand  8 | home,papers,papers-iit
+   A.nl-row 0 | vacancies,open-vacancy
+   I. 3 | in-dashboard,open-goal,open-daily
+   BUTTON.nl-row 0 | in-mistakes,in-answers,open-mistake
+   DIV.rulebox mt-3 space-y-1.5 4.8 | in-mistakes,in-answers,open-mistake
+   SPAN.rounded border border-dashed border-warn bg-warn-soft px-1.5 py-0.5 text-warn font-semibol 4 | ad-about,ad-contact,ad-refunds
+   BUTTON.nl-row st-tall 0 | open-daily
+   DIV.rulebox mt-3 text-sm space-y-1.5 4.8 | t-exam-7-result,t-practice-2-picked,t-practice-7-result
+SHADOW CUT 
+errors on the live version too 2 [
+  'sample /paper/rd-312-iit-tirupati-deputy-registrar-2024/view Error: HTTP 403\n' +
+    '    at http://localhost:3101/_next/static/chunks/1508gjpq39z1f.js:1:1889\n' +
+    '    at async Promise.all (index 1)\n' +
+    '    at async http://localhost:3101/_next/static/chunks/1508gjpq39z1f.js:1:1657',
+  'sample /paper/rd-212-iit-tirupati-junior-technician-workshop-welder-2023/answer-paper Error: HTTP 403\n' +
+    '    at http://localhost:3101/_next/static/chunks/1508gjpq39z1f.js:1:1889\n' +
+    '    at async Promise.all (index 1)\n' +
+    '    at async http://localhost:3101/_next/static/chunks/1508gjpq39z1f.js:1:1657'
+]
+laptop: 58 pages, 474 checks, 0 failed

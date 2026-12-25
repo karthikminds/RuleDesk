@@ -1,3 +1,5 @@
+import { Platform, type ViewStyle } from 'react-native';
+
 // Day-mode colours of the website's blue layout (src/app/globals.css on the site).
 export const C = {
   bg: '#f8fafc',
@@ -32,3 +34,13 @@ export const R = { card: 10, button: 8, pill: 999 };
 export const F = { bold: 'Outfit_700Bold', semi: 'Outfit_600SemiBold' };
 
 export const fmt = (n: number) => n.toLocaleString('en-IN');
+
+/**
+ * The soft look, as on the website: round boxes with a light shadow in place
+ * of a thin border. Android 8 and older can't draw the shadow, so the border stays there.
+ */
+const flat = Platform.OS === 'android' && Number(Platform.Version) < 28;
+export const SOFT: ViewStyle = {
+  borderRadius: 16, borderWidth: 1, borderColor: flat ? C.line : 'transparent',
+  boxShadow: '0 1px 2px rgba(15,35,90,0.07), 0 5px 16px rgba(15,35,90,0.08)',
+};

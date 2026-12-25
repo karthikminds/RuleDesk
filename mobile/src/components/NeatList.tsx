@@ -13,9 +13,9 @@ import { Icon, s } from './ui';
  * website: the institution's short name in a box, what it is, and the last
  * date or year as plain text at the end.
  */
-function Row({ org, title, city, sub, end, tone, onPress, first, boxed, label }: {
+function Row({ org, title, city, sub, end, tone, onPress, first, boxed, soft, label }: {
   org: string; title: string; city?: string; sub: string; end: string; tone?: VacancyItem['tone'];
-  onPress: () => void; first?: boolean; boxed?: boolean; label: string;
+  onPress: () => void; first?: boolean; boxed?: boolean; soft?: boolean; label: string;
 }) {
   const color = tone === 'bad' ? C.bad : tone === 'warn' ? C.warn : tone === 'muted' ? C.muted : C.ink2;
   return (
@@ -26,7 +26,7 @@ function Row({ org, title, city, sub, end, tone, onPress, first, boxed, label }:
       android_ripple={{ color: C.brandLine }}
       style={({ pressed }) => [n.row, !first && n.line, boxed && n.boxed, pressed && { backgroundColor: C.brandSoft }]}
     >
-      <View style={n.short}><Text style={n.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{shortName(org)}</Text></View>
+      <View style={[n.short, soft && { borderRadius: 999 }]}><Text style={n.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{shortName(org)}</Text></View>
       <View style={n.mid}>
         <View style={n.titleRow}>
           <Text style={[n.title, { flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
@@ -39,10 +39,10 @@ function Row({ org, title, city, sub, end, tone, onPress, first, boxed, label }:
   );
 }
 
-export function VacancyRow({ v, first }: { v: VacancyItem; first?: boolean }) {
+export function VacancyRow({ v, first, soft }: { v: VacancyItem; first?: boolean; soft?: boolean }) {
   const [title, city] = nameParts(v.a.org);
   return (
-    <Row org={v.a.org} title={title} city={city} sub={v.a.post} end={v.date} tone={v.tone} first={first}
+    <Row org={v.a.org} title={title} city={city} sub={v.a.post} end={v.date} tone={v.tone} first={first} soft={soft}
       label={`${v.a.org}, ${v.a.post}, last date ${v.a.last}`}
       onPress={() => router.push({ pathname: '/vacancy/[slug]', params: { slug: advertSlug(v.a) } })} />
   );
@@ -51,7 +51,7 @@ export function VacancyRow({ v, first }: { v: VacancyItem; first?: boolean }) {
 /** A paper in the short list on Home: post, organisation and year only. */
 export function HomePaperRow({ p, first }: { p: Pick<PaperItem, 'slug' | 'post' | 'org' | 'year'>; first?: boolean }) {
   return (
-    <Row org={p.org} title={postLabel(p.post)} sub={p.org} end={String(p.year)} first={first}
+    <Row org={p.org} title={postLabel(p.post)} sub={p.org} end={String(p.year)} first={first} soft
       label={`${p.post}, ${p.org}, ${p.year}`} onPress={() => router.push(`/paper/${p.slug}`)} />
   );
 }

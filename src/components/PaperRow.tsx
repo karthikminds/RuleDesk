@@ -16,10 +16,15 @@ function Arrow() {
 }
 
 function Cells({ p, label, facts, action }: { p: PaperItem; label: string; facts: string[]; action: string }) {
+  // Narrow columns say "100 Qs" in place of "100 questions" (.nl-q in globals.css).
+  const [before, after] = [p.org, ...facts].join(', ').split(' questions');
   return (
     <>
       <ShortBox org={p.org} />
-      <span className="nl-ln nl-two"><b>{label}</b><span>{[p.org, ...facts].join(', ')}</span></span>
+      <span className="nl-ln nl-two">
+        <b>{label}</b>
+        <span>{before}{after !== undefined && <><span className="nl-q"> questions</span><span className="nl-qs"> Qs</span>{after}</>}</span>
+      </span>
       <span className="nl-wh">{p.year}</span>
       <span className="nl-cta">{action}<Arrow /></span>
     </>

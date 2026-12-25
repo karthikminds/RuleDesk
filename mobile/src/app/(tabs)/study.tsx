@@ -1,8 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,
-  type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance,
+  type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { DailyQuestion } from '../../components/DailyQuestion';
 import { MistakeRow } from '../../components/MistakeRow';
@@ -93,7 +93,7 @@ export default function Study() {
   const [goalOpen, setGoalOpen] = useState(false);
 
   // ---- tabs and scrolling ----
-  const scroll = useRef<ScrollViewInstance>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const tops = useRef<Partial<Record<SectionId, number>>>({});
   const view = useRef({ y: 0, height: 0, content: 0 });
   /** The section being gone to: its tab stays marked, and it is kept on top while the sections above it load. */
@@ -275,9 +275,9 @@ function Mistakes({ data, failed, nudge, relist, change }: {
 }) {
   const [tab, setTab] = useState<MistakeTab>('wrong');
   const [open, setOpen] = useState<string | null>(null);
-  const rowsAt = useRef(new Map<string, View>());
+  const rowsAt = useRef(new Map<string, ComponentRef<typeof View>>());
   const pressed = useRef<{ id: string; y: number } | null>(null);
-  const where = (id: string) => (rowsAt.current.get(id) as unknown as { getBoundingClientRect?: () => { top: number } } | undefined)?.getBoundingClientRect?.().top;
+  const where = (id: string) => rowsAt.current.get(id)?.getBoundingClientRect?.().top;
   useLayoutEffect(() => {
     const was = pressed.current;
     pressed.current = null;

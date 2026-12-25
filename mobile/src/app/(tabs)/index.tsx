@@ -159,7 +159,7 @@ export default function Home() {
         <Text style={{ fontFamily: F.bold, fontSize: 21, color: C.ink }}>RuleDesk<Text style={{ color: C.brand }}>.in</Text></Text>
       </View>
       <View style={{ backgroundColor: C.brandSoft, borderBottomWidth: 1, borderBottomColor: C.line, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 15 }}>
-        <Text style={{ fontFamily: F.semi, fontSize: 20, lineHeight: 26, color: C.ink }}>
+        <Text style={{ fontFamily: F.semi, fontSize: 18.5, lineHeight: 25, color: C.ink }}>
           Question papers for central government jobs, with the rule behind every answer
         </Text>
         <Text style={{ marginTop: 6, fontSize: 13.5, lineHeight: 19, color: C.muted }}>

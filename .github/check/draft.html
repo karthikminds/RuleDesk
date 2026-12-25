@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RuleDesk study pages draft</title>
+<meta name="claude:search" content="A working design draft for the signed-in pages of the RuleDesk.in website and app: Dashboard, Mistakes, Revision, Progress and My tests as one page that scrolls, with tabs that stay on top and go to a section when pressed. Switch between the new page and the live pages, a sample student and a new user, and computer, phone and app views. All scores and dates are samples.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:#cfd8e6;color:#0f172a;font:15px/1.5 Geist,Inter,system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+a{color:inherit;text-decoration:none}button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}h1,h2,h3{font-family:Outfit,Geist,Inter,sans-serif;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+svg.i{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+
+/* ---- Preview bar on top: not part of the design ---- */
+#bar{background:#0f172a;color:#e2e8f0;display:flex;align-items:center;gap:8px 14px;padding:7px 16px;flex:none;flex-wrap:wrap}
+#bar b{font-weight:600;white-space:nowrap}
+.seg{display:flex;background:#1e293b;border-radius:8px;padding:3px}
+.seg button{flex:none;display:flex;align-items:center;padding:7px 14px;border-radius:6px;font-weight:500;color:#cbd5e1;min-height:36px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:#0f172a}
+#size{margin-left:auto}#bar :focus-visible{outline-color:#93c5fd}
+#stage{flex:1;min-height:0;display:flex;justify-content:center}#stage.framed{padding:14px}
+
+/* ---- The site (colours of globals.css) ---- */
+#f{--bg:#f8fafc;--surface:#fff;--ink:#0f172a;--ink2:#334155;--muted:#475569;--line:#e2e8f0;--ls:#cbd5e1;--brand:#1d4ed8;--bs:#eff6ff;--bl:#dbeafe;--ok:#15803d;--oks:#dcfce7;--warn:#a16207;--warns:#fef9c3;--bad:#b91c1c;--bads:#fee2e2;--ms:#f1f5f9;--rule:#f8fafc;--sn:#1d4ed8;
+position:relative;width:100%;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
+#f.dark{--bg:#0d1420;--surface:#151e2c;--ink:#e6ecf5;--ink2:#c3cddb;--muted:#94a3b8;--line:#273449;--ls:#3a4a62;--brand:#7ba0ff;--bs:#172447;--bl:#2b3f73;--ok:#4cc38a;--oks:#0f2e20;--warn:#e0a030;--warns:#33260e;--bad:#ff8a8d;--bads:#3a171a;--ms:#1e2939;--rule:#111a27;--sn:#7ba0ff;color-scheme:dark}
+.framed #f{width:404px;max-height:860px;margin:auto;height:100%;border:7px solid #0f172a;border-radius:30px}
+#scr{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.w{max-width:1280px;margin:0 auto;padding:0 24px}.ph .w{padding:0 14px}
+.strip{background:var(--bs);color:var(--brand);border-bottom:1px solid var(--bl);text-align:center;font-weight:600;font-size:14px;padding:5px 12px;display:flex;justify-content:center;align-items:center;gap:8px}.ph .strip{font-size:12.5px;line-height:1.35}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header .w{height:64px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{display:flex;gap:10px;align-items:center;flex:none}.logo b{font:600 16px/1 Outfit,Inter;display:block}.logo small{font-size:12px;color:var(--muted);line-height:1.2;white-space:nowrap}
+.mk{background:#1d4ed8;border-radius:8px;display:grid;place-items:center;width:32px;height:32px;flex:none}
+nav.top{display:flex;gap:22px;align-self:stretch}nav.top button{display:flex;align-items:center;flex:none;white-space:nowrap;color:var(--muted);font-weight:500;font-size:14px}nav.top button:hover{color:var(--ink)}.nar nav.top{display:none}
+.acct{display:flex;align-items:center;gap:4px;font-size:14px;flex:none;white-space:nowrap}.acct>*{flex:none;min-height:40px;display:inline-flex;align-items:center;padding:0 8px}.acct .on{color:var(--brand);font-weight:600}.acct .out{color:var(--muted)}
+/* tabs of the signed-in pages */
+.sub{background:var(--surface);border-bottom:1px solid var(--line)}.sub .w{display:flex;gap:4px}
+.sub button{display:flex;align-items:center;flex:none;white-space:nowrap;font-size:14px;color:var(--ink2);padding:0 12px;height:42px;border-bottom:2px solid transparent;border-top:2px solid transparent}
+.sub button:hover{color:var(--brand)}.sub button[aria-current]{border-bottom-color:var(--brand);color:var(--brand);font-weight:600}
+.ph .sub .w{padding:0 6px;gap:0;justify-content:space-between}.ph .sub button{padding:0 7px;font-size:13px;height:44px}
+.btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:6px;padding:0 16px;min-height:42px;font-weight:500;font-size:14.5px;border:1px solid transparent;white-space:nowrap}
+.pri{background:#1d4ed8;color:#fff}.pri:hover{background:#1e3a8a}
+.ol{border-color:var(--brand);color:var(--brand);background:var(--surface)}.ol:hover{background:var(--bs)}
+.gh{border-color:var(--ls);color:var(--ink2);background:var(--surface)}.gh:hover{border-color:var(--brand);color:var(--brand)}
+.grn{background:#15803d;color:#fff}
+.sm{min-height:36px;padding:0 13px;font-size:13.5px}.ph .sm{min-height:40px}
+.lnk{flex:none;color:var(--brand);font-weight:600;font-size:13.5px;min-height:40px;display:inline-flex;align-items:center;white-space:nowrap}.lnk:hover,.il:hover{text-decoration:underline}.il{display:inline;color:var(--brand);font-weight:600;padding:4px 2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.clip{overflow:hidden}
+
+/* ---- Heading band with the numbers in one line ---- */
+.band{background:linear-gradient(var(--bs),var(--bg));border-bottom:1px solid var(--line);padding:16px 0 14px}.ph .band{padding:13px 0 12px}
+.band h1{font-size:26px;line-height:1.2}.ph .band h1{font-size:22px}
+.band p{color:var(--muted);font-size:14px;margin-top:3px}.band p b{color:var(--ink2);font-weight:600}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:16px}.hd>div:first-child{flex:1}
+.nums{display:flex;align-items:center;margin-top:13px;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.nums>*{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:0 18px;height:42px;line-height:42px;border-left:1px solid var(--line);font-size:13px;color:var(--muted);white-space:nowrap;flex:1 1 auto}
+.nums>*:first-child{border-left:0}.nums b{font:600 16px/42px Outfit,Inter;color:var(--ink);font-variant-numeric:tabular-nums}.nums button:hover{background:var(--bs)}
+.nums .day{flex:2 1 220px;align-items:center;justify-content:flex-start;gap:10px}
+.pb{flex:1 1 60px;height:7px;border-radius:9px;background:var(--line);overflow:hidden}.pb i{display:block;height:7px;border-radius:9px;background:#1d4ed8}.pb i.done{background:#15803d}
+.ph .nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:11px}.ph .nums>*{padding:0 2px;flex-direction:column;align-items:center;gap:0;height:46px;line-height:16px;justify-content:center;font-size:11.5px}.ph .nums b{line-height:20px;font-size:15.5px}
+.nums .day>span:not(.pb){flex:none}.ph .nums .day{grid-column:1/6;flex-direction:row;gap:10px;height:36px;padding:0 12px;font-size:13px;border-bottom:1px solid var(--line)}.ph .nums .day b{line-height:36px}.ph .nums .day+*{border-left:0}
+
+/* ---- Rows, as on Papers ---- */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:18px;align-items:start;padding-top:16px;padding-bottom:30px}.nar .two{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:12px}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.nar .col{gap:12px}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;height:40px;padding:0 14px;background:var(--ms);border-bottom:1px solid var(--line)}.ch h2{font-size:15.5px;white-space:nowrap}.ch span{font-size:13px;color:var(--muted)}
+.li{border-top:1px solid var(--line);display:flex;align-items:center}.li:first-child,.ch+.li{border-top:0}
+.row{display:flex;align-items:center;gap:12px;flex:1;height:38px;padding:0 14px;font-size:13px;line-height:1.4;text-align:left;color:var(--ink)}
+.row:hover,.row[aria-expanded=true]{background:var(--bs)}.row:hover .sn{background:var(--bl)}
+.sel{background:var(--bs);box-shadow:inset 3px 0 var(--brand)}.sel .sn{background:var(--bl)}
+.sn{flex:none;width:72px;height:26px;border-radius:6px;background:var(--bs);color:var(--sn);font:600 12px/26px Geist,Inter,sans-serif;text-align:center;white-space:nowrap;overflow:hidden}
+.ln{flex:1}.ln>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ln b{font-weight:600}.ln span{color:var(--muted)}
+.ln.g{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);gap:12px;align-items:baseline}
+.ln.t>*{line-height:18px}.ln.t span{font-size:12px}
+.wh{flex:none;min-width:48px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink2)}
+.dt{width:52px}.sc{flex:none;width:62px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.pc{flex:none;width:40px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.g1{color:var(--ok)}.g2{color:var(--warn)}.g3{color:var(--bad)}.g0{color:var(--muted)}.b6{font-weight:600}
+.go{flex:none;color:var(--brand);font-weight:600;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.x{flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;height:38px;padding:0 14px 0 6px}.x:hover{color:var(--bad)}
+.do .row{height:48px}.do .x{height:48px}
+.ph .row{height:46px;padding:0 12px;gap:10px}.ph .ln.g{display:block}.ph .ln>*{line-height:17px}.ph .ln span{font-size:12px}.ph .do .row{height:50px}.ph .dt{width:46px}.ph .sc{width:50px}.ph .pc{width:36px}.ph .wh{min-width:0}.ph .x{height:50px;width:38px;padding:0}
+.none{padding:14px;font-size:13.5px;color:var(--muted)}
+.tr{display:flex;align-items:flex-end;gap:7px;padding:12px 14px 10px;height:112px}.tr button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-size:11.5px;line-height:14px;color:var(--ink2);height:90px;font-variant-numeric:tabular-nums}.tr i{display:block;width:100%;max-width:26px;border-radius:3px 3px 0 0;background:var(--bl)}.dark .tr i{background:#2b3f73}.tr button:last-child i{background:#1d4ed8}.tr button:hover i{background:#1d4ed8}
+
+
+/* ---- Filter line, chips ---- */
+.tools{display:flex;align-items:center;gap:8px;padding:12px 0 10px;flex-wrap:wrap}
+.chips{display:flex;gap:6px}.chips button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;height:36px;padding:0 13px;font-size:13.5px;color:var(--ink2);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.chips button:hover{border-color:var(--brand);color:var(--brand)}
+.chips button[aria-pressed=true]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}.chips span{font-variant-numeric:tabular-nums;opacity:.85}
+.sl{position:relative;display:block;width:230px}.sl:first-of-type{margin-left:auto}.sl select{appearance:none;width:100%;height:36px;border:1px solid var(--ls);border-radius:6px;background:var(--surface);padding:0 30px 0 11px;font-size:13.5px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.sl svg{position:absolute;right:9px;top:10px;color:var(--muted);pointer-events:none}.sl select.on{border-color:var(--brand);color:var(--brand);background:var(--bs);font-weight:500}
+.nar .sl{width:158px}.ph .tools{padding:10px 0 8px}.ph .chips{width:100%;gap:5px}.ph .chips button{flex:1 1 auto;height:40px;padding:0 6px;justify-content:center;font-size:13px;gap:4px}
+.ph .sl{width:auto;flex:1 1 0;margin:0}.ph .sl select{height:42px;font-size:16px}.ph .sl svg{top:13px}
+
+/* ---- A question: row, then the answer ---- */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);gap:18px;align-items:start;padding-bottom:28px}.nar .split{grid-template-columns:minmax(0,1fr)}
+#ans{position:sticky;top:78px;padding:18px 20px}
+.qw{flex:1;width:100%}.qw .li{border-top:0}
+.tp{flex:none;width:170px;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op{padding:4px 14px 16px;border-top:1px solid var(--line);background:var(--surface)}
+.q h2{font:600 15px/1.5 Geist,Inter,sans-serif;letter-spacing:0;text-wrap:pretty}.op .q h2{margin-top:10px}
+.q .meta{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.o{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin-top:6px;font-size:13.5px;line-height:1.45;width:100%}.o b{flex:none;width:14px;color:var(--muted);font-weight:600}.o span{flex:1}.o em{flex:none;font-style:normal;font-weight:600;font-size:12px;line-height:20px}
+.o.r{border-color:var(--ok);background:var(--oks)}.o.r b,.o.r em{color:var(--ok)}.o.f{border-color:var(--bad);background:var(--bads)}.o.f b,.o.f em{color:var(--bad)}.o.p{border-color:var(--brand);background:var(--bs)}.o.p b{color:var(--brand)}
+.q .e{margin-top:12px;font-size:13.5px;line-height:1.55;color:var(--ink2);overflow-wrap:anywhere}
+.rb{margin-top:10px;background:var(--rule);border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:6px;padding:9px 12px;font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}.rb b{font-weight:600}.rb li{margin-top:4px;padding-left:12px;position:relative;color:var(--ink2);font-size:13px}.rb li::before{content:"";position:absolute;left:2px;top:8px;width:4px;height:4px;border-radius:9px;background:var(--muted)}
+.src{margin-top:11px;font-size:12.5px;color:var(--muted)}.src a,.src button{color:var(--brand);font-weight:500}.src a:hover{text-decoration:underline}
+.ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.nt{margin-top:10px;border-radius:6px;background:var(--warns);color:var(--ink2);padding:8px 11px;font-size:13.5px;overflow-wrap:anywhere}.nt b{color:var(--warn);font-weight:600}
+textarea,.in{width:100%;border:1px solid var(--ls);border-radius:6px;background:var(--surface);padding:9px 11px;font-size:16px;display:block}textarea{margin-top:12px;min-height:76px;resize:vertical}
+.pg{display:flex;justify-content:center;align-items:center;gap:6px;padding:14px 0 6px;font-size:14px;color:var(--muted)}.pg button{display:flex;align-items:center;flex:none;height:42px;padding:0 15px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:500;color:var(--ink)}.pg button:disabled{opacity:.45;cursor:default}.pg button:hover:not(:disabled){border-color:var(--brand);color:var(--brand)}.pg span{padding:0 8px}
+.full{width:100%;margin-top:10px}
+.emp{padding:34px 20px;text-align:center;color:var(--muted);font-size:14px}.emp b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}.emp .btn{margin-top:14px}
+.fine{font-size:12.5px;color:var(--muted);padding:10px 0 0}
+.gap{height:26px}
+
+/* ---- App and phone tabs, box over the page ---- */
+#tab{display:none;flex:none;border-top:1px solid var(--line);background:var(--surface);grid-template-columns:repeat(5,1fr);padding:5px 4px 6px}.nar #tab{display:grid}
+#tab button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted);min-height:50px;justify-content:center}#tab button[aria-current]{color:var(--brand)}#tab i{display:grid;place-items:center;width:54px;height:28px;border-radius:99px}#tab button[aria-current] i{background:var(--bs)}
+.abar{display:flex;align-items:center;gap:10px;height:54px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;font:600 20px/1 Outfit,Inter}.abar button{width:40px;height:44px;margin-left:-8px;display:grid;place-items:center}
+.app .band.hide-h h1{display:none}.app .band.hide-h p{margin-top:0}
+.stub{border:1px dashed var(--ls);border-radius:8px;padding:9px 12px;margin:12px 0 0;font-size:12.5px;color:var(--muted);text-align:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tiles button{padding:13px}.tiles i{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--bs);color:var(--brand);margin-bottom:8px}.tiles b{display:block;font-weight:600;font-size:15px}.tiles span{font-size:13px;color:var(--muted)}
+#sh{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.5)}
+#sh>div{background:var(--surface);width:100%;max-width:560px;max-height:88%;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}#f:not(.nar) #sh{align-items:center}#f:not(.nar) #sh>div{border-radius:14px;max-width:460px}
+.st{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line);font:600 17px/1.3 Outfit,Inter}.st button{width:44px;height:44px;display:grid;place-items:center;border-radius:8px;flex:none}
+.sb{overflow-y:auto;padding:16px 18px 20px;font-size:14.5px}.sb label{display:block;font-size:13.5px;font-weight:600;margin-bottom:12px}.sb label .in{margin-top:5px;font-weight:400}
+#toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:#0f172a;color:#fff;border-radius:8px;padding:10px 16px;font-size:14px;z-index:30;width:max-content;max-width:88%;text-align:center}
+
+/* ---- One page: five sections, tabs that stay on top ---- */
+.gb{color:var(--brand)}
+.one .sub{position:sticky;top:65px;z-index:4;box-shadow:0 1px 3px rgba(15,23,42,.06)}.one.app .sub{top:55px}
+.sec+.sec{border-top:1px solid var(--line);padding:20px 0 24px}.ph .sec+.sec{padding:16px 0 18px}.sec:last-child{padding-bottom:34px}
+.sech{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:11px}.sech h2{font-size:21px;line-height:1.25}.ph .sech h2{font-size:19px}.sech p{font-size:14px;color:var(--muted);margin-top:1px}.sech p b{color:var(--ink2);font-weight:600}.ph .sech p{font-size:13.5px}
+.two.last{padding-bottom:22px}.ph .two.last{padding-bottom:16px}.two.in{padding:0}
+.sec .op .q,.tpo{max-width:820px}
+.more{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:42px;color:var(--brand);font-weight:600;font-size:13.5px}.more:hover{background:var(--bs)}.ph .more{min-height:46px}
+.still,.still:hover{background:none}.still:hover .sn{background:var(--bs)}
+.szs{flex:none;display:flex;gap:6px}.szs button{width:42px;height:34px;border:1px solid var(--ls);border-radius:6px;text-align:center;font-weight:600;font-size:13.5px;color:var(--brand);background:var(--surface);font-variant-numeric:tabular-nums}.szs button:hover{background:#1d4ed8;border-color:#1d4ed8;color:#fff}.ph .szs{gap:5px}.ph .szs button{width:38px;height:40px}
+.ph .do .still{height:54px}.still .go{min-height:40px;padding:0 4px}.ph .still .go{padding:0 2px}.still .go:hover{text-decoration:underline}
+.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.ph .half{grid-template-columns:minmax(0,1fr);gap:12px}
+#f{--b1:#1d4ed8;--b2:#bfd3fb}#f.dark{--b1:#5b85f5;--b2:#2b3f73}
+.key{display:flex;align-items:center;gap:5px;font-size:12.5px}.key i{width:9px;height:9px;border-radius:2px;margin-left:6px}
+.wk{display:flex;align-items:flex-end;gap:7px;height:104px;padding:10px 14px 0}.wk>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font-size:11px;line-height:14px;color:var(--ink2);font-variant-numeric:tabular-nums}.wk i{display:flex;align-items:flex-end;width:100%;max-width:34px;border-radius:3px 3px 0 0;background:var(--b2);overflow:hidden}.wk u{display:block;width:100%;background:var(--b1)}
+.ax{display:flex;justify-content:space-between;padding:5px 14px 10px;font-size:11.5px;color:var(--muted)}
+.cal{display:grid;grid-template-rows:repeat(7,11px);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;height:104px;padding:7px 14px 0;align-content:start}.cal i{border-radius:2px;background:var(--line)}.cal .c1{background:var(--b2)}.cal .c2{background:#6d95f3}.cal .c3{background:#1d4ed8}.dark .cal .c2{background:#4767b5}.dark .cal .c3{background:#7ba0ff}
+.chips.sml button{height:30px;font-size:12.5px;padding:0 10px}.ct{padding-right:8px}.ph .ct{height:auto;flex-direction:column;align-items:stretch;gap:6px;padding:9px 12px 10px}.ph .chips.sml button{height:38px}
+.lv{flex:none;width:92px;font-size:12.5px}.mb{flex:none;width:130px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.mb i{display:block;height:6px;border-radius:9px;background:currentColor}.nar .mb{width:80px}.ph .mb{width:64px}
+.tpo{padding-top:11px;font-size:13.5px;color:var(--ink2)}.tpo b{font-weight:600}.row>svg.i{color:var(--muted)}
+.sec .none{border-radius:8px}
+
+@media(max-width:819px){#bar{padding:6px 8px;gap:6px;font-size:13px;justify-content:space-between}#bar b{display:none}#size{margin-left:0}.seg button{padding:6px 9px}}
+</style>
+</head>
+<body>
+<div id="bar"><b>Draft with sample data</b><div class="seg" id="ver" role="group" aria-label="Design"></div><div class="seg" id="who" role="group" aria-label="Whose page"></div><div class="seg" id="size" role="group" aria-label="Screen"></div></div>
+<div id="stage"><div id="f"><div id="scr"></div><div id="tab" role="navigation" aria-label="Main"></div><div id="sh" hidden></div><div id="toast" role="status" hidden></div></div></div>
+<script>
+/* Sample data. Questions and paper names are from papers published on ruledesk.in; the student, scores and dates are made up. */
+const QS=[
+{"id":8,"st":"w","pc":"RD-317","slug":"rd-317-iit-jodhpur-junior-superintendent-lde-2022","post":"Junior Superintendent (LDE)","y":2022,"org":"IIT Jodhpur","n":22,"t":"Right to Information","q":"What is the normal time limit for disposal of the RTI request from the date of its receipt?","o":["15 days","20 days","30 days","45 days"],"k":0,"c":1,"e":"Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 1 (made up)","rn":[],"w":3,"d":1,"saved":false,"note":""},
+{"id":7,"st":"w","pc":"RD-312","slug":"rd-312-iit-tirupati-deputy-registrar-2024","post":"Deputy Registrar","y":2024,"org":"IIT Tirupati","n":30,"t":"Travelling allowance","q":"How will the absence from headquarters be reckoned for regulation of Daily Allowance?","o":["From midnight to midnight","From 6 a.m to next day 6 a.m","From 12 noon to next day 12 noon","24 hours of a day starting from 10 a.m"],"k":1,"c":2,"e":"Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 2 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":2,"d":2,"saved":true,"note":"DA: midnight to midnight, counted by calendar day."},
+{"id":31,"st":"w","pc":"RD-186","slug":"rd-186-iit-roorkee-junior-superintendent-vbps-2024","post":"Junior Superintendent (VBPS)","y":2024,"org":"IIT Roorkee","n":20,"t":"Conditions of service","q":"What is the maximum earned leave that can be granted at a time to a government servant who is employed in India?","o":["90 days","180 days","270 days","300 days"],"k":2,"c":3,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 3 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":2,"d":3,"saved":true,"note":"Earned leave: 180 days at a time in India. 300 days is the most that can be kept."},
+{"id":29,"st":"w","pc":"RD-201","slug":"rd-201-iit-roorkee-junior-superintendent-2022","post":"Junior Superintendent","y":2022,"org":"IIT Roorkee","n":35,"t":"Pay, allowances and pay fixation","q":"Child care leave is admissible if the child is below:","o":["18 years","17 years","21 years","25 years"],"k":3,"c":0,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 4 (made up)","rn":[],"w":1,"d":4,"saved":false,"note":""},
+{"id":9,"st":"w","pc":"RD-041","slug":"rd-041-iiser-berhampur-junior-superintendent-2024","post":"Junior Superintendent","y":2024,"org":"IISER Berhampur","n":60,"t":"General Financial Rules","q":"Losses/damages on account of delay in supply of goods may be recovered by the Institute by making use of:","o":["Performance clause","Liquidated damages clause","Blacklisting clause","Force majeure clause"],"k":0,"c":1,"e":"Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 5 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":5,"saved":true,"note":""},
+{"id":28,"st":"w","pc":"RD-215","slug":"rd-215-manit-bhopal-assistant-registrar-2024","post":"Assistant Registrar","y":2024,"org":"MANIT Bhopal","n":44,"t":"General Financial Rules","q":"Which fundamental principle is essential for an authority delegated with financial powers for procuring goods in public interest?","o":["Responsibility and accountability","Fair and equitable treatment of suppliers","Promotion of competition in public procurement","All the above"],"k":1,"c":2,"e":"Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 6 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":6,"saved":false,"note":""},
+{"id":38,"st":"w","pc":"RD-315","slug":"rd-315-iit-jodhpur-assistant-registrar-lde-2023","post":"Assistant Registrar (LDE)","y":2023,"org":"IIT Jodhpur","n":11,"t":"Conditions of service","q":"Lien means the ________ of a Government servant to hold a post to which he has been appointed on regular basis.","o":["Post","Designation","Title","Position"],"k":2,"c":3,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 7 (made up)","rn":[],"w":3,"d":7,"saved":true,"note":""},
+{"id":16,"st":"w","pc":"RD-314","slug":"rd-314-iit-ropar-superintendent-2023","post":"Superintendent","y":2023,"org":"IIT Ropar","n":68,"t":"Conditions of service","q":"What is the amount of monthly Constant Attendant Allowance (CAA) for employees with 100% disability?","o":["6000/-","6250/-","5600/-","6750/-"],"k":3,"c":0,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 8 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":8,"saved":false,"note":""},
+{"id":23,"st":"w","pc":"RD-042","slug":"rd-042-iiser-kolkata-assistant-registrar-2022","post":"Assistant Registrar","y":2022,"org":"IISER Kolkata","n":34,"t":"Conditions of service","q":"The Pension Fund Regulatory and Development Authority (PFRDA) Act was passed (received Presidential assent) on:","o":["9th September, 2012","19th September, 2013","24th September, 2013","29th September, 2014"],"k":0,"c":1,"e":"Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 9 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":9,"saved":false,"note":""},
+{"id":37,"st":"w","pc":"RD-091","slug":"rd-091-upsc-apfc-2023","post":"APFC","y":2023,"org":"UPSC","n":21,"t":"Labour laws and social security","q":"Article 43 of the Constitution of India enjoins the State to endeavour through legislation or economic organization for payment of which of the following wages?","o":["Living wage","Minimum wage","Fair wage","Need-based minimum wage"],"k":1,"c":2,"e":"Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 10 (made up)","rn":[],"w":1,"d":10,"saved":false,"note":""},
+{"id":1,"st":"w","pc":"RD-011","slug":"rd-011-airports-authority-of-india-junior-executive-atc-2023","post":"Junior Executive (ATC)","y":2023,"org":"Airports Authority of India","n":10,"t":"Current affairs","q":"Article 148 of the Constitution of India guides towards the appointment of ______.","o":["Comptroller and Auditor-General of India","Election Commissioner","Finance Commissioner","Attorney-General for India"],"k":2,"c":3,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 11 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":11,"saved":false,"note":""},
+{"id":11,"st":"w","pc":"RD-032","slug":"rd-032-kvs-nvs-prt-tier-1-2026","post":"Primary Teacher (Tier 1)","y":2026,"org":"KVS and NVS","n":73,"t":"Current affairs","q":"A Constitutional Amendment Bill can be introduced:","o":["Only in Lok Sabha with prior approval of the President","Only in Rajya Sabha with recommendation of the President","In either House of Parliament without any prior approval","In either House of Parliament with prior approval of the President"],"k":3,"c":0,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 12 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":12,"saved":false,"note":""},
+{"id":54,"st":"w","pc":"RD-112","slug":"rd-112-csir-cecri-junior-secretariat-assistant-paper-ii-2025","post":"Junior Secretariat Assistant - Paper II","y":2025,"org":"CSIR - CECRI","n":45,"t":"Current affairs","q":"The Comptroller and Auditor General is closely connected with which of the following Committees of Parliament?","o":["The Estimates Committee","The Committee on Public Undertakings","The Public Accounts Committee","All of these"],"k":0,"c":1,"e":"Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 13 (made up)","rn":[],"w":1,"d":13,"saved":false,"note":""},
+{"id":27,"st":"w","pc":"RD-077","slug":"rd-077-fssai-central-food-safety-officer-paper-i-2022","post":"Central Food Safety Officer - Paper I","y":2022,"org":"FSSAI","n":65,"t":"Food safety law","q":"Which five foods have been recognized in India as suitable vehicles for food fortification?","o":["salt, wheat, corn, rice, milk","salt, wheat, rice, milk, oil","salt, milk, oil, sugar, rice","salt, sugar, oil, milk, corn"],"k":1,"c":2,"e":"Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 14 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":14,"saved":false,"note":""},
+{"id":44,"st":"w","pc":"RD-020","slug":"rd-020-coal-india-ltd-management-trainee-systems-2020","post":"Management Trainee (Systems)","y":2020,"org":"Coal India Limited","n":164,"t":"Databases","q":"In Database Management Systems, ACID property refers to:","o":["Authenticity, Consistency, Isolation, and Durability","Atomicity, Confidentiality, Isolation, and Durability","Atomicity, Consistency, Isolation, and Durability","Atomicity, Consistency, Integrity, and Durability"],"k":2,"c":3,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 15 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":15,"saved":false,"note":""},
+{"id":24,"st":"w","pc":"RD-113","slug":"rd-113-csir-clri-junior-secretariat-assistant-paper-i-2026","post":"Junior Secretariat Assistant - Paper I","y":2026,"org":"CSIR - CLRI","n":5,"t":"General aptitude","q":"The ratio of ages of A and B is 3 : 4. After 5 years, the ratio becomes 4 : 5. What is the present age of A?","o":["12","15","20","18"],"k":3,"c":0,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 16 (made up)","rn":[],"w":2,"d":16,"saved":false,"note":""},
+{"id":41,"st":"w","pc":"RD-113","slug":"rd-113-csir-clri-junior-secretariat-assistant-paper-i-2026","post":"Junior Secretariat Assistant - Paper I","y":2026,"org":"CSIR - CLRI","n":40,"t":"General aptitude","q":"The ratio of ages of X and Y is 4 : 5. The sum of their ages is 36. What will be the ratio after 4 years?","o":["5 : 6","6 : 7","5 : 11","10 : 13"],"k":0,"c":1,"e":"Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 17 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":17,"saved":false,"note":""},
+{"id":26,"st":"w","pc":"RD-080","slug":"rd-080-intelligence-bureau-acio-grade-ii-2024","post":"ACIO Grade II","y":2024,"org":"Intelligence Bureau","n":42,"t":"General aptitude","q":"Two numbers are in the ratio 8 : 3. If their sum is 11, then what is the sum of the squares of the two numbers?","o":["93","63","73","83"],"k":1,"c":2,"e":"Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 18 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":18,"saved":false,"note":""},
+{"id":33,"st":"w","pc":"RD-079","slug":"rd-079-intelligence-bureau-acio-grade-ii-2024","post":"ACIO Grade II","y":2024,"org":"Intelligence Bureau","n":42,"t":"General aptitude","q":"The ratio of two numbers is 3 : 8. If their sum is 220, what is the smaller number?","o":["20","120","60","220"],"k":2,"c":3,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 19 (made up)","rn":[],"w":1,"d":19,"saved":false,"note":""},
+{"id":4,"st":"w","pc":"RD-222","slug":"rd-222-nit-delhi-junior-assistant-2024","post":"Junior Assistant","y":2024,"org":"NIT Delhi","n":15,"t":"Reading comprehension","q":"Spot the error from the given options: \"This is / too grave sin / to be / pardoned.\"","o":["pardoned","too grave sin","This is","to be"],"k":3,"c":0,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 20 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":20,"saved":false,"note":""},
+{"id":34,"st":"w","pc":"RD-164","slug":"rd-164-iit-dharwad-junior-superintendent-2025","post":"Junior Superintendent","y":2025,"org":"IIT Dharwad","n":25,"t":"Reading comprehension","q":"Fill in the blank with a suitable option: ________ hour ago, I was at home.","o":["A","An","The","no article needed"],"k":0,"c":1,"e":"Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 21 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":21,"saved":false,"note":""},
+{"id":50,"st":"w","pc":"RD-048","slug":"rd-048-iiser-tirupati-private-secretary-2023","post":"Private Secretary","y":2023,"org":"IISER Tirupati","n":23,"t":"Reading comprehension","q":"My parents prevented me _____ meeting my girlfriend.","o":["to","in","from","with"],"k":1,"c":2,"e":"Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 22 (made up)","rn":[],"w":1,"d":22,"saved":false,"note":""},
+{"id":36,"st":"w","pc":"RD-114","slug":"rd-114-csir-clri-junior-secretariat-assistant-paper-ii-2026","post":"Junior Secretariat Assistant - Paper II","y":2026,"org":"CSIR - CLRI","n":85,"t":"Reading comprehension","q":"Spot the error: While flying over India (A) / we had glimpses of the two sources of her culture (B) / Ganges and Himalayas. (C) / No error (D)","o":["While flying over India","we had glimpses of the two sources of her culture","Ganges and Himalayas.","No error"],"k":2,"c":3,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 23 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":23,"saved":false,"note":""},
+{"id":48,"st":"w","pc":"RD-241","slug":"rd-241-nit-warangal-technician-electrical-2026","post":"Technician (Electrical)","y":2026,"org":"NIT Warangal","n":79,"t":"Electronics and communication","q":"Which of the following devices does NOT belong to the transistor family?","o":["IGBT","MOSFET","BJT","GTO"],"k":3,"c":0,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 24 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":24,"saved":false,"note":""},
+{"id":15,"st":"s","pc":"RD-171","slug":"rd-171-iit-hyderabad-executive-assistant-2023","post":"Executive Assistant","y":2023,"org":"IIT Hyderabad","n":10,"t":"Reasoning","q":"What is the next number of this sequence: 1, 2, 1, 2, 2, 4, 3, 6, 5, 10, 8, 16, 13, 26, 21, 42, ?","o":["34","63","68","44"],"k":0,"c":-1,"e":"Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 25 (made up)","rn":[],"w":1,"d":2,"saved":false,"note":""},
+{"id":47,"st":"s","pc":"RD-001","slug":"rd-001-icar-iari-technician-t-1-2023","post":"Technician (T-1)","y":2023,"org":"ICAR - IARI","n":46,"t":"General aptitude","q":"x varies directly as y and inversely as z. When y = 1.8 and z = 4.5, then x = 2.5. What is the value of x when y = 4.2 and z = 1.25?","o":["21","20","10.5","10"],"k":1,"c":-1,"e":"Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 26 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":4,"saved":false,"note":""},
+{"id":5,"st":"s","pc":"RD-020","slug":"rd-020-coal-india-ltd-management-trainee-systems-2020","post":"Management Trainee (Systems)","y":2020,"org":"Coal India Limited","n":149,"t":"Data structures and algorithms","q":"The following sequence is inserted into a Binary Search Tree: 45, 65, 35, 40, 33, 70, 60, 75, 69. How many nodes are in the Left Subtree (LST) and Right Subtree (RST) of the root node?","o":["LST – 6, RST – 2","LST – 5, RST – 3","LST – 3, RST – 5","LST – 2, RST – 6"],"k":2,"c":-1,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 27 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":6,"saved":false,"note":""},
+{"id":42,"st":"s","pc":"RD-126","slug":"rd-126-isro-icrb-scientist-engineer-sc-mechanical-2025","post":"Scientist/Engineer SC (Mechanical)","y":2025,"org":"ISRO - ICRB","n":21,"t":"Thermal engineering and RAC","q":"The temperature profile for heat conduction through a wall of constant thermal conductivity in presence of a heat source is:","o":["Linear","Parabolic","Logarithmic","Hyperbolic"],"k":3,"c":-1,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 28 (made up)","rn":[],"w":1,"d":8,"saved":false,"note":""},
+{"id":60,"st":"s","pc":"RD-107","slug":"rd-107-railway-recruitment-boards-group-d-level-1-2026","post":"Group D (Level 1)","y":2026,"org":"Railway Recruitment Boards","n":28,"t":"General aptitude","q":"If 7 , 14.2, 21.7 , and x are in proportion, what is the value of x?","o":["46.04","48.08","44.02","50.12"],"k":0,"c":-1,"e":"Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 29 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":10,"saved":false,"note":""},
+{"id":13,"st":"s","pc":"RD-100","slug":"rd-100-ssc-cgl-tier-2-paper-ii-statistics-2025","post":"CGL Tier 2 - Paper II (Statistics)","y":2025,"org":"SSC","n":85,"t":"Statistical inference","q":"Which of the following is NOT considered as a property of a good estimator?","o":["Consistency","Unbiasedness","Efficiency","Correlation"],"k":1,"c":-1,"e":"Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 30 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":12,"saved":false,"note":""},
+{"id":58,"st":"l","pc":"RD-001","slug":"rd-001-icar-iari-technician-t-1-2023","post":"Technician (T-1)","y":2023,"org":"ICAR - IARI","n":16,"t":"Current affairs","q":"From which date is the Goods and Service Tax (GST) operational in India?","o":["1 April 2016","1 July 2017","1 April 2017","1 July 2016"],"k":2,"c":3,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 31 (made up)","rn":[],"w":1,"d":2,"saved":true,"note":""},
+{"id":20,"st":"l","pc":"RD-023","slug":"rd-023-ncsm-bitm-technical-assistant-a-electrical-2026","post":"Technical Assistant A (Electrical)","y":2026,"org":"NCSM - BITM Kolkata","n":25,"t":"Electrical engineering","q":"The substances which have a large number of free electrons and offer a low resistance are called:","o":["Insulators","Inductors","Semi-conductors","Conductors"],"k":3,"c":0,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 32 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":4,"saved":false,"note":""},
+{"id":39,"st":"l","pc":"RD-128","slug":"rd-128-isro-lpsc-technical-assistant-mechanical-2026","post":"Technical Assistant (Mechanical)","y":2026,"org":"ISRO - LPSC","n":19,"t":"Mechanical engineering","q":"________ is the ability of the metal to be pressed or rolled into sheet.","o":["Elasticity","Ductility","Malleability","Tenacity"],"k":0,"c":1,"e":"Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 33 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":6,"saved":false,"note":""},
+{"id":35,"st":"l","pc":"RD-042","slug":"rd-042-iiser-kolkata-assistant-registrar-2022","post":"Assistant Registrar","y":2022,"org":"IISER Kolkata","n":13,"t":"Reading comprehension","q":"Select the correct plural form of 'Bacillus':","o":["Bacilli","Bacils","Bacilluses","Bacills"],"k":1,"c":2,"e":"Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 34 (made up)","rn":[],"w":1,"d":8,"saved":false,"note":""},
+{"id":46,"st":"l","pc":"RD-019","slug":"rd-019-south-eastern-coalfields-ltd-assistant-foreman-electrical-2026","post":"Assistant Foreman (Electrical)","y":2026,"org":"SECL","n":90,"t":"Current affairs","q":"What is the nature of the Chhattisgarh Legislative Assembly (Vidhan Sabha)?","o":["Bicameral (Two Houses)","Unicameral (One House)","Multicameral","Nominated only"],"k":2,"c":3,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 35 (made up)","rn":["Sample note, long enough to run over one line on a phone screen."],"w":1,"d":10,"saved":false,"note":""},
+{"id":45,"st":"l","pc":"RD-039","slug":"rd-039-cbse-junior-assistant-2025","post":"Junior Assistant","y":2025,"org":"CBSE","n":67,"t":"Reading comprehension","q":"Transform as directed: He was too late to hear the last speaker. (Remove 'too')","o":["He was so late that he could hear the last speaker.","He was late and could not hear the last speaker.","He was extremely late to hear the last speaker.","He was so late that he could not hear the last speaker."],"k":3,"c":0,"e":"Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. Sample explanation, not the real one. ","r":"Sample Rules, 1972, Rule 36 (made up)","rn":["Sample note, long enough to run over one line on a phone screen.","Sample note, long enough to run over one line on a phone screen."],"w":1,"d":12,"saved":false,"note":""}];
+const TESTS=[
+{"id":0,"k":"topic","d":0,"m":"practice","s":8,"a":12,"tot":12,"sec":540,"title":"Right to Information"},
+{"id":1,"k":"paper","d":1,"m":"exam","s":31,"a":44,"tot":50,"sec":3240,"title":"Assistant Registrar (LDE)","org":"IIT Jodhpur","slug":"rd-315-iit-jodhpur-assistant-registrar-lde-2023","y":2023},
+{"id":2,"k":"paper","d":2,"m":"exam","s":71,"a":94,"tot":100,"sec":3540,"title":"CGL Tier 1, Shift 12","org":"SSC","slug":"rd-cgl26-s12-ssc-cgl-tier-1-2026-shift-12","y":2026},
+{"id":3,"k":"revision","d":3,"m":"practice","s":14,"a":20,"tot":20,"sec":900,"title":"My mistakes"},
+{"id":4,"k":"paper","d":5,"m":"practice","s":29,"a":48,"tot":50,"sec":2550,"title":"Junior Superintendent (LDE)","org":"IIT Jodhpur","slug":"rd-317-iit-jodhpur-junior-superintendent-lde-2022","y":2022},
+{"id":5,"k":"chapter","d":6,"m":"practice","s":17,"a":25,"tot":25,"sec":1260,"title":"Chapter 5: CCS (Leave) Rules"},
+{"id":6,"k":"paper","d":8,"m":"exam","s":21,"a":29,"tot":30,"sec":1620,"title":"Assistant Registrar","org":"IIT Roorkee","slug":"rd-204-iit-roorkee-assistant-registrar-2026","y":2026},
+{"id":7,"k":"mock","d":9,"m":"exam","s":66,"a":91,"tot":100,"sec":3600,"title":"SSC CGL Tier 1 pattern"},
+{"id":8,"k":"paper","d":11,"m":"exam","s":38,"a":79,"tot":99,"sec":7009,"title":"Superintendent / PA","org":"NIT Delhi","slug":"rd-216-nit-delhi-superintendent-pa-2023","y":2023},
+{"id":9,"k":"topic","d":12,"m":"practice","s":15,"a":25,"tot":25,"sec":1500,"title":"General Financial Rules"},
+{"id":10,"k":"paper","d":14,"m":"exam","s":59,"a":90,"tot":100,"sec":3600,"title":"CGL Tier 1, Shift 1","org":"SSC","slug":"rd-cgl26-s01-ssc-cgl-tier-1-2026-shift-01","y":2026},
+{"id":11,"k":"revision","d":17,"m":"practice","s":11,"a":20,"tot":20,"sec":840,"title":"Weak topics"},
+{"id":12,"k":"paper","d":22,"m":"exam","s":34,"a":57,"tot":69,"sec":4968,"title":"Superintendent","org":"IIT Ropar","slug":"rd-314-iit-ropar-superintendent-2023","y":2023},
+{"id":13,"k":"paper","d":29,"m":"exam","s":55,"a":86,"tot":94,"sec":5700,"title":"Junior Assistant","org":"CBSE","slug":"rd-040-cbse-junior-assistant-2026","y":2026},
+{"id":14,"k":"topic","d":38,"m":"practice","s":12,"a":25,"tot":25,"sec":1380,"title":"Leave rules"},
+{"id":15,"k":"paper","d":47,"m":"exam","s":47,"a":79,"tot":100,"sec":3600,"title":"ACIO Grade II","org":"Intelligence Bureau","slug":"rd-080-intelligence-bureau-acio-grade-ii-2024","y":2024},
+{"id":16,"k":"paper","d":59,"m":"practice","s":33,"a":70,"tot":100,"sec":4320,"title":"Technician (Physics)","org":"NIT Warangal","slug":"rd-242-nit-warangal-technician-physics-2026","y":2026},
+{"id":17,"k":"paper","d":72,"m":"exam","s":31,"a":64,"tot":69,"sec":3900,"title":"Junior Superintendent (Security)","org":"IIT Dharwad","slug":"rd-163-iit-dharwad-junior-superintendent-security-2026","y":2026}];
+const PAUSED=[{"id":0,"k":"paper","title":"CGL Tier 1, Shift 4","org":"SSC","y":2026,"m":"exam","a":38,"tot":100,"left":1330},{"id":1,"k":"topic","title":"Pay, allowances and pay fixation","m":"practice","a":6,"tot":25,"left":null}];
+const WEAK=[["Leave rules",19,44],["General Financial Rules",23,48],["Constitution of India",14,26]];
+const DAILY={"q": "'RTI Week' is celebrated every year during ______.", "o": ["5th–12th April", "5th–12th June", "5th–12th October", "5th–12th December"], "k": 1, "t": "Right to Information", "e": "Sample explanation.", "r": "Sample rule (made up)", "org": "MANIT Bhopal", "post": "Assistant Registrar", "y": 2024, "slug": "rd-215-manit-bhopal-assistant-registrar-2024"};
+
+/* the short names of src/lib/shortName.ts */
+const CODE = {'CGPDTM (IP India)':'CGPDTM','HNB Garhwal University':'HNBGU','University of Hyderabad':'UoH','India Meteorological Department':'IMD','ICFRE - FRI Dehradun':'ICFRE','ICFRE - IFGTB Coimbatore':'ICFRE','NCSM - BITM Kolkata':'BITM','Railway Recruitment Boards':'RRB','KVS and NVS':'KVS','NESTS (EMRS)':'NESTS','IIT (ISM) Dhanbad':'IIT'};
+const code = o => {
+  if (CODE[o]) return CODE[o];
+  for (const [r, c] of [[/^Office of the Chief Comm/, 'CGST'],[/^Sainik School/, 'SAINIK'],[/^Indian Navy/, 'NAVY'],[/^University of Delhi/, 'DU'],[/^RailTel/, 'RailTel'],[/ICAR-IARI|ICAR - IARI/, 'IARI'],[/^DRDO/, 'DRDO'],[/^CSIR/, 'CSIR'],[/^ICAR/, 'ICAR'],[/Krishi Vigyan Kendra/, 'KVK'],[/^Ordnance Factory Badmal/, 'OFBL'],[/NIPER Guwahati/, 'NIPER'],[/^Protection of Plant/, 'PPVFRA'],[/^Pt\. Deendayal/, 'PDUNIPPD'],[/^AIIMS/, 'AIIMS'],[/^Government of Puducherry/, 'PY'],[/^Balmer/, 'BL']]) if (r.test(o)) return c;
+  const m = /\(([A-Z][A-Za-z&]{2,6})\)/.exec(o); if (m && /[A-Z&]{2}/.test(m[1])) return m[1];
+  const head = o.split(/\s[–-]\s|[,(]/)[0].trim(), w = head.split(/[\s.]+/).filter(Boolean);
+  if (/^[A-Z&]{2,7}$/.test(w[0])) return w[0];
+  const init = l => l.filter(x => /^[A-Z]/.test(x) && !/^(The|Ltd|Limited|Co)$/.test(x) || x === 'Limited' && w.length < 4).map(x => x[0]).join('');
+  if (/^Ministry of/.test(o)) return 'Mo' + init(o.split(/\s–\s|\(/)[0].split(' ').slice(2)).slice(0, 3);
+  const s = init(w).slice(0, 4); return s.length > 1 ? s : head.slice(0, 3).toUpperCase();
+};
+{
+const $ = (s, r = document) => r.querySelector(s), f = $('#f'), scr = $('#scr'), sh = $('#sh');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IC = {phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.500h2"/>',home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',layers:'<path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/>',chat:'<path d="M5 5h14v10H10l-4 4v-4H5z"/>',more:'<circle cx="6" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="18" cy="12" r="1.200"/>',book:'<path d="M5 4h9a4 4 0 014 4v12H9a4 4 0 01-4-4z"/><path d="M9 9h5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4.500-6 8-6s7 1.500 8 6"/>',down:'<path d="M6 9l6 6 6-6"/>',right:'<path d="M9 6l6 6-6 6"/>',left:'<path d="M15 6l-6 6 6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',moon:'<path d="M20 14.500A8 8 0 019.500 4a8 8 0 1010.500 10.500z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',flame:'<path d="M12 21c-3.900 0-6.500-2.600-6.500-6.200 0-3.400 2.600-5.500 4-8.800.5 2 1.600 3.200 2.900 3.900.3-1.500 1-3 2.100-4.400 1.600 2.600 2 5.200 2 9.300 0 3.600-1.900 6.200-4.500 6.200z"/>',pause:'<path d="M9 6v12M15 6v12"/>',chart:'<path d="M4 20h16M7 16v-4M12 16V8M17 16v-7"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/>',mark:'<path d="M6 3h12v18l-6-4-6 4z"/>',case:'<rect x="3.500" y="7" width="17" height="12.500" rx="2"/><path d="M9 7V5.500h6V7M3.500 12.500h17"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h8M8 16h8"/>'};
+const ic = (n, z = 18) => `<svg class="i" aria-hidden="true" width="${z}" height="${z}" viewBox="0 0 24 24">${IC[n]}</svg>`;
+const SITE = 'https://ruledesk.in', L = 'ABCD', per = (a, b) => b ? Math.round(a / b * 100) : 0, s1 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const day = d => new Intl.DateTimeFormat('en-IN', {day:'numeric', month:'short'}).format(new Date(Date.now() - d * 864e5)).replace('Sept', 'Sep');
+const mins = s => s >= 3600 ? `${Math.floor(s / 3600)}h${s % 3600 < 60 ? '' : ` ${Math.floor(s % 3600 / 60)}m`}` : `${Math.floor(s / 60)}m`;
+const tone = p => p >= 60 ? 'g1' : p >= 40 ? 'g2' : 'g3';
+const KIND = {topic:'Topic', chapter:'Chapter', mock:'Mock', revision:'Revise'}, KTXT = {topic:'Topic test', chapter:'Chapter test', mock:'Mock test', revision:'Revision test'};
+const box = t => t.k === 'paper' ? code(t.org) : KIND[t.k];
+const from = t => t.k === 'paper' ? `${t.org}, ${t.y}` : KTXT[t.k];
+const sn = x => `<span class="sn">${esc(x)}</span>`;
+
+/* ---------- state ---------- */
+const fresh = () => ({d:'one', view:'study', ps:'most', pm:false, tp:null, mode: innerWidth < 820 ? 'site' : 'computer', dark:false, empty:false,
+  tab:'w', topic:'', paper:'', page:1, sel:null, note:null, draft:'', all:false, test:null, rf:'', rsel:null,
+  st:{}, sv:{}, nt:{}, gone:[], pick:null, daily:null, dq:false, goal:{exam:'SSC CGL 2027', date:new Date(Date.now() + 74 * 864e5).toLocaleDateString('en-CA'), n:20}});
+let S = fresh();
+const isOne = () => S.d === 'one';
+const small = () => innerWidth < 820, isApp = () => S.mode === 'app', ph = () => f.classList.contains('ph'), wide = () => !f.classList.contains('nar');
+const stOf = q => S.st[q.id] ?? q.st, isSv = q => S.sv[q.id] ?? q.saved, noteOf = q => S.nt[q.id] ?? q.note;
+const inTab = t => S.empty ? [] : QS.filter(q => t === 'v' ? isSv(q) : stOf(q) === t).sort((a, b) => a.d - b.d);
+const tests = () => S.empty ? [] : TESTS, paused = () => S.empty ? [] : PAUSED.filter(p => !S.gone.includes(p.id));
+const sum = k => tests().reduce((a, t) => a + t[k], 0);
+const TABS = [['w','To revise'],['s','Skipped'],['l','Learned'],['v','Saved']];
+const today = () => (S.empty ? 0 : 12) + (S.daily != null ? 1 : 0), goalN = () => S.empty && !S.gset ? 20 : S.goal.n;
+const streak = () => S.empty ? (S.daily != null ? 1 : 0) : 4;
+
+/* ---------- a question with its answer ---------- */
+const answer = (q, c = q.c, rev) => {
+  const sv = isSv(q), n = noteOf(q), st = stOf(q), ed = S.note === q.id;
+  return `<div class="q"><p class="meta">${rev ? '' : `${esc(q.t)}${q.w > 1 && st !== 'l' ? `, wrong ${q.w} times` : ''}${st !== 'l' ? '' : S.st[q.id] ? ', marked learned' : ', got it right later'}, last seen ${day(q.d)}`}</p><h2 tabindex="-1">${esc(q.q)}</h2>
+  ${q.o.map((o, i) => `<div class="o ${i === q.k ? 'r' : i === c ? 'f' : ''}"><b>${L[i]}</b><span>${esc(o)}</span>${i === q.k ? `<em>${i === c ? 'Your answer, right' : 'Right answer'}</em>` : i === c ? '<em>Your answer</em>' : ''}</div>`).join('')}
+  <p class="e">${esc(q.e)}</p>
+  <div class="rb"><b>Rule position:</b> ${esc(q.r)}${q.rn.length ? `<ul>${q.rn.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
+  <p class="src">${rev ? '' : `<a href="${SITE}/paper/${q.slug}" target="_blank" rel="noopener">${esc(q.org)}: ${esc(q.post)} ${q.y}, Q${q.n}</a> &nbsp; `}<button data-out="Discussion Desk opens with this question.">Discuss</button></p>
+  ${n && !ed ? `<p class="nt"><b>My note:</b> ${esc(n)}</p>` : ''}
+  ${ed ? `<textarea id="nt" aria-label="My note" maxlength="2000" placeholder="The rule in your own words">${esc(S.draft)}</textarea><div class="ac"><button class="btn pri sm" data-nsave="${q.id}">Save note</button><button class="btn gh sm" data-ncancel>Cancel</button></div>` :
+  `<div class="ac">${rev || S.tab === 'v' ? '' : st === 'l' ? `<button class="btn gh sm" data-learn="${q.id}">Move back to revise</button>` : `<button class="btn grn sm" data-learn="${q.id}">Mark as learned</button>`}<button class="btn sm ${sv ? 'ol' : 'gh'}" data-save="${q.id}" aria-pressed="${sv}">${ic('mark', 15)}${sv ? 'Saved' : 'Save'}</button><button class="btn gh sm" data-note="${q.id}">${n ? 'Edit note' : 'Add a note'}</button></div>`}</div>`;
+};
+/* rows on the left and the answer beside them on a computer; on a phone the answer opens under its row */
+const qlist = (rows, sel, attr, open) => {
+  const cur = rows.find(r => r.id === sel);
+  const html = rows.map(r => `<li class="li"><div class="qw"><button class="row${wide() && r.id === sel ? ' sel' : ''}" ${attr}="${r.id}" ${wide() ? `aria-pressed="${r.id === sel}"` : `aria-expanded="${r.id === sel}"`}>${r.row}</button>${!wide() && r.id === sel ? `<div class="op">${open(r)}</div>` : ''}</div></li>`).join('');
+  return `<div class="split"><div><ul class="card clip">${html}</ul>${rows.after || ''}</div>${wide() ? `<aside id="ans" class="card" aria-label="Answer">${cur ? open(cur) : ''}</aside>` : ''}</div>`;
+};
+
+/* ---------- Dashboard ---------- */
+const act = (t, first) => first && !ph() ? `<span class="btn pri sm">${t}</span>` : `<span class="go">${t}${ic('right', 16)}</span>`;
+const trow = (t, full) => { const p = per(t.s, t.tot); return `<li class="li"><button class="row" data-test="${t.id}" title="${esc(t.title)}, ${esc(from(t))}">${sn(box(t))}<span class="ln g"><b>${esc(t.title)}</b><span>${ph() ? `${t.m === 'exam' ? 'Exam' : 'Practice'}, ${day(t.d)}` : esc(from(t))}</span></span>${full && !ph() ? `<span class="wh g0" style="width:70px">${t.m === 'exam' ? 'Exam' : 'Practice'}</span><span class="wh g0" style="width:62px">${mins(t.sec)}</span>` : ''}<span class="sc">${t.s}${ph() ? '/' : ' / '}${t.tot}</span><span class="pc ${tone(p)}">${p}%</span>${ph() ? '' : `<span class="wh dt">${day(t.d)}</span>`}</button></li>`; };
+const prow = (p, first) => `<li class="li"><button class="row" data-resume="${p.id}">${sn(box(p))}<span class="ln t"><b>${esc(p.title)}</b><span>${ph() ? '' : 'Paused at '}${p.a} of ${p.tot}${ph() && !p.left ? ' done' : ''}${p.left ? `, ${mins(p.left)} left` : ph() ? '' : ', practice'}</span></span>${act('Resume', first)}</button><button class="x" data-disc="${p.id}" aria-label="Discard ${esc(p.title)}">${ph() ? ic('x', 17) : 'Discard'}</button></li>`;
+const todo = one => {
+  const out = [], n = inTab('w').length, r = (b, t, s, a, d) => out.push(first => `<li class="li"><button class="row" ${d}>${sn(b)}<span class="ln t"><b>${t}</b><span>${s}</span></span>${act(a, first)}</button></li>`);
+  paused().forEach(p => out.push(first => prow(p, first)));
+  if (!tests().length) r('Paper', 'Take your first test', 'Pick any paper. Your scores and mistakes show here after it.', 'Papers', 'data-out="The Papers page opens."');
+  if (n) r('Revise', `Your ${s1(n, 'mistake')}`, `${Math.min(20, Math.max(5, n))} questions${ph() ? '' : '. Get one right and it leaves the list.'}`, 'Start', 'data-out="The revision test starts."');
+  if (!S.empty && isApp() && !one) r('Topic', esc(WEAK[0][0]), `${WEAK[0][1]} of ${WEAK[0][2]} right so far`, 'Practise', 'data-out="A test on this topic starts."');
+  const dn = S.daily != null, ok = S.daily === DAILY.k;
+  out.push(() => `<li class="li"><div class="qw"><button class="row" data-dq aria-expanded="${S.dq}">${sn('Today')}<span class="ln t"><b>Question of the day</b><span>${dn ? (ph() ? '' : ok ? 'You got it right. ' : 'Not this time. ') + 'New question at midnight' : S.empty ? (ph() ? '' : 'One question. ') + 'Starts your streak' : (ph() ? '' : 'One question. ') + 'Keeps your streak going'}</span></span>${dn ? `<span class="b6 ${ok ? 'g1' : 'g3'}">${ok ? 'Right' : 'Wrong'}</span>` : `<span class="go">${S.dq ? 'Close' : 'Answer'}${ic(S.dq ? 'down' : 'right', 16)}</span>`}</button>${S.dq ? `<div class="op"><div class="q"><h2>${esc(DAILY.q)}</h2><div role="radiogroup" aria-label="Options">${DAILY.o.map((o, i) => dn ? `<div class="o ${i === DAILY.k ? 'r' : i === S.daily ? 'f' : ''}"><b>${L[i]}</b><span>${esc(o)}</span>${i === DAILY.k ? '<em>Right answer</em>' : i === S.daily ? '<em>Your answer</em>' : ''}</div>` : `<button class="o ${S.pick === i ? 'p' : ''}" role="radio" aria-checked="${S.pick === i}" data-pick="${i}"><b>${L[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>${dn ? `<p class="e">${esc(DAILY.e)}</p><div class="rb"><b>Rule position:</b> ${esc(DAILY.r)}</div>` : `<div class="ac"><button class="btn pri sm" data-check ${S.pick == null ? 'disabled style="opacity:.5"' : ''}>Check answer</button></div>`}<p class="src">From <a href="${SITE}/paper/${DAILY.slug}" target="_blank" rel="noopener">${esc(DAILY.org)}: ${esc(DAILY.post)} ${DAILY.y}</a></p></div></div>` : ''}</div></li>`);
+  if (S.empty && !S.gset) r('Goal', 'Set your exam and daily target', 'The page then counts the days to your exam.', 'Set', 'data-goal');
+  if (!S.empty) r('Paper', 'Take a full paper', 'Under exam time', 'Papers', 'data-out="The Papers page opens."');
+  return `<section class="card clip do"><div class="ch"><h2>What to do now</h2></div><ul>${out.map((x, i) => x(i === 0)).join('')}</ul></section>`;
+};
+const to = v => isOne() ? `data-sec="${v}"` : v === 'progress' ? 'data-out="The Progress page opens."' : `data-go="${v}"`;
+const nums = () => {
+  const p = Math.min(100, per(today(), goalN())), n = inTab('w').length;
+  return `<div class="nums"><div class="day"><span>Today</span><span class="pb"><i class="${p >= 100 ? 'done' : ''}" style="width:${p}%"></i></span><span><b>${today()}</b> of ${goalN()}</span></div>${S.empty ? '' : `<button data-toast="Your best streak is 4 days"><b>${streak()}</b> day streak</button><button ${to('tests')}><b>${tests().length}</b> tests</button><button ${to('progress')}><b>${sum('a')}</b> answered</button><button ${to('progress')}><b>${per(sum('s'), sum('a'))}%</b> right</button><button ${isOne() ? 'data-sec="mistakes"' : 'data-tabgo="w"'}><b>${n}</b> ${n === 1 ? 'mistake' : 'mistakes'}</button>`}</div>`;
+};
+const goalLine = one => { const g = S.goal; if (S.empty && !S.gset) return 'Your tests, scores and mistakes will show here.'; const n = g.date ? Math.round((Date.parse(g.date) - Date.parse(new Date().toLocaleDateString('en-CA'))) / 864e5) : null; return `${g.exam ? `<b>${esc(g.exam)}</b>` : 'No exam set'}${n == null ? '' : n > 0 ? `, ${s1(n, 'day')} to go` : n === 0 ? ', exam today' : ', exam date has passed'}. ${isApp() && !one ? '' : '<button class="il" data-goal>Change</button>'}`; };
+const recent = () => `<section class="card clip"><div class="ch"><h2>Recent tests</h2>${tests().length ? `<button class="lnk" data-go="tests">See all ${tests().length}</button>` : ''}</div>${tests().length ? `<ul>${tests().slice(0, 6).map(t => trow(t)).join('')}</ul>` : '<p class="none">Finish a test and your score shows here.</p>'}</section>`;
+const side = () => {
+  const tr = tests().slice(0, 10).reverse();
+  return `<section class="card clip"><div class="ch"><h2>Weak topics</h2><button class="lnk" data-out="The Progress page opens.">All topics</button></div>${S.empty ? '<p class="none">Answer a few questions and your weakest topics show here.</p>' : `<ul>${WEAK.map(([n, a, b]) => `<li class="li"><button class="row" data-out="A test on this topic starts."><span class="ln"><b>${esc(n)}</b></span><span class="wh g0">${a} of ${b}</span><span class="pc ${tone(per(a, b))}">${per(a, b)}%</span><span class="go">Practise</span></button></li>`).join('')}</ul>`}</section>
+  ${S.empty ? '' : `<section class="card clip"><div class="ch"><h2>Last ${tr.length} scores</h2><span>${day(tr[0].d)} to ${day(tr.at(-1).d)}</span></div><div class="tr">${tr.map(t => { const p = per(t.s, t.tot); return `<button data-test="${t.id}" title="${esc(t.title)}, ${day(t.d)}" aria-label="${esc(t.title)}, ${p}%">${p}<i style="height:${Math.round(p * .7)}px"></i></button>`; }).join('')}</div></section>`}`;
+};
+function dashboard() {
+  const top = `<div class="band"><div class="w"><h1>Hello, Ravi</h1><p>${goalLine()}</p>${nums()}</div></div>`;
+  if (isApp()) return `<div class="w"><p class="stub">Search, Vacancies and Question papers stay here as they are today</p></div><div class="gap" style="height:12px"></div>${top}<div class="w two"><div class="col">${todo()}${recent()}<button class="lnk" data-out="My progress opens.">See my progress by topic${ic('right', 16)}</button><div class="tiles">${[['doc','Question papers','Real exam papers'],['layers','Topic & mock tests','Rules, by subject'],['book','My mistakes','Revise what you missed','m'],['chart','My tests','Scores and history','t'],['case','Vacancies','From Employment News'],['calc','Pay calculator','8th CPC estimate']].map(([i, t, s, g]) => `<button class="card" ${g ? `data-go="${g === 'm' ? 'mistakes' : 'tests'}"` : 'data-out="This page stays as it is today."'}><i>${ic(i, 19)}</i><b>${t}</b><span>${s}</span></button>`).join('')}</div></div></div>`;
+  return `${top}<div class="w two"><div class="col">${todo()}${recent()}</div><div class="col">${side()}</div></div>`;
+}
+
+/* ---------- My tests ---------- */
+function testsPage() {
+  const T = tests(), n = S.all ? T.length : 15, P = paused();
+  const head = `<div class="band hide-h"><div class="w">${isOne() && !isApp() ? `<button class="lnk" style="display:flex;min-height:26px;margin-left:-4px" data-sec="tests">${ic('left', 16)}My study</button>` : ''}<h1>My tests</h1><p>${T.length ? `<b>${T.length}</b> tests, <b>${per(sum('s'), sum('a'))}%</b> right. Press a test to see your answers.` : 'Every test you finish is kept here with your answers.'}</p></div></div>`;
+  return `${head}<div class="w" style="padding-top:14px;padding-bottom:26px"><div class="col">${P.length ? `<section class="card clip do"><div class="ch"><h2>Paused tests</h2></div><ul>${P.map((p, i) => prow(p, i === 0)).join('')}</ul></section>` : ''}
+  ${T.length ? `<section class="card clip"><div class="ch"><h2>Finished tests</h2></div><ul>${T.slice(0, n).map(t => trow(t, true)).join('')}</ul></section>` : `<div class="card emp"><b>No finished tests yet</b>Take any paper and your score shows here.<br><button class="btn pri" data-out="The Papers page opens.">Browse papers</button></div>`}</div>${T.length > n ? `<button class="btn ol full" data-all>Show ${T.length - n} more</button>` : ''}</div>`;
+}
+/* one finished test: the person's own answers */
+const SHOW = 12;
+const revRows = t => { // sample: 12 of the questions, right, wrong and skipped in about the test's own share
+  const w = t.tot - t.s, k = t.tot - t.a, nk = k ? Math.max(1, Math.round(k / t.tot * SHOW)) : 0, nr = Math.min(SHOW - nk - (t.a > t.s ? 1 : 0), Math.round(t.s / t.tot * SHOW));
+  return Array.from({length: SHOW}, (_, i) => { const q = QS[(t.id * 7 + i) % QS.length], m = (i * 5 + t.id) % SHOW, o = m < nr ? 'r' : m < SHOW - nk ? 'w' : 's'; return {id:i, q, o, no: Math.max(i + 1, Math.round((i + .5) / SHOW * t.tot)), c: o === 'r' ? q.k : o === 's' ? -1 : q.c < 0 ? (q.k + 1) % 4 : q.c}; });
+};
+function review() {
+  const t = TESTS[S.test], p = per(t.s, t.tot), all = revRows(t), rows = all.filter(r => !S.rf || r.o === S.rf);
+  if (wide() && !rows.some(r => r.id === S.rsel)) S.rsel = rows[0]?.id ?? null;
+  const LB = {r:['Right','g1'], w:['Wrong','g3'], s:['Skipped','g0']};
+  rows.forEach(r => { r.row = `${sn('Q' + r.no)}<span class="ln"><b style="font-weight:500">${esc(r.q.q)}</b></span><span class="wh ${LB[r.o][1]} b6">${LB[r.o][0]}</span>`; });
+  rows.after = `<p class="fine">Sample: ${rows.length} of the test's ${t.tot} questions are shown here.</p>`;
+  const btn = t.k === 'paper' ? `<a class="btn ol sm" href="${SITE}/paper/${t.slug}" target="_blank" rel="noopener">Open the paper</a>` : `<button class="btn ol sm" data-out="${t.k === 'mock' ? 'The Mock tests page opens.' : 'A new test starts.'}">${t.k === 'mock' ? 'New mock test' : 'Take another'}</button>`;
+  return `<div class="band"><div class="w">${isApp() ? '' : `<button class="lnk" style="display:flex;min-height:26px;margin-left:-4px" ${to('tests')}>${ic('left', 16)}My tests</button>`}<div class="hd"><div><h1>${esc(t.title)}</h1><p>${esc(from(t))}. ${t.m === 'exam' ? 'Exam' : 'Practice'} on ${day(t.d)}, ${mins(t.sec)}</p><p style="margin-top:8px"><b class="${tone(p)}" style="font-size:16px;color:var(--${p >= 60 ? 'ok' : p >= 40 ? 'warn' : 'bad'})">${t.s} of ${t.tot} right, ${p}%</b></p></div>${ph() ? '' : btn}</div></div></div>
+  <div class="w"><div class="tools"><div class="chips">${[['','All',t.tot],['r','Right',t.s],['w','Wrong',t.a - t.s],['s','Skipped',t.tot - t.a]].map(([k, x, n]) => `<button data-rf="${k}" aria-pressed="${S.rf === k}">${x} <span>${n}</span></button>`).join('')}</div></div>${rows.length ? qlist(rows, S.rsel, 'data-rq', r => answer(r.q, r.c, 1)) : '<div class="card emp"><b>None in this test</b></div>'}${ph() ? `<div class="ac" style="margin:0 0 22px">${btn}</div>` : ''}</div>`;
+}
+
+/* ---------- Mistakes ---------- */
+const PER = 20;
+function mistakes() {
+  const base = inTab(S.tab), list = base.filter(q => (!S.topic || q.t === S.topic) && (!S.paper || q.pc === S.paper)), pages = Math.max(1, Math.ceil(list.length / PER));
+  S.page = Math.min(S.page, pages);
+  const rows = list.slice((S.page - 1) * PER, S.page * PER).map(q => ({id:q.id, q, row:`${sn(code(q.org))}<span class="ln"><b style="font-weight:500">${esc(q.q)}</b>${ph() ? `<span>${q.w > 1 && S.tab === 'w' ? `Wrong ${q.w} times, ` : ''}${esc(q.t)}</span>` : ''}</span>${ph() ? '' : `<span class="tp">${esc(q.t)}</span>`}<span class="wh dt">${day(q.d)}</span>`}));
+  if (wide() && !rows.some(r => r.id === S.sel)) S.sel = rows[0]?.id ?? null;
+  const cnt = k => [...base.reduce((m, q) => m.set(k(q), (m.get(k(q)) || 0) + 1), new Map())];
+  const pick = (id, all, v, o) => `<label class="sl"><select id="${id}" aria-label="${all}" class="${v ? 'on' : ''}"><option value="">${all}</option>${o.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${ic('down', 16)}</label>`;
+  const name = pc => { const q = QS.find(x => x.pc === pc); return `${code(q.org)}: ${q.post} ${q.y}`; };
+  const rev = list.length && S.tab !== 'l' ? `<button class="btn pri" data-out="A revision test of these questions starts.">Revise ${Math.min(20, Math.max(5, list.length))} now</button>` : '';
+  rows.after = pages > 1 ? `<div class="pg"><button data-pg="${S.page - 1}" ${S.page < 2 ? 'disabled' : ''}>Previous</button><span>Page ${S.page} of ${pages}</span><button data-pg="${S.page + 1}" ${S.page >= pages ? 'disabled' : ''}>Next</button></div>` : '';
+  const EM = {w:S.empty ? ['No mistakes yet','Questions you get wrong in any test come here.'] : ['Nothing left to revise','Every mistake is cleared.'], s:['No skipped questions',''], l:['Nothing learned yet','Questions you clear or mark as learned come here.'], v:['No saved questions','Press Save on any question to keep it here with your note.']}[S.tab], none = base.length ? '<div class="card emp"><b>No question matches this</b>Try another topic or paper.<br><button class="btn ol" data-nofil>Clear filters</button></div>' : `<div class="card emp"><b>${EM[0]}</b>${EM[1]}<br><button class="btn pri" data-out="The Papers page opens.">Browse papers</button></div>`;
+  return `<div class="band hide-h"><div class="w">${isOne() && !isApp() ? `<button class="lnk" style="display:flex;min-height:26px;margin-left:-4px" data-sec="mistakes">${ic('left', 16)}My study</button>` : ''}<div class="hd"><div><h1>Mistakes</h1><p>${ph() ? 'Press a question to see the answer and rule.' : 'Press a question to see the answer and the rule. Get it right in a revision test and it moves out.'}</p></div>${ph() ? '' : rev}</div></div></div>
+  <div class="w"><div class="tools"><div class="chips">${TABS.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${S.tab === k}">${t} <span>${inTab(k).length}</span></button>`).join('')}</div>${base.length > 1 ? pick('ft', 'All topics', S.topic, cnt(q => q.t).sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, `${t} (${n})`])) + pick('fp', 'All papers', S.paper, cnt(q => q.pc).map(([c, n]) => [c, `${name(c)} (${n})`]).sort((a, b) => a[1].localeCompare(b[1]))) : ''}${ph() && rev ? rev.replace('btn pri', 'btn pri full').replace('full"', 'full" style="margin:0"') : ''}</div>
+  ${rows.length ? qlist(rows, S.sel, 'data-q', r => answer(r.q)) : none + '<div class="gap"></div>'}</div>`;
+}
+
+/* ---------- the one page: Dashboard, Mistakes, Revision, Progress, My tests ---------- */
+const SECS = [['dashboard','Dashboard'],['mistakes','Mistakes'],['revision','Revision'],['progress','Progress'],['tests','My tests']], FIRST = 5;
+/* sample progress: the days come from the sample tests, so every number agrees with the lists */
+const wkd = d => (new Date(Date.now() - d * 864e5).getDay() + 6) % 7;
+const dayN = d => S.empty ? (d === 0 && S.daily != null ? 1 : 0) : TESTS.filter(t => t.d === d).reduce((a, t) => a + t.a, 0) + (d === 0 && S.daily != null ? 1 : 0);
+const TOPICS = [['General aptitude','Aptitude',140,96,11,2,6],['Reading comprehension','English',121,88,6,2,-3],['Current affairs','General awareness',104,61,14,1,4],['Conditions of service','Service rules',78,47,5,2,8],['Right to Information','Acts and rules',66,52,2,0,5],['Computer awareness','Computers',52,33,4,5,0],['General Financial Rules','Service rules',48,23,7,14,-6],['Leave rules','Service rules',44,19,3,6,null],['Pay, allowances and pay fixation','Service rules',41,24,5,8,3],['Travelling allowance','Service rules',33,21,1,9,null],['Constitution of India','General awareness',26,14,2,11,null],['Labour laws and social security','Acts and rules',15,9,0,17,null]]
+  .map(([t, g, a, s, sk, d, up], i) => ({id:i, t, g, a, s, sk, d, up}));
+const level = p => p >= 75 ? ['Strong','g1'] : p >= 50 ? ['Getting there','gb'] : ['Needs work','g3'];
+
+const head = (id, p, right = '') => `<div class="sech"><div><h2>${SECS.find(x => x[0] === id)[1]}</h2><p>${p}</p></div>${right}</div>`;
+const allRow = (v, t) => `<li class="li"><button class="more" data-go="${v}">${t}${ic('right', 16)}</button></li>`;
+const mrow = q => `${sn(code(q.org))}<span class="ln"><b style="font-weight:500">${esc(q.q)}</b>${ph() ? `<span>${q.w > 1 && S.tab === 'w' ? `Wrong ${q.w} times, ` : ''}${esc(q.t)}</span>` : ''}</span>${ph() ? '' : `<span class="tp">${esc(q.t)}</span>`}<span class="wh dt">${day(q.d)}</span>`;
+const trend = () => { const tr = tests().slice(0, 10).reverse(); return tr.length ? `<section class="card clip"><div class="ch"><h2>Last ${tr.length} scores</h2><span>${day(tr[0].d)} to ${day(tr.at(-1).d)}</span></div><div class="tr">${tr.map(t => { const p = per(t.s, t.tot); return `<button data-test="${t.id}" title="${esc(t.title)}, ${day(t.d)}" aria-label="${esc(t.title)}, ${p}%">${p}<i style="height:${Math.round(p * .7)}px"></i></button>`; }).join('')}</div></section>` : ''; };
+
+const secDash = () => `<div class="band"><div class="w"><h1>Hello, Ravi</h1><p>${goalLine(true)}</p>${nums()}</div></div><div class="w two last"><div class="col">${todo(true)}</div><div class="col">${trend()}</div></div>`;
+
+function secMistakes() {
+  const l = inTab(S.tab), rows = l.slice(0, FIRST), T = {w:'to revise', s:'skipped', l:'learned', v:'saved'}[S.tab];
+  const EM = {w:S.empty ? 'No mistakes yet. Questions you get wrong in any test come here.' : 'Nothing left to revise. Every mistake is cleared.', s:'No skipped questions.', l:'Nothing learned yet. Questions you clear or mark as learned come here.', v:'No saved questions. Press Save on any question to keep it here.'}[S.tab];
+  return `<div class="w">${head('mistakes', S.empty ? 'Questions you get wrong come here with the rule.' : 'Press a question to see the answer and the rule.')}
+  ${S.empty ? '' : `<div class="chips" style="margin-bottom:10px">${TABS.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${S.tab === k}">${t} <span>${inTab(k).length}</span></button>`).join('')}</div>`}
+  ${rows.length ? `<ul class="card clip">${rows.map(q => `<li class="li"><div class="qw"><button class="row" data-q="${q.id}" aria-expanded="${S.sel === q.id}">${mrow(q)}</button>${S.sel === q.id ? `<div class="op">${answer(q)}</div>` : ''}</div></li>`).join('')}${l.length > FIRST ? allRow('mistakes', `See all ${l.length} ${T}`) : ''}</ul>` : `<p class="card none">${EM}</p>`}</div>`;
+}
+
+function secRevision() {
+  const w = inTab('w').length, s = inTab('s').length, v = inTab('v').length, weak = S.empty ? [] : WEAK;
+  const M = [['Wrong','My mistakes','Wrong ones first, then skipped. Get one right and it leaves the list.',`${w} wrong, ${s} skipped`,w + s,'No mistakes to revise yet.'],
+    ['Weak','Weak topics','New questions from the topics where you score lowest.',`${s1(weak.length, 'topic')}`,weak.length ? 50 : 0,'Answer a few more questions first.'],
+    ['Mixed','Mixed revision','Half from your mistakes, half from your weak topics.','Mistakes and weak topics',w + s || weak.length ? 50 : 0,'Take a practice test first.'],
+    ['Saved','Saved questions','The questions you saved, with your own notes.',`${v} saved`,v,'Save questions to revise them here.']];
+  const sizes = n => [...new Set([10, 20, 30].map(x => Math.max(5, Math.min(x, n))))];
+  return `<div class="w">${head('revision', 'Short tests from your own record, no negative marks. Pick how many questions.')}
+  <div class="two in"><section class="card clip do"><div class="ch"><h2>Start a revision test</h2><span>Questions</span></div><ul>${M.map(([b, t, long, short, n, none]) => `<li class="li"><div class="row still">${sn(b)}<span class="ln t"><b>${t}</b><span>${n ? (ph() ? short : long) : none}</span></span>${n ? `<span class="szs">${sizes(n).map(z => `<button data-out="A ${z} question revision test starts: ${t.toLowerCase()}." aria-label="${t}, ${z} questions">${z}</button>`).join('')}</span>` : ''}</div></li>`).join('')}</ul></section>
+  ${weak.length ? `<section class="card clip do"><div class="ch"><h2>One weak topic</h2></div><ul>${weak.map(([n, a, b]) => `<li class="li"><div class="row still"><span class="ln t"><b>${esc(n)}</b><span>${a} of ${b} right, <span class="${tone(per(a, b))} b6">${per(a, b)}%</span></span></span><button class="go" data-out="10 of your mistakes in ${esc(n)} start as a test.">Mistakes</button><button class="go" data-out="A test of 20 questions on ${esc(n)} starts.">Practise</button></div></li>`).join('')}</ul></section>` : ''}</div></div>`;
+}
+
+function secProgress() {
+  if (S.empty) return `<div class="w">${head('progress', 'Your scores topic by topic.')}<p class="card none">Nothing to show yet. Finish a practice test and your progress shows here.</p></div>`;
+  const days = Array.from({length:84}, (_, i) => dayN(83 - i)), act = days.filter(Boolean).length, mx = Math.max(...days);
+  const wks = Array.from({length:12}, (_, i) => { const e = wkd(0) + 7 * (10 - i) + 1, to = i === 11 ? 0 : e, from = wkd(0) + 7 * (11 - i); let a = 0, s = 0; TESTS.forEach(t => { if (t.d <= from && t.d >= to) { a += t.a; s += t.s; } }); return {a, s, d:from}; }), mw = Math.max(...wks.map(x => x.a));
+  const sh = n => !n ? 0 : n / mx < .34 ? 1 : n / mx < .67 ? 2 : 3, a = sum('a') + (S.daily != null ? 1 : 0), r = sum('s') + (S.daily === DAILY.k ? 1 : 0);
+  const T = [...TOPICS]; if (S.ps === 'weak') T.sort((x, y) => per(x.s, x.a) - per(y.s, y.a)); if (S.ps === 'recent') T.sort((x, y) => x.d - y.d);
+  const n = S.pm ? T.length : FIRST;
+  return `<div class="w">${head('progress', `<b>${a}</b> answered, <b>${r}</b> right, <b>${per(r, a)}%</b>. You practised on <b>${act}</b> of the last 84 days.`)}
+  <div class="half"><section class="card clip"><div class="ch"><h2>Questions per week</h2><span class="key"><i style="background:var(--b1)"></i>Right <i style="background:var(--b2)"></i>Wrong</span></div><div class="wk" role="img" aria-label="Questions answered in each of the last 12 weeks: ${wks.map(x => x.a).join(', ')}">${wks.map(x => `<div title="Week of ${day(x.d)}: ${x.a} answered, ${per(x.s, x.a)}% right">${x.a || ''}<i style="height:${x.a ? Math.max(4, Math.round(x.a / mw * 74)) : 2}px"><u style="height:${per(x.s, x.a)}%"></u></i></div>`).join('')}</div><p class="ax"><span>${day(wks[0].d)}</span><span>This week</span></p></section>
+  <section class="card clip"><div class="ch"><h2>Practice calendar</h2><span>Last 12 weeks</span></div><div class="cal" role="img" aria-label="You practised on ${act} of the last 84 days">${days.map((x, i) => `<i class="c${sh(x)}" title="${day(83 - i)}: ${x} answered"></i>`).join('')}</div><p class="ax"><span>Darker means more questions that day</span></p></section></div>
+  <section class="card clip" style="margin-top:14px"><div class="ch ct"><h2>By topic</h2><div class="chips sml">${[['most','Most practised'],['weak','Weakest first'],['recent','Recent']].map(([k, t]) => `<button data-ps="${k}" aria-pressed="${S.ps === k}">${t}</button>`).join('')}</div></div><ul>${T.slice(0, n).map(t => { const p = per(t.s, t.a), [lv, c] = level(p), on = S.tp === t.id; return `<li class="li"><div class="qw"><button class="row" data-tp="${t.id}" aria-expanded="${on}"><span class="ln"><b>${esc(t.t)}</b>${ph() ? `<span><span class="${c} b6">${lv}</span>, ${t.s} of ${t.a}</span>` : ''}</span>${ph() ? '' : `<span class="tp">${t.g}</span><span class="lv ${c} b6">${lv}</span>`}<span class="mb" aria-hidden="true"><i class="${c}" style="width:${p}%"></i></span>${ph() ? '' : `<span class="sc">${t.s} / ${t.a}</span>`}<span class="pc">${p}%</span>${ic(on ? 'down' : 'right', 16)}</button>${on ? `<div class="op tpo"><p>${t.up ? `<b class="${t.up > 0 ? 'g1' : 'g3'}">${Math.abs(t.up)} points ${t.up > 0 ? 'up' : 'down'} in the last 2 weeks.</b> ` : ''}${t.sk} skipped, last practised ${day(t.d)}.</p><div class="ac"><button class="btn pri sm" data-out="A test on ${esc(t.t)} starts.">Practise</button><button class="btn gh sm" data-topic="${esc(t.t)}">Mistakes</button><button class="btn gh sm" data-out="The topic test on ${esc(t.t)} opens.">Topic test</button></div></div>` : ''}</div></li>`; }).join('')}${S.pm ? '' : `<li class="li"><button class="more" data-pm>See all ${T.length} topics${ic('down', 16)}</button></li>`}</ul></section></div>`;
+}
+
+const secTests = () => { const T = tests(); return `<div class="w">${head('tests', T.length ? `<b>${T.length}</b> tests, <b>${per(sum('s'), sum('a'))}%</b> right. Press a test to see your answers.` : 'Every test you finish is kept here with your answers.')}
+  ${T.length ? `<ul class="card clip">${T.slice(0, FIRST).map(t => trow(t, true)).join('')}${T.length > FIRST ? allRow('tests', `See all ${T.length} tests`) : ''}</ul>` : `<p class="card none">No finished tests yet. Take any paper and your score shows here.</p>`}</div>`; };
+
+const study = () => [secDash, secMistakes, secRevision, secProgress, secTests].map((fn, i) => `<section class="sec" data-s="${SECS[i][0]}" aria-label="${SECS[i][1]}">${fn()}</section>`).join('');
+
+/* App, Home tab: the lists on top stay, then the numbers and the way in to My study */
+const TILES = [['doc','Question papers','Real exam papers'],['layers','Topic & mock tests','Rules, by subject'],['book','My mistakes','Revise what you missed','mistakes'],['chart','My tests','Scores and history','tests'],['case','Vacancies','From Employment News'],['calc','Pay calculator','8th CPC estimate']];
+const appHome = () => `<div class="w"><p class="stub">Search, Vacancies and Question papers stay here as they are today</p></div><div class="gap" style="height:12px"></div><div class="band"><div class="w"><h1>Hello, Ravi</h1><p>${goalLine(true)}</p>${nums()}<button class="btn pri full" data-sec="dashboard">Open My study${ic('right', 16)}</button></div></div><div class="w" style="padding-top:14px;padding-bottom:26px"><div class="tiles">${TILES.map(([i, t, s, g]) => `<button class="card" ${g ? `data-sec="${g}"` : 'data-out="This page stays as it is today."'}><i>${ic(i, 19)}</i><b>${t}</b><span>${s}</span></button>`).join('')}</div></div>`;
+
+/* ---- tabs that follow the scroll, and go to a section when pressed ---- */
+let lock = 0, atSec = 'dashboard';
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const under = () => { const b = $('.sub', scr); return b ? b.getBoundingClientRect().height + (parseFloat(getComputedStyle(b).top) || 0) : 0; };
+const mark = id => { if (id === atSec && $(`.sub [data-sec="${id}"][aria-current]`, scr)) return; atSec = id; scr.querySelectorAll('.sub [data-sec]').forEach(b => b.dataset.sec === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); if (S.d === 'one' && S.view === 'study') hash(); };
+function spy() {
+  if (S.view !== 'study' || S.d !== 'one' || lock) return;
+  const top = scr.getBoundingClientRect().top + under(), line = top + (scr.clientHeight - under()) * .3, l = [...scr.querySelectorAll('.sec')];
+  let id = 'dashboard'; for (const s of l) if (s.getBoundingClientRect().top <= line) id = s.dataset.s;
+  if (scr.scrollTop > 0 && scr.scrollTop + scr.clientHeight >= scr.scrollHeight - 2) id = 'tests';
+  mark(id);
+}
+function toSec(id, now) {
+  if (S.view !== 'study') { S.view = 'study'; S.sel = S.note = null; sh.hidden = true; draw(true); now = true; }
+  const e = $(`.sec[data-s="${id}"]`, scr), y = id === 'dashboard' ? 0 : scr.scrollTop + e.getBoundingClientRect().top - scr.getBoundingClientRect().top - under();
+  mark(id); clearTimeout(lock); lock = setTimeout(() => { lock = 0; }, now || still() ? 120 : 1200);
+  scr.scrollTo?.({top:y, behavior:now || still() ? 'auto' : 'smooth'});
+}
+scr.addEventListener('scroll', spy, {passive:true});
+for (const n of ['wheel', 'touchstart']) scr.addEventListener(n, () => { clearTimeout(lock); lock = 0; }, {passive:true});
+scr.addEventListener('scrollend', () => { if (lock) { clearTimeout(lock); lock = setTimeout(() => { lock = 0; }, 60); } });
+
+/* ---------- header, tabs, drawing ---------- */
+const logo = `<span class="mk"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16l-7-4-7 4z" fill="#fff"/><path d="M9 9.500l2 2 4-4" fill="none" stroke="#1d4ed8" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+const VIEWS = ['study', 'home', 'dashboard', 'tests', 'mistakes'];
+function chrome() {
+  const V = S.view, cur = V === 'review' ? 'tests' : V === 'study' ? atSec : V, full = V !== 'study' && V !== 'home';
+  const sub = `<nav class="sub" aria-label="My study"><div class="w">${SECS.map(([v, t]) => `<button ${isOne() ? `data-sec="${v}"` : v === 'revision' || v === 'progress' ? `data-out="${t} is its own page on the live site."` : `data-go="${v}"`} ${v === cur ? 'aria-current="true"' : ''}>${t}</button>`).join('')}</div></nav>`;
+  const bar = t => `<div class="abar">${t}</div>`, brand = bar(`${logo}<span>RuleDesk<span style="color:var(--brand)">.in</span></span>`), bk = d => `<button ${d} aria-label="Back">${ic('left', 22)}</button>`;
+  if (isApp() && isOne()) return V === 'home' ? brand : full ? bar(bk(`data-sec="${V === 'mistakes' ? 'mistakes' : 'tests'}"`) + (V === 'review' ? 'Your answers' : V === 'tests' ? 'My tests' : 'Mistakes')) : bar('My study') + sub;
+  if (isApp()) return V === 'dashboard' ? brand : bar((V === 'mistakes' ? '' : bk(`data-go="${V === 'review' ? 'tests' : 'dashboard'}"`)) + (V === 'review' ? 'Your answers' : V === 'tests' ? 'My tests' : 'Mistakes'));
+  return `<div class="strip">${ic('phone', 16)}<span>RuleDesk Android app is releasing soon on Google Play Store</span></div><header><div class="w"><button class="logo" data-out="The Home page opens.">${logo}<span style="text-align:left"><b>RuleDesk.in</b><small>The rule behind every answer</small></span></button><nav class="top" aria-label="Main">${['Papers','Topics & concepts','Mock tests','Discussion Desk','Pay calculator','Vacancies'].map(t => `<button data-out="This page stays as it is today.">${t}</button>`).join('')}</nav><div class="acct"><button class="on" ${isOne() ? 'data-sec="dashboard"' : 'data-go="dashboard"'} aria-label="Dashboard">${ph() ? ic('user', 20) : 'Dashboard'}</button>${ph() ? '' : '<button class="out" data-out="Log out works as it does today.">Log out</button>'}<button id="night" aria-label="Switch between day and night mode">${ic(S.dark ? 'sun' : 'moon', 19)}</button></div></div></header>${sub}`;
+}
+const seg = (id, l) => { $('#' + id).innerHTML = l.map(([k, t, on]) => `<button data-${id}="${k}" aria-pressed="${on}">${t}</button>`).join(''); };
+function draw(top) {
+  const framed = !small() && S.mode !== 'computer', W = framed ? 390 : innerWidth, y = scr.scrollTop;
+  $('#stage').className = framed ? 'framed' : '';
+  f.className = [W < 1100 ? 'nar' : '', W < 700 ? 'ph' : '', isApp() ? 'app' : '', S.dark ? 'dark' : '', isOne() ? 'one' : ''].join(' ');
+  if (S.view === 'review' && S.empty) S.view = 'tests';
+  if (isOne() ? S.view === 'dashboard' || S.view === 'home' && !isApp() : S.view === 'study' || S.view === 'home') S.view = isOne() ? 'study' : 'dashboard';
+  if (top) atSec = 'dashboard';
+  scr.innerHTML = chrome() + `<main>${({study, home:appHome, review, tests:testsPage, mistakes, dashboard})[S.view]()}</main>`;
+  scr.scrollTop = top ? 0 : y;
+  const A = isApp(), O = isOne(), T = A ? [[O ? 'home' : 'dashboard','home','Home'],['','doc','Papers'],['','layers','Topics'],O ? ['study','chart','My study'] : ['mistakes','book','Mistakes'],['','user','Me']] : [['','home','Home'],['','doc','Papers'],['','layers','Topics'],['','chat','Discuss'],['','more','More']];
+  const now = !A ? '' : O ? (S.view === 'home' ? 'home' : 'study') : S.view;
+  $('#tab').innerHTML = T.map(([v, i, t]) => `<button ${v === 'study' ? 'data-sec="dashboard"' : v ? `data-go="${v}"` : `data-out="${A && t === 'Me' && O ? 'My tests and My progress in Me open the same sections of My study.' : 'This page stays as it is today.'}"`} ${v && v === now || A && !O && t === 'Me' && (S.view === 'tests' || S.view === 'review') ? 'aria-current="page"' : ''}><i>${ic(i, 21)}</i>${t}</button>`).join('');
+  seg('ver', [['one', small() ? 'New' : 'One page (new)', O], ['live', small() ? 'Today' : 'Live today', !O]]);
+  seg('who', [['0', small() ? 'Sample' : 'Sample student', !S.empty], ['1', small() ? 'New user' : 'New user', S.empty]]);
+  seg('size', small() ? [['site', 'Site', S.mode !== 'app'], ['app', 'App', A]] : [['computer', 'Computer', S.mode === 'computer'], ['site', 'Phone', S.mode === 'site'], ['app', 'App', A]]);
+}
+let last = null, tt;
+function sheet(title, html) { last = document.activeElement; sh.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="st"><span>${esc(title)}</span><button data-close aria-label="Close">${ic('x', 22)}</button></div><div class="sb">${html}</div></div>`; sh.hidden = false; ($('.sb input,.sb .btn', sh) || $('[data-close]', sh)).focus(); }
+const shut = () => { sh.hidden = true; if (last?.isConnected) last.focus(); };
+const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 2400); };
+const hash = () => { try { history.replaceState(null, '', `#${S.d}-${S.view === 'study' ? atSec : S.view === 'review' ? 'alltests' : 'all' + S.view}`); } catch {} };
+const go = v => { S.view = v; S.note = null; sh.hidden = true; hash(); draw(true); };
+/* redraw in place and put the keyboard back where it was */
+const again = q => { const at = () => q && $(q, scr)?.getBoundingClientRect().top, y = at(); draw(); const n = at(); if (y != null && n != null) scr.scrollTop += n - y; if (q) $(q, scr)?.focus({preventScroll:true}); if (isOne() && S.view === 'study') spy(); };
+
+document.addEventListener('click', e => {
+  if (e.target === sh) return shut();
+  const t = e.target.closest('button,a'); if (!t || t.disabled) return;
+  const d = t.dataset, has = k => k in d;
+  if (has('sec')) return toSec(d.sec);
+  if (has('ps')) { S.ps = d.ps; S.tp = null; return again(`[data-ps=${d.ps}]`); }
+  if (has('pm')) { S.pm = true; return again(); }
+  if (has('tp')) { const id = +d.tp; S.tp = S.tp === id ? null : id; return again(`[data-tp="${id}"]`); }
+  if (has('topic')) { S.tab = 'w'; S.topic = d.topic; S.paper = ''; S.page = 1; S.sel = null; return go('mistakes'); }
+  if (has('go')) { if (isOne() && d.go === 'mistakes') { S.topic = S.paper = ''; S.page = 1; } if (isOne()) S.sel = null; return go(d.go); }
+  if (has('out')) return toast(d.out);
+  if (has('toast')) return toast(d.toast);
+  if (has('ver')) { S.d = d.ver; S.note = S.sel = null; S.view = 'study'; hash(); draw(true); return $(`[data-ver=${d.ver}]`).focus(); }
+  if (has('who')) { S.empty = d.who === '1'; S.dq = false; S.daily = S.pick = S.note = null; S.tab = 'w'; S.topic = S.paper = ''; S.tp = null; S.pm = false; S.ps = 'most'; S.sel = null; sh.hidden = true; draw(true); return $(`[data-who="${d.who}"]`).focus(); }
+  if (has('size')) { S.mode = d.size; sh.hidden = true; if (!wideMode()) S.sel = S.rsel = null; draw(true); return $(`[data-size=${d.size}]`).focus(); }
+  if (has('close')) return shut();
+  if (t.id === 'night') { S.dark = !S.dark; return again('#night'); }
+  if (has('tabgo')) { S.tab = d.tabgo; S.topic = S.paper = ''; S.page = 1; S.sel = null; return go('mistakes'); }
+  if (has('tab')) { S.tab = d.tab; S.topic = S.paper = ''; S.page = 1; S.sel = S.note = null; return again(`[data-tab=${d.tab}]`); }
+  if (has('q')) { const id = +d.q; S.note = null; S.sel = (!wide() || S.view === 'study') && S.sel === id ? null : id; return again(`[data-q="${id}"]`); }
+  if (has('rq')) { const id = +d.rq; S.note = null; S.rsel = !wide() && S.rsel === id ? null : id; return again(`[data-rq="${id}"]`); }
+  if (has('rf')) { S.rf = d.rf; S.rsel = null; return again(`[data-rf="${d.rf}"]`); }
+  if (has('test')) { S.test = +d.test; S.rf = ''; S.rsel = null; return go('review'); }
+  if (has('all')) { S.all = true; return again(); }
+  if (has('nofil')) { S.topic = S.paper = ''; return again('#ft'); }
+  if (has('pg')) { S.page = +d.pg; S.sel = null; return draw(true); }
+  if (has('learn')) { const q = QS.find(x => x.id === +d.learn), now = stOf(q) === 'l'; S.st[q.id] = now ? 'w' : 'l'; S.sel = null; toast(now ? 'Back in To revise' : 'Moved to Learned'); return again('[data-q]'); }
+  if (has('save')) { const q = QS.find(x => x.id === +d.save), v = !isSv(q); S.sv[q.id] = v; if (!v) S.nt[q.id] = ''; toast(v ? 'Saved' : 'Removed from Saved'); return again(`[data-save="${q.id}"]`); }
+  if (has('note')) { S.note = +d.note; S.draft = noteOf(QS.find(x => x.id === S.note)); return again('#nt'); }
+  if (has('ncancel')) { const id = S.note; S.note = null; return again(`[data-note="${id}"]`); }
+  if (has('nsave')) { const id = +d.nsave; S.nt[id] = S.draft.trim(); S.sv[id] = true; S.note = null; toast('Note saved'); return again(`[data-note="${id}"]`); }
+  if (has('dq')) { S.dq = !S.dq; return again('[data-dq]'); }
+  if (has('pick')) { S.pick = +d.pick; return again(`[data-pick="${S.pick}"]`); }
+  if (has('check')) { S.daily = S.pick; return again('[data-dq]'); }
+  if (has('resume')) return toast('The paused test opens where you stopped.');
+  if (has('disc')) { const p = PAUSED[+d.disc]; return sheet('Discard this paused test?', `<p>${esc(p.title)}: your ${s1(p.a, 'answer')} in it will not be kept.</p><div class="ac"><button class="btn pri sm" data-close>Keep it</button><button class="btn gh sm" data-drop="${p.id}">Discard</button></div>`); }
+  if (has('drop')) { S.gone.push(+d.drop); sh.hidden = true; draw(); return toast('Discarded'); }
+  if (has('goal')) { const g = S.empty && !S.gset ? {exam:'', date:'', n:20} : S.goal; return sheet('My goal', `<form id="gf"><label>Exam you are preparing for<input class="in" id="g1" maxlength="120" placeholder="UPSC EPFO Enforcement Officer" value="${esc(g.exam)}"></label><label>Exam date<input class="in" id="g2" type="date" value="${esc(g.date)}"></label><label>Questions a day<input class="in" id="g3" type="number" min="5" max="500" step="5" value="${g.n}"></label><button class="btn pri">Save goal</button></form>`); }
+});
+const wideMode = () => S.mode === 'computer' && innerWidth >= 1100;
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id !== 'gf') return; S.goal = {exam:$('#g1').value.trim(), date:$('#g2').value, n:Math.min(500, Math.max(5, +$('#g3').value || 20))}; S.gset = true; sh.hidden = true; draw(); toast('Goal saved'); });
+document.addEventListener('input', e => { if (e.target.id === 'nt') S.draft = e.target.value; });
+document.addEventListener('change', e => { const k = {ft:'topic', fp:'paper'}[e.target.id]; if (!k) return; S[k] = e.target.value; S.page = 1; S.sel = null; again('#' + e.target.id); });
+document.addEventListener('keydown', e => {
+  if (sh.hidden) return;
+  if (e.key === 'Escape') return shut();
+  if (e.key === 'Tab') { const a = [...sh.querySelectorAll('button,a,input')], i = a.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === a.length - 1) { e.preventDefault(); a[e.shiftKey ? a.length - 1 : 0].focus(); } }
+});
+let rw = innerWidth;
+addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; if (small() && S.mode === 'computer') S.mode = 'site'; draw(); });
+const read = () => { const [d, v = ''] = location.hash.slice(1).split('-'); if (!['one', 'live'].includes(d)) return; S.d = d; if (SECS.some(x => x[0] === v)) { S.view = d === 'one' ? 'study' : v; if (d === 'one') return v; } else if (VIEWS.includes(v.slice(3))) S.view = v.slice(3); };
+const open = () => { const v = read(); draw(true); if (v && v !== 'dashboard') toSec(v, true); };
+addEventListener('hashchange', open);
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({v:2, S}));
+const start = d => { if (d?.v === 2) { S = {...fresh(), ...d.S}; draw(true); } else open(); };
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>

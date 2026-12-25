@@ -1,0 +1,22 @@
+name: Draft check (branch only)
+# Temporary: opens a design draft with made-up data in a real browser. Never merged.
+on:
+  push:
+    branches: [one-page-draft-check]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: |
+          mkdir -p out
+          node .github/check/draft.mjs 2>&1 | tee out/check.log
+          cd out && git init -q -b one-page-draft-output
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "check of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" one-page-draft-output

@@ -1,0 +1,6 @@
+[
+  'REAL 500 /rest/v1/rpc/home_data {"code":"57014","details":null,"hint":null,"message":"canceling statement due to statement timeout"}',
+  'REAL 401 /rest/v1/app_settings {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT SELECT ON public.app_settings TO anon;","message":"permission denied for table app_settings"}',
+  'REFUSED POST /rest/v1/rpc/log_search',
+  'REFUSED POST /rest/v1/rpc/custom_tests_live'
+]

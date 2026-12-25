@@ -377,7 +377,7 @@ h1, h2, h3, h4 { text-wrap: balance; font-family: var(--font-display); letter-sp
 }
 section:first-child > .nl-gh { border-top: 0; }
 .nl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
-.nl-more { display: none; width: 100%; margin-top: 8px; }
+.nl-more { display: none; width: 100%; margin: 8px 0 20px; }
 .nl-grid .nl-row { height: 48px; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); }
 .nl-grid .nl-row:hover { border-color: var(--brand); background: var(--brand-soft); }
 

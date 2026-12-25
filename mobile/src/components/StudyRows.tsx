@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { minutes, pct, scoreColor, shortDate, type MyTest, type PausedRowT } from '../lib/myTests';
 import { supabase } from '../lib/supabase';
-import { C, F } from '../lib/theme';
+import { C, F, R, SOFT } from '../lib/theme';
 import { openPaused } from './PausedTests';
 import { Icon } from './ui';
 
@@ -138,14 +138,14 @@ export const Under = ({ children }: { children: ReactNode }) => <View style={r.u
 export const joined = (first: boolean, last: boolean) => [r.side, first && r.top, last && r.bottom];
 
 export const r = StyleSheet.create({
-  group: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 8, overflow: 'hidden' },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, paddingHorizontal: 14, backgroundColor: C.mutedSoft },
+  group: { ...SOFT, backgroundColor: C.surface, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, paddingHorizontal: 14 },
   headText: { fontFamily: F.semi, fontSize: 15.5, color: C.ink },
   link: { fontSize: 13.5, fontWeight: '600', color: C.brand },
   none: { borderTopWidth: 1, borderTopColor: C.line, padding: 14, fontSize: 13.5, lineHeight: 20, color: C.muted },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: C.surface },
   line: { borderTopWidth: 1, borderTopColor: C.line },
-  short: { width: 72, height: 26, borderRadius: 6, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' },
+  short: { width: 72, height: 26, borderRadius: R.pill, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' },
   shortText: { fontSize: 12, fontWeight: '600', color: C.brand },
   mid: { flex: 1, minWidth: 0 },
   title: { fontSize: 13.5, lineHeight: 18, fontWeight: '600', color: C.ink },
@@ -160,6 +160,6 @@ export const r = StyleSheet.create({
   meta: { fontSize: 12.5, lineHeight: 18, color: C.muted, marginBottom: 4 },
   question: { fontSize: 15, lineHeight: 22, fontWeight: '600', color: C.ink },
   side: { backgroundColor: C.surface, borderLeftWidth: 1, borderRightWidth: 1, borderColor: C.line, overflow: 'hidden' },
-  top: { borderTopWidth: 1, borderTopLeftRadius: 8, borderTopRightRadius: 8 },
-  bottom: { borderBottomWidth: 1, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
+  top: { borderTopWidth: 1, borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
+  bottom: { borderBottomWidth: 1, borderBottomLeftRadius: R.card, borderBottomRightRadius: R.card },
 });

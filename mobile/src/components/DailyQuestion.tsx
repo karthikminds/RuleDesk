@@ -75,7 +75,7 @@ export function DailyQuestion({ onAnswered, hint }: { onAnswered?: () => void; h
               {optionsOf(d).map(([l, text]) => (
                 <Pressable key={l} onPress={() => setPick(l)} disabled={busy} accessibilityRole="radio" accessibilityState={{ checked: pick === l }}
                   android_ripple={{ color: C.brandLine }}
-                  style={{ flexDirection: 'row', gap: 10, marginTop: 7, minHeight: 44, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: pick === l ? C.brand : C.line, backgroundColor: pick === l ? C.brandSoft : C.surface }}>
+                  style={{ flexDirection: 'row', gap: 10, marginTop: 7, minHeight: 44, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: pick === l ? C.brand : C.line, backgroundColor: pick === l ? C.brandSoft : C.surface }}>
                   <Text style={{ fontWeight: '700', lineHeight: 22, color: pick === l ? C.brand : C.muted }}>{l}</Text>
                   <Text style={[s.body, { flex: 1, fontSize: 14 }]}>{text}</Text>
                 </Pressable>

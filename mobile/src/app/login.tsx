@@ -56,7 +56,7 @@ export default function Login() {
         <Pressable
           onPress={google}
           disabled={busy !== null}
-          style={({ pressed }) => [s.row, { marginTop: 20, justifyContent: 'center', minHeight: 50, borderRadius: 10, borderWidth: 1, borderColor: C.lineStrong, backgroundColor: C.surface }, (pressed || busy !== null) && { opacity: 0.7 }]}
+          style={({ pressed }) => [s.row, { marginTop: 20, justifyContent: 'center', minHeight: 50, borderRadius: 999, borderWidth: 1, borderColor: C.lineStrong, backgroundColor: C.surface }, (pressed || busy !== null) && { opacity: 0.7 }]}
         >
           <Icon name="logo-google" size={20} color="#4285F4" />
           <Text style={[s.h3, { fontSize: 16 }]}>{busy === 'google' ? 'Opening Google…' : 'Continue with Google'}</Text>

@@ -439,7 +439,7 @@ export default function TestScreen() {
           <Text style={[s.h1, { fontSize: 21, lineHeight: 28, marginTop: 10 }]}>{title}</Text>
           <View style={[s.row, { marginTop: 16, gap: 8 }]}>
             {facts.map(([k, v, ic]) => (
-              <View key={k} style={{ flex: 1, backgroundColor: C.bg, borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
+              <View key={k} style={{ flex: 1, backgroundColor: C.bg, borderRadius: 14, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
                 <Icon name={ic} size={18} color={C.brand} />
                 <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink, marginTop: 4 }}>{v}</Text>
                 <Text style={{ fontSize: 12, color: C.muted }}>{k}</Text>
@@ -575,7 +575,7 @@ export default function TestScreen() {
                 key={l}
                 onPress={() => pick(q.id, l)}
                 disabled={Boolean(done) || checking === q.id}
-                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12, borderWidth: 1.5, borderColor: border, backgroundColor: bg }, pressed && { opacity: 0.8 }]}
+                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: border, backgroundColor: bg }, pressed && { opacity: 0.8 }]}
               >
                 <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: badgeBg, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontWeight: '800', color: badgeFg }}>{l}</Text>
@@ -601,11 +601,11 @@ export default function TestScreen() {
       <View style={{ backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.line, padding: 10, paddingBottom: insets.bottom + 10, gap: 8 }}>
         <View style={[s.row, { gap: 8 }]}>
           <Button title="Back" kind="outline" icon="chevron-back" disabled={index === 0} style={{ flex: 1, paddingHorizontal: 8 }} onPress={() => setIndex((i) => Math.max(0, i - 1))} />
-          <Pressable onPress={() => setPaletteOpen(true)} style={{ width: 52, height: 48, borderRadius: 10, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="All questions">
+          <Pressable onPress={() => setPaletteOpen(true)} style={{ width: 52, height: 48, borderRadius: 999, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="All questions">
             <Icon name="grid" size={22} color={C.brand} />
           </Pressable>
           {mode === 'exam' && (
-            <Pressable onPress={() => setMarked((m) => ({ ...m, [q.id]: !m[q.id] }))} style={{ width: 52, height: 48, borderRadius: 10, backgroundColor: marked[q.id] ? C.review : C.reviewSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Mark for review">
+            <Pressable onPress={() => setMarked((m) => ({ ...m, [q.id]: !m[q.id] }))} style={{ width: 52, height: 48, borderRadius: 999, backgroundColor: marked[q.id] ? C.review : C.reviewSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Mark for review">
               <Icon name={marked[q.id] ? 'flag' : 'flag-outline'} size={22} color={marked[q.id] ? '#fff' : C.review} />
             </Pressable>
           )}
@@ -620,7 +620,7 @@ export default function TestScreen() {
 
       <Modal visible={paletteOpen} transparent animationType="slide" onRequestClose={() => setPaletteOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(15,27,45,0.45)' }} onPress={() => setPaletteOpen(false)} />
-        <View style={{ backgroundColor: C.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, paddingBottom: insets.bottom + 16, maxHeight: '75%' }}>
+        <View style={{ backgroundColor: C.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, paddingBottom: insets.bottom + 16, maxHeight: '75%' }}>
           <View style={[s.row, { justifyContent: 'space-between' }]}>
             <Text style={s.h2}>All questions</Text>
             <Pressable onPress={() => setPaletteOpen(false)} hitSlop={12}><Icon name="close" size={24} /></Pressable>
@@ -638,7 +638,7 @@ export default function TestScreen() {
               const fg = m || a ? '#fff' : visited[qq.id] ? C.bad : C.ink2;
               return (
                 <Pressable key={qq.id} onPress={() => { setIndex(i); setPaletteOpen(false); }}
-                  style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: i === index ? 2 : 0, borderColor: C.ink }}>
+                  style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: i === index ? 2 : 0, borderColor: C.ink }}>
                   <Text style={{ color: fg, fontWeight: '700' }}>{i + 1}</Text>
                 </Pressable>
               );

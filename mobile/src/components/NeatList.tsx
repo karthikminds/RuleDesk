@@ -4,7 +4,7 @@ import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { nameParts, shortName } from '../lib/shortName';
 import { postLabel, type PaperGroup, type PaperItem } from '../lib/paperList';
-import { C, fmt } from '../lib/theme';
+import { C, R, SOFT, fmt } from '../lib/theme';
 import { advertSlug, type VacancyItem } from '../lib/vacancies';
 import { Icon, s } from './ui';
 
@@ -13,9 +13,9 @@ import { Icon, s } from './ui';
  * website: the institution's short name in a box, what it is, and the last
  * date or year as plain text at the end.
  */
-function Row({ org, title, city, sub, end, tone, onPress, first, boxed, soft, label }: {
+function Row({ org, title, city, sub, end, tone, onPress, first, boxed, label }: {
   org: string; title: string; city?: string; sub: string; end: string; tone?: VacancyItem['tone'];
-  onPress: () => void; first?: boolean; boxed?: boolean; soft?: boolean; label: string;
+  onPress: () => void; first?: boolean; boxed?: boolean; label: string;
 }) {
   const color = tone === 'bad' ? C.bad : tone === 'warn' ? C.warn : tone === 'muted' ? C.muted : C.ink2;
   return (
@@ -26,7 +26,7 @@ function Row({ org, title, city, sub, end, tone, onPress, first, boxed, soft, la
       android_ripple={{ color: C.brandLine }}
       style={({ pressed }) => [n.row, !first && n.line, boxed && n.boxed, pressed && { backgroundColor: C.brandSoft }]}
     >
-      <View style={[n.short, soft && { borderRadius: 999 }]}><Text style={n.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{shortName(org)}</Text></View>
+      <View style={n.short}><Text style={n.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{shortName(org)}</Text></View>
       <View style={n.mid}>
         <View style={n.titleRow}>
           <Text style={[n.title, { flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
@@ -39,10 +39,10 @@ function Row({ org, title, city, sub, end, tone, onPress, first, boxed, soft, la
   );
 }
 
-export function VacancyRow({ v, first, soft }: { v: VacancyItem; first?: boolean; soft?: boolean }) {
+export function VacancyRow({ v, first }: { v: VacancyItem; first?: boolean }) {
   const [title, city] = nameParts(v.a.org);
   return (
-    <Row org={v.a.org} title={title} city={city} sub={v.a.post} end={v.date} tone={v.tone} first={first} soft={soft}
+    <Row org={v.a.org} title={title} city={city} sub={v.a.post} end={v.date} tone={v.tone} first={first}
       label={`${v.a.org}, ${v.a.post}, last date ${v.a.last}`}
       onPress={() => router.push({ pathname: '/vacancy/[slug]', params: { slug: advertSlug(v.a) } })} />
   );
@@ -51,7 +51,7 @@ export function VacancyRow({ v, first, soft }: { v: VacancyItem; first?: boolean
 /** A paper in the short list on Home: post, organisation and year only. */
 export function HomePaperRow({ p, first }: { p: Pick<PaperItem, 'slug' | 'post' | 'org' | 'year'>; first?: boolean }) {
   return (
-    <Row org={p.org} title={postLabel(p.post)} sub={p.org} end={String(p.year)} first={first} soft
+    <Row org={p.org} title={postLabel(p.post)} sub={p.org} end={String(p.year)} first={first}
       label={`${p.post}, ${p.org}, ${p.year}`} onPress={() => router.push(`/paper/${p.slug}`)} />
   );
 }
@@ -190,8 +190,8 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
 const n = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: C.surface },
   line: { borderTopWidth: 1, borderTopColor: C.line },
-  boxed: { borderWidth: 1, borderColor: C.line, borderRadius: 8, minHeight: 48, overflow: 'hidden', marginBottom: 6 },
-  short: { width: 72, height: 26, borderRadius: 6, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' },
+  boxed: { ...SOFT, borderRadius: R.field, minHeight: 48, overflow: 'hidden', marginBottom: 6 },
+  short: { width: 72, height: 26, borderRadius: R.pill, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' },
   shortText: { fontSize: 12, fontWeight: '600', color: C.brand },
   mid: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: 'row' },
@@ -199,15 +199,15 @@ const n = StyleSheet.create({
   sub: { fontSize: 12, lineHeight: 17, color: C.muted },
   end: { fontSize: 13, minWidth: 42, textAlign: 'right', fontVariant: ['tabular-nums'] },
   shade: { flex: 1, backgroundColor: 'rgba(15,23,42,0.5)' },
-  sheet: { maxHeight: '86%', backgroundColor: C.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, overflow: 'hidden' },
+  sheet: { maxHeight: '86%', backgroundColor: C.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden' },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.line },
   shifts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  shift: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 9 },
+  shift: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderColor: C.line, borderRadius: R.field, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 9 },
   shiftName: { fontSize: 15, fontWeight: '600', color: C.brand },
   shiftText: { fontSize: 13, lineHeight: 18, color: C.muted },
-  filter: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, borderWidth: 1, borderColor: C.lineStrong, borderRadius: 8, backgroundColor: C.surface, paddingHorizontal: 12 },
+  filter: { ...SOFT, flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, borderRadius: R.pill, backgroundColor: C.surface, paddingHorizontal: 12 },
   filterText: { flex: 1, fontSize: 15, color: C.ink },
   countLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 16 },
-  page: { height: 44, paddingHorizontal: 16, borderWidth: 1, borderColor: C.line, borderRadius: 8, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  page: { ...SOFT, height: 44, paddingHorizontal: 16, borderRadius: R.pill, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
 });

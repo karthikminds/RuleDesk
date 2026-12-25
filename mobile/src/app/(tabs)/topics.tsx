@@ -121,7 +121,7 @@ export default function Topics() {
     return (
       <Pressable key={c.code} onPress={() => session ? router.push({ pathname: '/test', params: { kind: 'chapter', slug: c.slug } }) : router.push('/login')}
         style={[s.row, { paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line }]}>
-        <View style={{ minWidth: 30, height: 26, borderRadius: 7, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+        <View style={{ minWidth: 30, height: 26, borderRadius: 999, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
           <Text style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>{n ? `Ch ${n}` : 'Ch'}</Text>
         </View>
         <Text style={[s.body, { flex: 1, fontSize: 14 }]}>{name}</Text>
@@ -142,7 +142,7 @@ export default function Topics() {
     >
       <Card>
         <Text style={s.h3}>Search a rule or concept</Text>
-        <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingHorizontal: 10 }}>
+        <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderRadius: 999, borderWidth: 1, borderColor: C.line, paddingHorizontal: 13 }}>
           <Icon name="search" size={18} color={C.muted} />
           <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => search(q)} returnKeyType="search"
             placeholder="FR 56 or casual leave" placeholderTextColor={C.muted}

@@ -185,7 +185,7 @@ export default function PaperScreen() {
                   ) : null}
                 </Pressable>
                 {open && (
-                  <View style={{ marginTop: 12, backgroundColor: C.ruleBg, borderRadius: 10, padding: 12, borderWidth: 1, borderColor: C.line }}>
+                  <View style={{ marginTop: 12, backgroundColor: C.ruleBg, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: C.line }}>
                     {d.locked ? (
                       <Text style={s.muted}>The model answer is part of RuleDesk Pass.</Text>
                     ) : (

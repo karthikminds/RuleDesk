@@ -9,7 +9,7 @@ export default function PaperRow({ p }: { p: PaperRowT }) {
   return (
     <Card onPress={() => router.push(`/paper/${p.slug}`)} style={{ marginBottom: 10 }}>
       <View style={[s.row, { alignItems: 'flex-start' }]}>
-        <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="document-text" size={20} color={C.brand} />
         </View>
         <View style={{ flex: 1 }}>

@@ -25,7 +25,7 @@ export function OptionList({ q, correct, chosen, words }: { q: Options; correct:
         const mine = l === chosen;
         return (
           <View key={l} accessible accessibilityLabel={`${l}. ${text}${right ? '. Right answer' : ''}${mine ? '. Your answer' : ''}`}
-            style={{ flexDirection: 'row', gap: 8, marginTop: 6, padding: 8, borderRadius: 8, backgroundColor: right ? C.okSoft : mine ? C.badSoft : 'transparent' }}>
+            style={{ flexDirection: 'row', gap: 8, marginTop: 6, padding: 8, borderRadius: 12, backgroundColor: right ? C.okSoft : mine ? C.badSoft : 'transparent' }}>
             <Text style={{ fontWeight: '800', lineHeight: 22, color: right ? C.ok : mine ? C.bad : C.muted }}>{l}</Text>
             <Text style={[s.body, { flex: 1, fontSize: 14 }]}>{text}</Text>
             {words && (right || mine) ? (
@@ -51,7 +51,7 @@ export function RuleBox({ r }: { r: Rule }) {
       {r.locked ? (
         <Text style={[s.muted, { marginTop: 8 }]}>The rule position is part of RuleDesk Pass.</Text>
       ) : (r.rule_citation || r.rule_notes || r.similar_example) ? (
-        <View style={{ marginTop: 10, backgroundColor: C.ruleBg, borderLeftWidth: 3, borderLeftColor: C.brand, borderRadius: 8, padding: 10, gap: 4 }}>
+        <View style={{ marginTop: 10, backgroundColor: C.ruleBg, borderLeftWidth: 3, borderLeftColor: C.brand, borderRadius: 14, borderTopLeftRadius: 5, borderBottomLeftRadius: 5, padding: 10, gap: 4 }}>
           {r.rule_citation ? <Text style={[s.body, { fontSize: 14 }]}><Text style={{ fontWeight: '700' }}>Rule position: </Text>{r.rule_citation}</Text> : null}
           {r.rule_notes ? r.rule_notes.split('\n').map((n) => n.replace(/^[*•]\s*/, '').trim()).filter(Boolean).map((n, i) => (
             <Text key={i} style={[s.muted, { fontSize: 14 }]}>• {n}</Text>
@@ -126,7 +126,7 @@ export function ResultList({ title, note, items, bottom = 24, action }: {
             <Text style={[s.h3, { marginTop: 2 }]}>{pct}%</Text>
             <View style={[s.row, { marginTop: 14, gap: 8, alignSelf: 'stretch' }]}>
               {boxes.map(([k, v, col]) => (
-                <View key={k} style={{ flex: 1, backgroundColor: C.bg, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}>
+                <View key={k} style={{ flex: 1, backgroundColor: C.bg, borderRadius: 14, paddingVertical: 10, alignItems: 'center' }}>
                   <Text style={{ fontSize: 20, fontWeight: '800', color: col }}>{v}</Text>
                   <Text style={{ fontSize: 12, color: C.muted }}>{k}</Text>
                 </View>

@@ -93,7 +93,7 @@ export function PausedTests({ match, title = 'Paused tests', replace = false }: 
               </View>
             </View>
             <View style={[s.row, { marginTop: 12, gap: 10 }]}>
-              <View style={[s.row, { flex: 1, justifyContent: 'center', gap: 6, backgroundColor: C.brand, paddingVertical: 10, borderRadius: 8 }]}>
+              <View style={[s.row, { flex: 1, justifyContent: 'center', gap: 6, backgroundColor: C.brand, paddingVertical: 10, borderRadius: 999 }]}>
                 <Icon name="play" size={15} color="#fff" />
                 <Text style={{ color: '#fff', fontWeight: '700' }}>Resume</Text>
               </View>

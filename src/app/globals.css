@@ -476,11 +476,14 @@ section:first-child > .nl-gh { border-top: 0; }
   .sheet-in { max-height: 80dvh; }
 }
 
-/* Three columns of papers leave no room for "Start test"; the whole row opens the paper. */
-@media (min-width: 1200px) {
+/* Side by side, papers have no room for "Start test"; the whole row opens the paper. */
+.nl-qs { display: none; }
+@media (min-width: 900px) {
   .nl-grid .nl-row { padding: 0 12px; gap: 10px; }
   .nl-grid .nl-cta { display: none; }
   .nl-grid .nl-wh { min-width: 32px; }
+  .nl-grid .nl-q { display: none; }
+  .nl-grid .nl-qs { display: inline; }
 }
 /* Two columns of papers: 15 in each, then Show more. */
 @media (max-width: 1199px) {

@@ -55,6 +55,7 @@ const jwt = (who) => [{ alg: 'HS256', typ: 'JWT' }, { sub: USERS[who], who, role
 export const session = (who) => ({ access_token: jwt(who), token_type: 'bearer', expires_in: 3600000, expires_at: 4102444800, refresh_token: 'none', user: user(who) });
 const user = (who) => ({ id: USERS[who], aud: 'authenticated', role: 'authenticated', email: 'sample@example.com', app_metadata: {}, user_metadata: {}, created_at: ago(30) });
 const public_ = new Map();
+const READS = new Set(['site_flags', 'home_data', 'topic_set_counts', 'search_concepts', 'question_options', 'custom_tests_visible', 'topic_tests_visible', 'discussions_visible', 'open_access', 'plans_visible', 'topic_test_config', 'concept_chapters']);
 export const calls = log;
 export const server = http.createServer(async (q, r) => {
   const u = new URL(q.url, 'http://x'), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
@@ -66,7 +67,7 @@ export const server = http.createServer(async (q, r) => {
   if (p === '/auth/v1/user') return who ? send(user(who)) : send({ message: 'no user' }, 401);
   if (p.startsWith('/auth/')) return send({ keys: [] });
   const fn = p.match(/^\/rest\/v1\/rpc\/(\w+)/)?.[1];
-  if (fn && rpc[fn]) { if (!who) return send({ message: 'NOT_SIGNED_IN' }, 400); await new Promise((d) => setTimeout(d, { my_questions: 500, revision_options: 900, my_progress: 1300 }[fn] ?? 0)); const v = rpc[fn](raw ? JSON.parse(raw) : {}, who); log.push(fn); return v?.error ? send({ message: v.error, code: 'P0001' }, 400) : send(v); }
+  if (fn && rpc[fn] && !(fn === 'topic_tests_visible' && !who)) { if (!who) return send({ message: 'NOT_SIGNED_IN' }, 400); await new Promise((d) => setTimeout(d, { my_questions: 500, revision_options: 900, my_progress: 1300 }[fn] ?? 0)); const v = rpc[fn](raw ? JSON.parse(raw) : {}, who); log.push(fn); return v?.error ? send({ message: v.error, code: 'P0001' }, 400) : send(v); }
   if (who && /^\/rest\/v1\/(attempts|revision_sessions|saved_questions|profiles|student_goals)$/.test(p)) {
     const t = p.split('/').pop(), id = u.searchParams.get('id')?.replace('eq.', ''), lim = Number(u.searchParams.get('limit') ?? 1000);
     if (t === 'profiles') return send([{ full_name: 'Ravi Kumar' }]);
@@ -77,7 +78,7 @@ export const server = http.createServer(async (q, r) => {
     return send((t === 'attempts' ? attempts : revisions).filter((x) => !id || x.id === id).slice(0, lim));
   }
   // Public lists: only reads, without the made-up sign-in.
-  if (q.method !== 'GET' && q.method !== 'HEAD' && fn !== 'site_flags' && fn !== 'home_data' && fn !== 'topic_set_counts' && fn !== 'search_concepts' && fn !== 'question_options') { log.push(`REFUSED ${q.method} ${p}`); return send({ message: 'not in the stand-in' }, 404); }
+  if (q.method !== 'GET' && q.method !== 'HEAD' && !READS.has(fn)) { log.push(`REFUSED ${q.method} ${p}`); return send({ message: 'not in the stand-in' }, 404); }
   const key = q.method + q.url + (q.headers.range ?? '') + raw;
   if (!public_.has(key)) public_.set(key, (async () => { const a = await fetch(REAL + q.url, { method: q.method, headers: { apikey: KEY, 'content-type': 'application/json', ...(q.headers.range ? { range: q.headers.range } : {}), ...(q.headers.prefer ? { prefer: q.headers.prefer } : {}) }, body: raw || undefined }); return { s: a.status, t: await a.text(), h: { 'content-range': a.headers.get('content-range') ?? '' } }; })());
   const a = await public_.get(key); if (a.s >= 400) { public_.delete(key); log.push(`REAL ${a.s} ${p} ${a.t.slice(0, 200)}`); } r.writeHead(a.s, { ...cors, 'content-type': 'application/json', ...a.h }); r.end(q.method === 'HEAD' ? undefined : a.t);

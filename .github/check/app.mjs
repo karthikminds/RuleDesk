@@ -33,7 +33,7 @@ say('last', await tap('Any last date')); await sleep(900); await shot('app-vac-p
 say('clear', await tap('Clear filters')); await sleep(500); await type('nit'); await sleep(500); say('vac q', await js(text));
 await go('/vacancies'); say('open', await tap('Reserve Bank')); await sleep(1500); await shot('app-vac-open'); say('at', await js('return location.pathname'));
 await go('/papers', 6000); await shot('app-pap'); say('pap', await js(text));
-say('next', await tap('Next')); await sleep(500); await shot('app-pap-2'); say('pap p2', await js(text));
+say('rows', await js(`return [...document.querySelectorAll('[aria-label]')].filter(e=>/, 20\\d\\d$/.test(e.getAttribute('aria-label'))&&e.getBoundingClientRect().height).map(e=>e.getAttribute('aria-label')).length`)); await js(`const s=[...document.querySelectorAll('div')].filter(d=>d.scrollHeight>d.clientHeight+50&&getComputedStyle(d).overflowY!=='visible'&&d.getBoundingClientRect().height).at(-1); s&&s.scrollTo(0,9999)`); await sleep(500); await shot('app-pap-end'); say('next', await tap('Next')); await sleep(500); await shot('app-pap-2'); say('pap p2', await js(text));
 await type('cgl'); await sleep(600); await shot('app-pap-cgl'); say('pap cgl', await js(text));
 say('choose', await tap('53 shifts')); await sleep(900); await shot('app-pap-sheet'); say('sheet', (await js('return document.body.innerText')).match(/Shift \d+/g)?.length);
 say('shift', await tap('Shift 7')); await sleep(2500); say('at', await js('return location.pathname'));

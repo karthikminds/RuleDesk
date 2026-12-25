@@ -16,8 +16,8 @@ export function optionsOf(q: Options): [string, string][] {
     .filter((x): x is [string, string] => Boolean(x[1] && x[1].trim()));
 }
 
-/** Options with the right one in green and a wrong pick in red. */
-export function OptionList({ q, correct, chosen }: { q: Options; correct: string; chosen: string | null }) {
+/** Options with the right one in green and a wrong pick in red. `words` writes "Right answer" in place of the tick. */
+export function OptionList({ q, correct, chosen, words }: { q: Options; correct: string; chosen: string | null; words?: boolean }) {
   return (
     <>
       {optionsOf(q).map(([l, text]) => {
@@ -28,7 +28,11 @@ export function OptionList({ q, correct, chosen }: { q: Options; correct: string
             style={{ flexDirection: 'row', gap: 8, marginTop: 6, padding: 8, borderRadius: 8, backgroundColor: right ? C.okSoft : mine ? C.badSoft : 'transparent' }}>
             <Text style={{ fontWeight: '800', lineHeight: 22, color: right ? C.ok : mine ? C.bad : C.muted }}>{l}</Text>
             <Text style={[s.body, { flex: 1, fontSize: 14 }]}>{text}</Text>
-            {right ? <Icon name="checkmark" size={18} color={C.ok} /> : mine ? <Icon name="close" size={18} color={C.bad} /> : null}
+            {words && (right || mine) ? (
+              <Text style={{ fontSize: 12, fontWeight: '600', lineHeight: 22, color: right ? C.ok : C.bad }}>
+                {right ? (mine ? 'Your answer, right' : 'Right answer') : 'Your answer'}
+              </Text>
+            ) : right ? <Icon name="checkmark" size={18} color={C.ok} /> : mine ? <Icon name="close" size={18} color={C.bad} /> : null}
           </View>
         );
       })}

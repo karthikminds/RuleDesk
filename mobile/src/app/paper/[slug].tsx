@@ -1,16 +1,17 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 import PaperRow from '../../components/PaperRow';
 import { Button, Card, Empty, Icon, Loading, Notice, SectionTitle, Tag, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { paperShareMessage } from '../../lib/paperShare';
 import { SITE, supabase } from '../../lib/supabase';
 import { C } from '../../lib/theme';
 import { PAPER_TYPE_LABEL, type PaperRowT } from '../../lib/types';
 
 type Paper = PaperRowT & {
-  org_id: string; access: string; focus: string; has_pdf: boolean | null; has_answer_pdf: boolean | null;
+  org_id: string; status: string; access: string; focus: string; has_pdf: boolean | null; has_answer_pdf: boolean | null;
   organisations: { name: string; slug: string } | null;
 };
 
@@ -40,7 +41,7 @@ export default function PaperScreen() {
     const { data, error } = await supabase
       .from('papers')
       // Never select('*'): some columns are not readable by visitors.
-      .select('id,code,slug,org_id,title,post,exam_year,exam_date_text,paper_type,focus,access,has_pdf,has_answer_pdf,duration_min,question_count,organisations(name,slug)')
+      .select('id,code,slug,org_id,status,title,post,exam_year,exam_date_text,paper_type,focus,access,has_pdf,has_answer_pdf,duration_min,question_count,organisations(name,slug)')
       .eq('slug', slug)
       .maybeSingle();
     if (error) { setOffline(true); return; }
@@ -161,6 +162,18 @@ export default function PaperScreen() {
           )}
           {(paper.has_pdf || paper.has_answer_pdf) && (
             <Text style={[s.muted, { fontSize: 12 }]}>The PDF opens on the website. If it asks, log in there with the same account.</Text>
+          )}
+          {/* A draft or hidden paper opens for the admin only, so there is no link to share. */}
+          {paper.status === 'published' && (
+            <Button
+              title="Share this paper"
+              kind="ghost"
+              icon="share-social-outline"
+              onPress={() => {
+                const count = paper.paper_type === 'descriptive' ? desc?.length ?? 0 : qCount;
+                void Share.share({ message: paperShareMessage({ ...paper, count }) }).catch(() => {});
+              }}
+            />
           )}
         </View>
       </Card>

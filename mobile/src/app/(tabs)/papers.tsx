@@ -9,7 +9,7 @@ import { C, fmt } from '../../lib/theme';
 import { PAPER_TYPE_LABEL } from '../../lib/types';
 
 /** Entries to a page; all shifts of one exam are one entry. */
-const PAGE = 14;
+const PAGE = 15;
 const KEY = 'papers:all';
 const FOCUS: Record<string, string> = { office: 'Office and clerical', technical: 'Technical and domain', general: 'General (all posts)' };
 const NONE = { org: '', year: '', type: '', focus: '' };

@@ -165,7 +165,7 @@ export default function Home() {
         <Text style={{ marginTop: 6, fontSize: 13.5, lineHeight: 19, color: C.muted }}>
           Take them as timed tests and see the FR, GFR, CCS or CSMOP provision each answer rests on.
         </Text>
-        <View style={[s.search, SOFT, { borderRadius: 999, marginTop: 12, paddingHorizontal: 15 }]}>
+        <View style={[s.search, { marginTop: 12 }]}>
           <Icon name="search" size={18} color={C.muted} />
           <TextInput
             value={q}
@@ -197,7 +197,7 @@ export default function Home() {
           </View>
           <View style={{ minHeight: 44 * LIST_ROWS }}>
             {tab === 'v'
-              ? closing.map((v, i) => <VacancyRow key={v.a.href} v={v} first={i === 0} soft />)
+              ? closing.map((v, i) => <VacancyRow key={v.a.href} v={v} first={i === 0} />)
               : (pub?.recent ?? []).map((p, i) => <HomePaperRow key={p.slug} p={p} first={i === 0} />)}
           </View>
           <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: C.line }}>
@@ -209,7 +209,7 @@ export default function Home() {
         {offline && <Notice text="No internet connection. Pull down to try again." />}
         {session && dash ? (
           <View style={{ marginHorizontal: -16, marginTop: 16 }}>
-            <StudyTop dash={dash} name={name} go={openStudy} onGoal={() => setGoalOpen(true)} soft />
+            <StudyTop dash={dash} name={name} go={openStudy} onGoal={() => setGoalOpen(true)} />
             <GoalSheet goal={dash.goal} open={goalOpen} onClose={() => setGoalOpen(false)} onSaved={() => void loadMine()} />
           </View>
         ) : !session ? (

@@ -5,7 +5,7 @@ import {
   type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, F, R } from '../lib/theme';
+import { C, F, R, SOFT } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -19,7 +19,7 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
       <Pressable
         onPress={onPress}
         android_ripple={{ color: C.brandLine }}
-        style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }, style]}
+        style={({ pressed }) => [s.card, { overflow: 'hidden' }, pressed && { opacity: 0.85 }, style]}
       >
         {children}
       </Pressable>
@@ -191,22 +191,20 @@ export function SelectField<T extends string | number>({ label, hint, value, opt
 
 export const s = StyleSheet.create({
   search: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 8,
-    borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 12,
+    ...SOFT, flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: R.pill, paddingHorizontal: 15,
   },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 10, paddingHorizontal: 8, color: C.ink },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7,
-    borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface,
+    borderRadius: R.pill, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface,
   },
   sheetHead: { justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: C.surface },
   sheetRow: { height: 54, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: C.surface },
   card: {
-    backgroundColor: C.surface, borderRadius: R.card, borderWidth: 1, borderColor: C.line,
-    padding: 16,
+    ...SOFT, backgroundColor: C.surface, padding: 16,
   },
   btn: {
-    minHeight: 48, borderRadius: R.button, paddingHorizontal: 18,
+    minHeight: 48, borderRadius: R.pill, paddingHorizontal: 18,
     alignItems: 'center', justifyContent: 'center',
   },
   btnText: { fontSize: 16, fontWeight: '700' },
@@ -219,12 +217,12 @@ export const s = StyleSheet.create({
   h1: { color: C.ink, fontSize: 24, fontFamily: F.bold },
   h2: { color: C.ink, fontSize: 18, fontFamily: F.semi },
   h3: { color: C.ink, fontSize: 16, fontWeight: '600' },
-  notice: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 12 },
+  notice: { borderRadius: R.field, paddingHorizontal: 12, paddingVertical: 10, marginTop: 12 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' },
   screen: { flex: 1, backgroundColor: C.bg },
   pad: { padding: 16, paddingBottom: 32 },
   input: {
-    borderWidth: 1, borderColor: C.lineStrong, borderRadius: 8, backgroundColor: C.surface,
+    borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.field, backgroundColor: C.surface,
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: C.ink,
   },
   label: { color: C.ink, fontSize: 14, fontWeight: '700', marginBottom: 6, marginTop: 14 },

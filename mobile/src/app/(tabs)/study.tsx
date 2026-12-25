@@ -525,7 +525,7 @@ const q = StyleSheet.create({
   axis: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 5, paddingBottom: 10 },
   axisText: { fontSize: 11.5, color: C.muted },
   dot: { width: 9, height: 9, borderRadius: 2 },
-  size: { width: 38, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.lineStrong, borderRadius: 6, backgroundColor: C.surface },
+  size: { width: 38, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.lineStrong, borderRadius: 999, backgroundColor: C.surface },
   word: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 7 },
   btn: { minHeight: 42, paddingHorizontal: 14 },
 });

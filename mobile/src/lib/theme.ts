@@ -28,7 +28,8 @@ export const C = {
   ruleBg: '#f8fafc',
 };
 
-export const R = { card: 10, button: 8, pill: 999 };
+/** Corners: cards, then inputs and answer options, then buttons, chips, search and short-name boxes. */
+export const R = { card: 16, field: 14, pill: 999 };
 
 /** Outfit for headings, as on the site. Loaded in src/app/_layout.tsx; never add fontWeight to it. */
 export const F = { bold: 'Outfit_700Bold', semi: 'Outfit_600SemiBold' };
@@ -36,11 +37,11 @@ export const F = { bold: 'Outfit_700Bold', semi: 'Outfit_600SemiBold' };
 export const fmt = (n: number) => n.toLocaleString('en-IN');
 
 /**
- * The soft look, as on the website: round boxes with a light shadow in place
- * of a thin border. Android 8 and older can't draw the shadow, so the border stays there.
+ * A box, as on the website: round, with a light shadow in place of a thin
+ * border. Android 8 and older can't draw the shadow, so the border stays there.
  */
 const flat = Platform.OS === 'android' && Number(Platform.Version) < 28;
 export const SOFT: ViewStyle = {
-  borderRadius: 16, borderWidth: 1, borderColor: flat ? C.line : 'transparent',
+  borderRadius: R.card, borderWidth: 1, borderColor: flat ? C.line : 'transparent',
   boxShadow: '0 1px 2px rgba(15,35,90,0.07), 0 5px 16px rgba(15,35,90,0.08)',
 };

@@ -96,7 +96,7 @@ export default function PayCalculator() {
         <Card style={{ marginTop: 14 }}>
           <Text style={s.muted}>In hand each month now (7th CPC)</Text>
           <Text style={{ fontFamily: F.bold, fontSize: 28, color: C.ink }}>{inr(res.now.net)}</Text>
-          <View style={{ marginTop: 12, borderRadius: 8, borderWidth: 1, borderColor: C.ok, backgroundColor: C.okSoft, padding: 12 }}>
+          <View style={{ marginTop: 12, borderRadius: 14, borderWidth: 1, borderColor: C.ok, backgroundColor: C.okSoft, padding: 12 }}>
             <Text style={[s.muted, { color: C.ink2 }]}>After the 8th CPC (estimate, {p.fitment.toFixed(2)}×)</Text>
             <Text style={{ fontFamily: F.bold, fontSize: 28, color: C.ok }}>{inr(res.next.net)}</Text>
           </View>
@@ -107,7 +107,7 @@ export default function PayCalculator() {
               ['More each year', inr(res.moreYearly)],
               ['Arrears for 2026*', inr(res.arrears)],
             ] as const).map(([k, v]) => (
-              <View key={k} style={{ width: '47%', flexGrow: 1, backgroundColor: C.mutedSoft, borderRadius: 8, padding: 10 }}>
+              <View key={k} style={{ width: '47%', flexGrow: 1, backgroundColor: C.mutedSoft, borderRadius: 12, padding: 10 }}>
                 <Text style={{ fontSize: 12, color: C.muted }}>{k}</Text>
                 <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{v}</Text>
               </View>
@@ -229,7 +229,7 @@ export default function PayCalculator() {
   );
 }
 
-const stepBtn = { width: 52, height: 44, borderRadius: 8, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' } as const;
+const stepBtn = { width: 52, height: 44, borderRadius: 999, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' } as const;
 
 function Bullet({ children }: { children: ReactNode }) {
   return (

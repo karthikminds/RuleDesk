@@ -173,7 +173,7 @@ export default async function DashboardPage() {
       </section>
 
       <Section id="mistakes">
-        <Suspense fallback={<SectionWait title="Mistakes" className="h-[287px] min-[700px]:h-[280px]" />}><MistakesSection db={supabase} papers={bySlug} /></Suspense>
+        <Suspense fallback={<SectionWait title="Mistakes" className="h-[329px] min-[700px]:h-[294px]" />}><MistakesSection db={supabase} papers={bySlug} /></Suspense>
       </Section>
       <Section id="revision">
         <Suspense fallback={<SectionWait title="Revision" className="h-[475px] min-[700px]:h-[440px] min-[1100px]:h-[234px]" />}><RevisionSection db={supabase} /></Suspense>

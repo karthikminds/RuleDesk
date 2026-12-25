@@ -204,7 +204,8 @@ export const s = StyleSheet.create({
     ...SOFT, backgroundColor: C.surface, padding: 16,
   },
   btn: {
-    minHeight: 48, borderRadius: R.pill, paddingHorizontal: 18,
+    // Half the height: fully round on one line, and still a tidy box when the words take three or four.
+    minHeight: 48, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 5,
     alignItems: 'center', justifyContent: 'center',
   },
   btnText: { fontSize: 16, fontWeight: '700' },

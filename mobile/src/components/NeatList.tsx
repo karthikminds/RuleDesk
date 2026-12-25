@@ -205,7 +205,7 @@ const n = StyleSheet.create({
   shift: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderColor: C.line, borderRadius: R.field, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 9 },
   shiftName: { fontSize: 15, fontWeight: '600', color: C.brand },
   shiftText: { fontSize: 13, lineHeight: 18, color: C.muted },
-  filter: { ...SOFT, flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, borderRadius: R.pill, backgroundColor: C.surface, paddingHorizontal: 15 },
+  filter: { ...SOFT, flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, borderRadius: R.pill, backgroundColor: C.surface, paddingHorizontal: 12 },
   filterText: { flex: 1, fontSize: 15, color: C.ink },
   countLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 16 },

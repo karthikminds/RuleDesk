@@ -94,15 +94,26 @@ export default function Study() {
 
   // ---- tabs and scrolling ----
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const tops = useRef<Partial<Record<SectionId, number>>>({});
+  const heights = useRef<Partial<Record<SectionId, number>>>({});
   const view = useRef({ y: 0, height: 0, content: 0 });
   /** The section being gone to: its tab stays marked, and it is kept on top while the sections above it load. */
   const target = useRef<{ id: SectionId; keep: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [current, setCurrent] = useState<SectionId>('dashboard');
 
+  /** Where a section starts: the sections above it, one after another. Unknown until they are all drawn. */
+  const topOf = (id: SectionId) => {
+    let y = 0;
+    for (const [x] of SECTIONS) {
+      if (x === id) return y;
+      const h = heights.current[x];
+      if (h === undefined) return undefined;
+      y += h;
+    }
+    return undefined;
+  };
   const place = useCallback((id: SectionId, animated: boolean) => {
-    const y = id === 'dashboard' ? 0 : tops.current[id];
+    const y = topOf(id);
     if (y !== undefined) scroll.current?.scrollTo({ y, animated });
   }, []);
   const go = useCallback((id: SectionId, keep = false) => {
@@ -110,7 +121,7 @@ export default function Study() {
     setCurrent(id);
     place(id, !keep);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => { target.current = null; }, keep ? 6000 : 1200);
+    timer.current = setTimeout(() => { target.current = null; }, keep ? 10000 : 1200);
   }, [place]);
   useEffect(() => () => clearTimeout(timer.current), []);
   // Another screen asked for a section: "24 mistakes" on Home, My progress on Me.
@@ -124,7 +135,7 @@ export default function Study() {
     if (target.current) return;
     const line = contentOffset.y + layoutMeasurement.height * 0.3;
     let id: SectionId = 'dashboard';
-    for (const [x] of SECTIONS) if ((tops.current[x] ?? Infinity) <= line) id = x;
+    for (const [x] of SECTIONS) if ((topOf(x) ?? Infinity) <= line) id = x;
     if (contentOffset.y > 0 && contentOffset.y + layoutMeasurement.height >= contentSize.height - 2) id = 'tests';
     setCurrent(id);
   };
@@ -153,7 +164,7 @@ export default function Study() {
   const section = (id: SectionId, children: ReactNode) => (
     <View key={id} style={id === 'dashboard' ? undefined : q.section}
       onLayout={(e) => {
-        tops.current[id] = e.nativeEvent.layout.y;
+        heights.current[id] = e.nativeEvent.layout.height;
         if (target.current?.keep) place(target.current.id, false);
       }}>
       {children}
@@ -167,7 +178,7 @@ export default function Study() {
           {SECTIONS.map(([id, label]) => {
             const on = id === current;
             return (
-              <Pressable key={id} onPress={() => go(id)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+              <Pressable key={id} onPress={() => go(id)} accessibilityRole="tab" aria-selected={on}
                 style={[q.tab, on && { borderBottomColor: C.brand }]}>
                 <Text maxFontSizeMultiplier={1.1} style={{ fontSize: 13, color: on ? C.brand : C.ink2, fontWeight: on ? '600' : '400' }}>{label}</Text>
               </Pressable>

@@ -740,9 +740,10 @@ nav.st-chips { padding: 12px 0 10px; }
   .st-sechead p { font-size: 13.5px; }
   .st-half { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .st-more { min-height: 46px; }
-  .st-still { gap: 10px; min-height: 54px; padding: 0 12px; }
+  .st-still { gap: 8px; min-height: 54px; padding: 0 12px; }
   .st-still > .st-go { padding: 0 2px; }
   .st-still .nl-ln > * { line-height: 17px; }
+  .st-still .nl-sn { width: 58px; }
   .st-sizes { gap: 5px; }
   .st-sizes a { width: 38px; height: 40px; }
   .st-level { display: none; }

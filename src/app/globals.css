@@ -376,7 +376,8 @@ h1, h2, h3, h4 { text-wrap: balance; font-family: var(--font-display); letter-sp
   background: var(--muted-soft); border-block: 1px solid var(--line);
 }
 section:first-child > .nl-gh { border-top: 0; }
-.nl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+.nl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+.nl-more { display: none; width: 100%; margin-top: 8px; }
 .nl-grid .nl-row { height: 48px; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); }
 .nl-grid .nl-row:hover { border-color: var(--brand); background: var(--brand-soft); }
 
@@ -475,6 +476,18 @@ section:first-child > .nl-gh { border-top: 0; }
   .sheet-in { max-height: 80dvh; }
 }
 
+/* Three columns of papers leave no room for "Start test"; the whole row opens the paper. */
+@media (min-width: 1200px) {
+  .nl-grid .nl-row { padding: 0 12px; gap: 10px; }
+  .nl-grid .nl-cta { display: none; }
+  .nl-grid .nl-wh { min-width: 32px; }
+}
+/* Two columns of papers: 15 in each, then Show more. */
+@media (max-width: 1199px) {
+  .nl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nl-grid[data-more="0"] > :nth-child(n + 31) { display: none; }
+  .nl-more[data-two] { display: flex; }
+}
 /* Tablets and phones: details open over the list, filters two to a line. */
 @media (max-width: 1099px) {
   .vb { grid-template-columns: minmax(0, 1fr); }
@@ -498,6 +511,8 @@ section:first-child > .nl-gh { border-top: 0; }
   .hl-box[data-off], .hl-head { display: none; }
   .hl-all { display: block; padding: 12px; border-top: 1px solid var(--line); }
   .nl-grid { grid-template-columns: minmax(0, 1fr); }
+  .nl-grid[data-more="0"] > :nth-child(n + 16), .nl-grid[data-more="1"] > :nth-child(n + 31) { display: none; }
+  .nl-more[data-one] { display: flex; }
 }
 /* Phones: two short lines to a row. */
 @media (max-width: 699px) {

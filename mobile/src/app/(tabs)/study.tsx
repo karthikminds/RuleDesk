@@ -358,11 +358,11 @@ function RevisionTests({ data, failed }: { data: Revision | null; failed: boolea
       <View style={r.group}>
         <View style={r.head}><Text style={r.headText} accessibilityRole="header">Start a revision test</Text><Text style={q.side}>Questions</Text></View>
         {modes.map((m) => (
-          <View key={m.mode} style={[r.row, r.line, { minHeight: 54 }]}>
-            <Short text={m.box} />
+          <View key={m.mode} style={[r.row, r.line, { minHeight: 54, gap: 8 }]}>
+            <Short text={m.box} narrow />
             <View style={r.mid}>
               <Text style={r.title} numberOfLines={1}>{m.title}</Text>
-              <Text style={r.sub} numberOfLines={m.size > 0 ? 1 : 2}>{m.size > 0 ? m.sub : m.none}</Text>
+              <Text style={r.sub} numberOfLines={2}>{m.size > 0 ? m.sub : m.none}</Text>
             </View>
             {m.size > 0 && (
               <View style={{ flexDirection: 'row', gap: 5 }}>

@@ -26,8 +26,8 @@ export function Group({ title, right, children }: { title: string; right?: { lab
   );
 }
 
-export const Short = ({ text, on }: { text: string; on?: boolean }) => (
-  <View style={[r.short, on && { backgroundColor: C.brandLine }]}><Text style={r.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{text}</Text></View>
+export const Short = ({ text, on, narrow }: { text: string; on?: boolean; narrow?: boolean }) => (
+  <View style={[r.short, narrow && { width: 58 }, on && { backgroundColor: C.brandLine }]}><Text style={r.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{text}</Text></View>
 );
 
 /** "Resume >" at the end of a row. */

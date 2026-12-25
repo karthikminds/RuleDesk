@@ -27,7 +27,7 @@ function matches(t: PausedTest, m?: PausedMatch) {
 
 export const resumeHref = (t: Pick<PausedTest, 'kind' | 'id'>) => `/resume/${t.kind}/${t.id}`;
 
-export const timeLeft = (s: number) => {
+const timeLeft = (s: number) => {
   const m = Math.floor(s / 60);
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m left` : `${m}m ${String(s % 60).padStart(2, '0')}s left`;
 };

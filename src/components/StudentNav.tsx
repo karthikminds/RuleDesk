@@ -12,10 +12,10 @@ const items = [
 export default function StudentNav() {
   return (
     <nav aria-label="My study" className="border-b border-line bg-surface">
-      <div className="st-tabs no-scrollbar mx-auto max-w-7xl px-3.5 sm:px-6 flex gap-1 overflow-x-auto text-sm">
+      <div className="no-scrollbar mx-auto max-w-7xl px-1.5 min-[700px]:px-6 flex min-[700px]:gap-1 max-[699px]:justify-between overflow-x-auto text-[13px] min-[700px]:text-sm">
         {items.map(([href, label]) => (
           <NavLink key={href} href={href}
-            className="whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 text-ink-2 hover:text-brand aria-[current=page]:border-brand aria-[current=page]:font-semibold aria-[current=page]:text-brand">
+            className="whitespace-nowrap border-b-2 border-transparent px-[7px] min-[700px]:px-3 py-2.5 text-ink-2 hover:text-brand aria-[current=page]:border-brand aria-[current=page]:font-semibold aria-[current=page]:text-brand">
             {label}
           </NavLink>
         ))}

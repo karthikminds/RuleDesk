@@ -8,6 +8,7 @@ import { anonClient, publicCached } from '@/lib/publicCache';
 import { groupPapers, loadPapers, searchPapers, type PaperItem } from '@/lib/paperList';
 import FilterForm from '@/components/FilterForm';
 import Pager from '@/components/Pager';
+import PaperGrid from '@/components/PaperGrid';
 import PaperRow from '@/components/PaperRow';
 import Select from '@/components/Select';
 
@@ -15,8 +16,8 @@ export const metadata = { title: 'Papers library', alternates: { canonical: '/pa
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
-/** Entries to a page; all shifts of one exam are one entry. */
-const PAGE_SIZE = 14;
+/** Entries to a page, three columns of 15; all shifts of one exam are one entry. */
+const PAGE_SIZE = 45;
 /** Paper series, picked by code prefix (links shared before Dec 24 2026). */
 const SERIES: Record<string, string> = { cgl26: 'RD-CGL26-' };
 
@@ -61,6 +62,7 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
   const entries = groupPapers(list);
   const pages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
   const page = Math.min(Math.max(1, Math.floor(Number(one(sp.page))) || 1), pages);
+  const shown = entries.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   // A plain search (from the home page or this page's box), first page only, so
   // moving between pages or filters doesn't count it again.
   if (q && papers && page === 1 && !org && !type && !focus && !year && !series) logSearch('papers', q, list.length);
@@ -119,11 +121,11 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
             <p>Try another word, or clear the filters.</p>
           </div>
         ) : (
-          <div className="nl-grid">
-            {entries.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((g) => (
-              <PaperRow key={g.papers[0].code} group={g} openAccess={openAccess} />
+          <PaperGrid key={href(page)} count={shown.length}>
+            {shown.map((g) => (
+              <div key={g.papers[0].code}><PaperRow group={g} openAccess={openAccess} /></div>
             ))}
-          </div>
+          </PaperGrid>
         )}
         <Pager page={page} pages={pages} href={href} />
 

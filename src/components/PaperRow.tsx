@@ -40,7 +40,7 @@ export default function PaperRow({ group, openAccess }: { group: PaperGroup; ope
       p.type === 'objective' && !p.questions ? 'coming soon' : '', free(p),
     ].filter(Boolean);
     return (
-      <Link href={`/paper/${p.slug}`} prefetch={false} className="nl-row" title={`${p.org}: ${p.post}, ${p.year}`}>
+      <Link href={`/paper/${p.slug}`} prefetch={false} className="nl-row" title={[`${p.org}: ${p.post}`, p.year, ...facts].join(', ')}>
         <Cells p={p} label={postLabel(p.post)} facts={facts} action={paperAction(p)} />
       </Link>
     );
@@ -57,7 +57,7 @@ export default function PaperRow({ group, openAccess }: { group: PaperGroup; ope
   };
   return (
     <>
-      <button type="button" className="nl-row" onClick={() => setOpen(true)} title={`${p.org}: ${label}, ${p.year}`}>
+      <button type="button" className="nl-row" onClick={() => setOpen(true)} title={[`${p.org}: ${label}`, p.year, ...facts].join(', ')}>
         <Cells p={p} label={label} facts={facts} action="Choose" />
       </button>
       <Sheet title={`${label} ${p.year}, ${p.org}`} open={open} onClose={() => setOpen(false)}>

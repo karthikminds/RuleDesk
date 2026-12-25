@@ -1,11 +1,11 @@
 import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import HomeCards from '@/components/HomeCards';
-import HomeQuestion from '@/components/HomeQuestion';
 import HomeLists from '@/components/HomeLists';
+import HomeOrgs, { type OrgBox } from '@/components/HomeOrgs';
+import HomePart from '@/components/HomePart';
+import HomeQuestion from '@/components/HomeQuestion';
 import { ShortBox, VacancyCells } from '@/components/ListRow';
-import RecentPapers, { type RecentRow, type RecentTab } from '@/components/RecentPapers';
 import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { EXAM_MODELS } from '@/lib/customTests';
 import { navFlags } from '@/lib/navFlags';
@@ -15,8 +15,9 @@ import { currentUser } from '@/lib/currentUser';
 import { anonClient, publicCached } from '@/lib/publicCache';
 import { type TopicSet } from '@/lib/topicTests';
 import { postLabel, yearOfSlug } from '@/lib/paperList';
+import { shortName } from '@/lib/shortName';
 import { vacancyItems } from '@/lib/vacancyList';
-import { advertHref, CURRENT_ISSUE, statusOf, todayIST, type Advert } from '@/lib/vacancies';
+import { todayIST } from '@/lib/vacancies';
 
 export const metadata = { alternates: { canonical: '/' } };
 
@@ -29,38 +30,43 @@ type Hit = {
 // The sample question on the home page rotates through these rule topics, one a day.
 const SAMPLE_TERMS = ['FR 56', 'casual leave', 'noting', 'GFR', 'RTI', 'CCS conduct', 'LTC'];
 
-// Posts in "Papers by post": the search word, and a shorter name for the small tiles.
-const POSTS: [string, string][] = [
-  ['Superintendent', 'Superintendent'],
-  ['Technician', 'Technician'],
-  ['Junior Assistant', 'Jr. Assistant'],
-  ['Assistant Registrar', 'Asst. Registrar'],
-  ['Section Officer', 'Section Officer'],
-  ['Technical Assistant', 'Tech. Assistant'],
+// Posts in "Papers by post": the search word, and a shorter name where the full one is long.
+const POSTS: [string, string?][] = [
+  ['Superintendent'],
+  ['Technician'],
+  ['Junior Assistant'],
+  ['Assistant Registrar'],
+  ['Section Officer'],
+  ['Technical Assistant'],
   ['Junior Secretariat Assistant', 'Jr. Secretariat Asst.'],
-  ['Stenographer', 'Stenographer'],
+  ['Stenographer'],
 ];
 
-// Tabs over "Recently added papers", by organisation.
-const IIT_NIT = /^(IIT|NIT|IIT \(ISM\)|SVNIT|MANIT)\b/;
-const RECENT_ROWS = 6;
-// Adverts in the Employment News panel.
-const NEWS_ROWS = 5;
-// Organisations listed in the panel before "Show all".
-const ORG_ROWS = 6;
+// Boxes in "Papers by organisation". Institutes of one family (all IITs) share a box.
+const ORG_BOXES = 12;
+// Where the counts are equal, these come first.
+const ORG_FIRST = ['CBSE', 'RRB'];
 
-// Topic sets featured on the home page, by code.
-const FEATURED_SETS = ['TW-02', 'TW-01', 'TW-03', 'TW-06', 'TW-09', 'TW-10'];
+// Topic tests on the home page, by code, with a short name for the card.
+const FEATURED_SETS: [string, string][] = [
+  ['TW-02', 'CCS, leave, pension'],
+  ['TW-01', 'GFR, procurement'],
+  ['TW-03', 'RTI, office procedure'],
+  ['TW-06', 'Maths, aptitude'],
+  ['TW-09', 'General English'],
+  ['TW-10', 'Computer, MS Office'],
+  ['TW-07', 'Reasoning'],
+  ['TW-08', 'General knowledge'],
+];
 
 // Rows in each of the two lists on top of the page (phones show the first 6, see .hl in globals.css).
 const LIST_ROWS = 8;
 
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-IN');
 
-type TopicConfig = { questions: number; minutes: number };
 type HomeData = {
   paperRows: unknown[]; orgs: unknown[]; latest: unknown[]; postCounts: number[];
-  setRows: TopicSet[]; setCounts: [string, number][]; topicConfig: TopicConfig;
+  setRows: TopicSet[]; setCounts: [string, number][];
 };
 type NewPaper = {
   id: string; code: string; slug: string; title: string | null; post: string | null;
@@ -75,7 +81,7 @@ async function loadHome(db: SupabaseClient, strict: boolean): Promise<HomeData> 
     if (r.error && strict) throw r.error;
     return r.error ? empty : (r.data as T | null) ?? empty;
   };
-  const [paperRows, orgs, latest, setRows, counts, config] = await Promise.all([
+  const [paperRows, orgs, latest, setRows, counts] = await Promise.all([
     db.from('papers').select('code,org_id,paper_type,question_count').eq('status', 'published').range(0, 9999)
       .then((r) => pick<unknown[]>(r, [])),
     db.from('organisations').select('id,slug,name').order('name').then((r) => pick<unknown[]>(r, [])),
@@ -87,17 +93,15 @@ async function loadHome(db: SupabaseClient, strict: boolean): Promise<HomeData> 
     db.from('topic_sets').select('code,slug,title,description,sort_order').order('sort_order')
       .then((r) => pick<TopicSet[]>(r, [])),
     db.rpc('topic_set_counts').then((r) => pick<{ code: string; questions: number }[]>(r, [])),
-    db.rpc('topic_test_config').then((r) => pick<unknown>(r, null)),
   ]);
-  return shapeHome(paperRows, orgs, latest, setRows, counts, config);
+  return shapeHome(paperRows, orgs, latest, setRows, counts);
 }
 
 /** Turns the raw rows into what the page shows (shared by both ways of reading them). */
 function shapeHome(
   paperRows: unknown[], orgs: unknown[], latest: unknown[], setRows: TopicSet[],
-  counts: { code: string; questions: number }[], config: unknown,
+  counts: { code: string; questions: number }[],
 ): HomeData {
-  const row = (Array.isArray(config) ? config[0] : config) as Partial<TopicConfig> | null;
   // "Papers by post" counts come from the list already fetched (every
   // published paper), matching the post or title in any case, as the
   // database's ilike did. One request instead of eight.
@@ -110,10 +114,6 @@ function shapeHome(
   return {
     paperRows, orgs, latest, postCounts, setRows,
     setCounts: counts.map((c) => [c.code, Number(c.questions)] as [string, number]),
-    topicConfig: {
-      questions: Number(row?.questions ?? 25) || 25,
-      minutes: Number(row?.minutes ?? 25) || 25,
-    },
   };
 }
 
@@ -135,11 +135,11 @@ async function loadHomeAll(db: SupabaseClient, term: string): Promise<{ home: Ho
   if (error || !data || typeof data !== 'object') throw error ?? new Error('home data not read');
   const d = data as {
     paperRows: unknown[]; orgs: unknown[]; latest: unknown[]; setRows: TopicSet[];
-    setCounts: { code: string; questions: number }[]; config: unknown;
+    setCounts: { code: string; questions: number }[];
     hit: Hit | null; options: Record<string, string | null> | null;
   };
   return {
-    home: shapeHome(d.paperRows ?? [], d.orgs ?? [], d.latest ?? [], d.setRows ?? [], d.setCounts ?? [], d.config),
+    home: shapeHome(d.paperRows ?? [], d.orgs ?? [], d.latest ?? [], d.setRows ?? [], d.setCounts ?? []),
     qotd: { hit: d.hit ?? null, options: d.hit ? optionList(d.options) : [] },
   };
 }
@@ -160,11 +160,14 @@ async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Prom
 }
 
 /**
- * The home page. Its first view (the vacancy list, what RuleDesk is and the
- * search box) needs nothing from the database, so it is sent at once; the
- * parts that do (papers, counts, the question of the day) follow as soon as
- * their data is in. Before, the whole page waited for the data, so a slow
- * database held back even the heading.
+ * The home page (Karthik's order, Dec 25 2026): what RuleDesk is and the
+ * search box, vacancies beside new papers, then one part after another. The
+ * first view needs nothing from the database, so it is sent at once; the parts
+ * that do (papers, counts, the question of the day) follow as soon as their
+ * data is in.
+ *
+ * "soft" (globals.css) is the look: round boxes and light shadows. Only this
+ * page has it so far.
  */
 export default function Home() {
   const today = todayIST();
@@ -172,7 +175,29 @@ export default function Home() {
   // The ones with a fixed last date, closing soonest first.
   const closing = open.filter((v) => v.left !== null).slice(0, LIST_ROWS);
   return (
-    <>
+    <div className="soft hm">
+      <section className="hm-top">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div>
+            <h1>Reference question papers for central government jobs, with the rule behind every answer</h1>
+            <p>
+              Papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take them as timed tests
+              and see the FR, GFR, CCS or CSMOP provision each answer rests on.
+            </p>
+          </div>
+          <div>
+            <form action="/papers" className="hm-find">
+              <label>
+                <Icon name="search" size={18} />
+                <input name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…" aria-label="Search papers" />
+              </label>
+              <button className="btn btn-primary">Search</button>
+            </form>
+            <Suspense fallback={<Numbers />}><LiveNumbers /></Suspense>
+          </div>
+        </div>
+      </section>
+
       <HomeLists
         vacancies={closing.map((v) => (
           <Link key={v.key} href={v.href} className="nl-row" title={`${v.org}: ${v.post}`}><VacancyCells v={v} /></Link>
@@ -182,33 +207,32 @@ export default function Home() {
         paperTotal={<Suspense fallback={null}><PaperTotal /></Suspense>}
       />
 
-      {/* Soft blue hero band: what RuleDesk is, search, and the question of the day. */}
-      <section className="bg-brand-soft border-y border-line py-8">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 flex flex-col gap-4">
-            <HeroIntro />
-            <Suspense fallback={<div aria-hidden className="h-[1.375rem]" />}><PopularPosts /></Suspense>
-          </div>
-          <Suspense fallback={
-            <aside className="lg:col-span-5" aria-hidden>
-              <div className="h-[26rem] rounded-lg border border-line bg-surface animate-pulse" />
-            </aside>
-          }>
-            <QotdAside />
-          </Suspense>
-        </div>
-      </section>
-
       <Suspense fallback={
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div role="status" aria-live="polite" className="sr-only">Loading…</div>
-          <div aria-hidden className="h-96 rounded-lg border border-line bg-surface animate-pulse" />
+          <div aria-hidden className="card h-[56rem] animate-pulse" />
         </div>
       }>
         <HomeBody />
       </Suspense>
-    </>
+    </div>
   );
+}
+
+/** How much there is, beside the search box (computers and tablets). Empty until the counts are in. */
+function Numbers({ papers = '', orgs = '', questions = '' }: { papers?: string; orgs?: string; questions?: string }) {
+  return (
+    <dl className="hm-nums">
+      {[['papers', papers], ['organisations', orgs], ['questions', questions]].map(([k, v]) => (
+        <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+async function LiveNumbers() {
+  const { paperCount, orgCount, questionCount } = await homeModel();
+  return <Numbers papers={n(paperCount)} orgs={n(orgCount)} questions={n(questionCount)} />;
 }
 
 /** The newest paper of each organisation. */
@@ -242,62 +266,6 @@ function PaperRowsPlaceholder() {
   );
 }
 
-async function PopularPosts() {
-  const { posts } = await homeModel();
-  if (posts.length === 0) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-muted">Popular:</span>
-      {posts.slice(0, 5).map((p) => (
-        <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`}
-          className="rounded-sm border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink hover:border-brand">
-          {p.name}
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-async function QotdAside() {
-  const { qotd } = await homeModel();
-  return qotd ? <aside className="lg:col-span-5">{qotd}</aside> : null;
-}
-
-/** What RuleDesk is and the search box: the same text in the first view and the full page. */
-function HeroIntro() {
-  return (
-    <>
-      <h1 className="text-[1.875rem] leading-9 sm:text-[2.5rem] sm:leading-[3rem] tracking-[-0.02em] text-ink">
-        Reference question papers for central government jobs, with the rule behind every answer
-      </h1>
-      <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
-        {['Practise', 'Check the rule', 'Improve', 'Get selected'].map((s, i, a) => (
-          <span key={s} className="inline-flex items-center gap-2">
-            <span className={i === 0 ? 'text-brand' : ''}>{s}</span>
-            {i < a.length - 1 && <span aria-hidden>▸</span>}
-          </span>
-        ))}
-      </p>
-      <p className="max-w-2xl text-sm text-muted">
-        Papers from ministries, PSUs, IITs, NITs, CSIR labs and universities. Take them as timed tests
-        and see the FR, GFR, CCS or CSMOP provision each answer rests on.
-      </p>
-
-      <form action="/papers" className="flex max-w-xl flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <span className="relative flex-1">
-          <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…"
-            aria-label="Search papers"
-            className="w-full rounded-md border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand focus:ring-1 focus:ring-brand"
-          />
-        </span>
-        <button className="btn btn-primary shrink-0">Search papers</button>
-      </form>
-    </>
-  );
-}
-
 /**
  * Everything the data parts of the home page need, worked out once per request
  * (React cache): the heading, search and vacancy list are sent before this is
@@ -321,21 +289,12 @@ const homeModel = cache(async () => {
   const qotdP = Promise.all([flagsP, bundleP.catch(() => null)])
     .then(([f, b]) => (f.openAccess && b ? b.qotd : loadQotd(supabase, term, false)))
     .catch(() => loadQotd(supabase, term, false));
-  // Signed-out visitors can't read the board, so they get no count.
   const plansP = flagsP.then(async (f) => (!f.plans ? null
     : ((await supabase.from('plans').select('price_paise').eq('is_active', true).gt('price_paise', 0)
         .order('price_paise').limit(1)).data?.[0]?.price_paise ?? null)));
-  const discussionP = Promise.all([flagsP, userP]).then(async ([f, u]) => (!f.discussions ? null : !u ? 0
-    : (await supabase.from('discussion_threads').select('id', { count: 'exact', head: true }).eq('status', 'visible')).count ?? 0));
-
-  const [home, flags, user, qotdData, plansFrom, discussionCount] =
-    await Promise.all([homeP, flagsP, userP, qotdP, plansP, discussionP]);
+  const [home, flags, user, qotdData, plansFrom] = await Promise.all([homeP, flagsP, userP, qotdP, plansP]);
   const { paperRows, orgs, latest } = home;
-  const openAccess = flags.openAccess;
-  const topicsVisible = flags.topicTests;
-  const postCounts = home.postCounts.map((count) => ({ count }));
 
-  const today = todayIST();
   // New question papers: the newest paper of each organisation, so the list isn't one series.
   const seenOrgs = new Set<string>();
   const newPapers = ((latest ?? []) as unknown as NewPaper[])
@@ -350,291 +309,105 @@ const homeModel = cache(async () => {
     .filter((r) => r.paper_type === 'objective')
     .reduce((s, r) => s + (r.question_count ?? 0), 0);
 
-  const byOrg = new Map<string, { papers: number; questions: number }>();
-  for (const r of rows) {
-    const o = byOrg.get(r.org_id) ?? { papers: 0, questions: 0 };
-    o.papers += 1;
-    if (r.paper_type === 'objective') o.questions += r.question_count ?? 0;
-    byOrg.set(r.org_id, o);
-  }
-  const orgList = (orgs ?? []) as { id: string; slug: string; name: string }[];
-  const orgsWithPapers = orgList.filter((o) => byOrg.has(o.id));
-  const topOrgs = [...orgsWithPapers]
-    .sort((a, b) => (byOrg.get(b.id)!.papers - byOrg.get(a.id)!.papers) || a.name.localeCompare(b.name))
-    .slice(0, ORG_ROWS);
+  const byOrg = new Map<string, number>();
+  for (const r of rows) byOrg.set(r.org_id, (byOrg.get(r.org_id) ?? 0) + 1);
+  const allOrgs = ((orgs ?? []) as { id: string; slug: string; name: string }[])
+    .filter((o) => byOrg.has(o.id))
+    .map((o) => ({ slug: o.slug, name: o.name, count: byOrg.get(o.id)! }));
+  // One box for each short name: all IITs together. The box of one institute opens its papers, a family's a search.
+  const families = new Map<string, typeof allOrgs>();
+  for (const o of allOrgs) families.set(shortName(o.name), [...(families.get(shortName(o.name)) ?? []), o]);
+  const orgBoxes: OrgBox[] = [...families].map(([short, list]) => ({
+    short, count: list.reduce((t, o) => t + o.count, 0),
+    full: list.length > 1 ? `${short}, ${list.length} institutes` : list[0].name,
+    href: list.length > 1 ? `/papers?q=${encodeURIComponent(short)}` : `/papers?org=${list[0].slug}`,
+  })).sort((a, b) => b.count - a.count || Number(ORG_FIRST.includes(b.short)) - Number(ORG_FIRST.includes(a.short))
+    || a.short.localeCompare(b.short)).slice(0, ORG_BOXES);
 
   const posts = POSTS
-    .map(([name, short], i) => ({ name, short, count: postCounts[i]?.count ?? 0 }))
-    .filter((p) => p.count > 0);
-  const postsByCount = [...posts].sort((a, b) => b.count - a.count);
+    .map(([name, label], i) => ({ name, label: label ?? name, count: home.postCounts[i] ?? 0 }))
+    .filter((p) => p.count > 0)
+    .sort((a, b) => b.count - a.count);
 
-  let sets: (TopicSet & { questions: number })[] = [];
-  let setTotal = 0;
-  let topicMinutes = 25;
-  let topicQuestions = 25;
-  if (topicsVisible) {
-    const all = home.setRows;
-    const counts = new Map(home.setCounts);
-    setTotal = all.length;
-    topicMinutes = home.topicConfig.minutes;
-    topicQuestions = home.topicConfig.questions;
-    sets = FEATURED_SETS
-      .map((c) => all.find((s) => s.code === c))
-      .filter((s): s is TopicSet => Boolean(s))
-      // If the counts don't come back in time, still list the topics, without a count.
-      .map((s) => ({ ...s, questions: counts.size ? counts.get(s.code) ?? 0 : -1 }))
-      .filter((s) => s.questions !== 0);
-  }
-
-  const signedIn = Boolean(user);
-  const customVisible = flags.customTests;
-  const hit = qotdData.hit;
-  const hitOptions = qotdData.options;
-  // Some papers print the letter inside the option ("b) ..."); the card shows its own letters.
-  const optText = (l: string, t: string) => t.replace(new RegExp(`^\\s*\\(?${l}\\s*[).:]\\s*`, 'i'), '');
-
-  // Recently added papers, newest first: "All" shows the newest paper of each organisation,
-  // so one long series doesn't fill the table; each other tab its own newest papers.
-  type Latest = {
-    id: string; code: string; slug: string; title: string | null; post: string | null; org_id: string;
-    paper_type: string; question_count: number | null; duration_min: number | null;
-    organisations: { name?: string; slug?: string } | null;
-  };
-  const latestRows = (latest ?? []) as unknown as Latest[];
-  const toRow = (p: Latest): RecentRow => ({
-    id: p.id, code: p.code, slug: p.slug, title: p.title || p.post || p.code,
-    org: p.organisations?.name ?? '', questions: p.question_count ?? 0, minutes: p.duration_min, type: p.paper_type,
-  });
-  const seenRecent = new Set<string>();
-  const groups: [string, string, (p: Latest) => boolean][] = [
-    ['ssc', 'SSC', (p) => p.organisations?.slug === 'ssc'],
-    ['iit', 'IITs & NITs', (p) => IIT_NIT.test(p.organisations?.name ?? '')],
-    ['upsc', 'UPSC', (p) => p.organisations?.slug === 'upsc'],
-  ];
-  const recentTabs: RecentTab[] = [
-    {
-      key: 'all', label: 'All',
-      rows: latestRows.filter((p) => !seenRecent.has(p.org_id) && Boolean(seenRecent.add(p.org_id))).slice(0, RECENT_ROWS).map(toRow),
-    },
-    ...groups.map(([key, label, test]) => ({ key, label, rows: latestRows.filter(test).slice(0, RECENT_ROWS).map(toRow) })),
-  ].filter((t) => t.rows.length > 0);
-
-  // Employment News panel: open adverts with a fixed last date, closing soonest first.
-  const newsAdverts = CURRENT_ISSUE.adverts
-    .filter((a) => a.close && statusOf(a, today).status !== 'closed')
-    .sort((x, y) => x.close!.localeCompare(y.close!) || x.n - y.n)
-    .slice(0, NEWS_ROWS);
-  const issueDates = CURRENT_ISSUE.title.replace(/^Employment News,\s*/, '');
-
-
-  const qotd = hit ? (
-    <article className="rounded-lg border border-line bg-surface p-4 sm:p-6 flex flex-col gap-4">
-      <header className="flex items-center justify-between gap-2">
-        <span className="rounded-sm bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">Question of the day</span>
-        <Link href={`/paper/${hit.paper_slug}`} className="font-mono text-xs text-muted hover:text-brand">{hit.paper_code}</Link>
-      </header>
-      <h2 className="font-sans text-sm font-semibold leading-5 tracking-normal text-ink">{hit.question}</h2>
-      <HomeQuestion
-        options={hitOptions.map(([l, t]) => [l, optText(l, t)] as [string, string])}
-        answer={hitOptions.find(([, t]) => t === hit.correct_text)?.[0] ?? ''}
-        answerText={hit.correct_text ?? ''}
-        rule={hit.rule_citation ?? ''}
-      />
-      <footer className="flex items-center justify-between gap-3 border-t border-line pt-2 text-xs">
-        <span className="text-muted">One of {n(questionCount)} questions</span>
-        <Link href={`/concepts?q=${encodeURIComponent(term)}`} className="font-medium text-brand hover:underline">
-          More on {term} →
-        </Link>
-      </footer>
-    </article>
-  ) : null;
+  const counts = new Map(home.setCounts);
+  const sets = !flags.topicTests ? [] : FEATURED_SETS
+    .map(([code, label]) => ({ label, set: home.setRows.find((s) => s.code === code) }))
+    .flatMap(({ label, set }) => (set ? [{ code: set.code, slug: set.slug, title: set.title, label, questions: counts.get(set.code) ?? 0 }] : []))
+    // If the counts don't come back in time, still list the topics, without a count.
+    .filter((s) => counts.size === 0 || s.questions > 0);
 
   return {
-    newPapers, posts, qotd, paperCount, orgsWithPapers, topicsVisible, setTotal, customVisible,
-    discussionCount, plansFrom, signedIn, recentTabs, sets, topicQuestions, topicMinutes,
-    newsAdverts, issueDates, today, postsByCount, topOrgs, byOrg, openAccess,
+    newPapers, paperCount, questionCount, orgCount: allOrgs.length, allOrgs, orgBoxes, posts,
+    sets, setTotal: home.setRows.length, term, hit: qotdData.hit, options: qotdData.options,
+    customVisible: flags.customTests, discussVisible: flags.discussions, plansFrom, signedIn: Boolean(user),
   };
 });
 
+// Some papers print the letter inside the option ("b) ..."); the page shows its own letters.
+const optText = (l: string, t: string) => t.replace(new RegExp(`^\\s*\\(?${l}\\s*[).:]\\s*`, 'i'), '');
+
 async function HomeBody() {
   const {
-    paperCount, orgsWithPapers, topicsVisible, setTotal, customVisible, discussionCount, plansFrom,
-    signedIn, recentTabs, sets, topicQuestions, topicMinutes, newsAdverts, issueDates, today,
-    postsByCount, topOrgs, byOrg, openAccess,
+    orgBoxes, allOrgs, posts, sets, setTotal, term, hit, options,
+    customVisible, discussVisible, plansFrom, signedIn,
   } = await homeModel();
+  const more: ([string, string, string] | false)[] = [
+    ['/concepts', 'Rules and chapters', 'Rule search, practice'],
+    customVisible && ['/custom-test', 'Mock tests', `${EXAM_MODELS.length} exam patterns`],
+    signedIn ? ['/dashboard', 'My study', 'Scores, mistakes, progress'] : ['/signup', 'My study', 'Free login, your mistakes'],
+    discussVisible && ['/discuss', 'Discussion Desk', 'Ask about a question'],
+    ['/pay-calculator', 'Pay calculator', '8th Pay Commission'],
+    ['/contribute', 'Upload a paper', 'Share one we don’t have'],
+    plansFrom !== null && ['/plans', 'Plans', `From ₹${n(plansFrom / 100)}`],
+  ];
+  const cells = more.filter((c): c is [string, string, string] => Boolean(c));
   return (
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 flex flex-col gap-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left: everything on RuleDesk, the newest papers, topic-wise tests. */}
-          <div className="lg:col-span-8 flex flex-col gap-8 min-w-0">
-            <HomeCards d={{
-              papers: paperCount, orgs: orgsWithPapers.length,
-              topicSets: topicsVisible ? setTotal : null,
-              examModels: customVisible ? EXAM_MODELS.length : null,
-              discussions: discussionCount,
-              plansFrom: plansFrom === null ? null : plansFrom / 100,
-              vacancies: CURRENT_ISSUE.adverts.length,
-              signedIn,
-            }} />
+    <>
+      {orgBoxes.length > 0 && <HomeOrgs boxes={orgBoxes} all={allOrgs} />}
 
-            <RecentPapers tabs={recentTabs} />
-
-            {sets.length > 0 && (
-              <section className="flex flex-col gap-4" aria-labelledby="topic-tests">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 id="topic-tests" className="text-[1.375rem] leading-7">
-                    Topic-wise tests <span className="text-muted font-normal text-base">({topicQuestions} Qs · {topicMinutes} Mins)</span>
-                  </h2>
-                  <Link href="/concepts#topic-tests" className="shrink-0 text-xs font-medium text-brand hover:underline">All {setTotal} topics →</Link>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {sets.map((s) => (
-                    <Link key={s.code} href={`/topic-tests/${s.slug}`}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface p-4 hover:border-brand transition-colors">
-                      <span className="flex flex-col min-w-0">
-                        <span className="text-[0.8125rem] font-semibold text-ink">{s.title}</span>
-                        <span className="text-xs text-muted tabular-nums">
-                          {s.questions > 0 ? `${n(s.questions)} in bank · ` : ''}Free{signedIn ? '' : ' · Log in to start'}
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-mono text-xs text-brand">{s.code} →</span>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-
-          {/* Right: Employment News, papers by post, papers by organisation. */}
-          <aside className="lg:col-span-4 flex flex-col gap-6">
-            {newsAdverts.length > 0 && (
-              <Panel title="Employment News" sub={issueDates} more={['/vacancies', `All ${CURRENT_ISSUE.adverts.length}`]}>
-                <div className="divide-y divide-line">
-                  {newsAdverts.map((a) => <NewsRow key={a.n} a={a} today={today} />)}
-                </div>
-              </Panel>
-            )}
-
-            {postsByCount.length > 0 && (
-              <Panel title="Papers by post" more={['/papers', 'All']}>
-                <div className="grid grid-cols-2 gap-2 p-4">
-                  {postsByCount.map((p) => (
-                    <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`} title={p.name}
-                      className="flex items-center justify-between gap-2 rounded-sm border border-line bg-bg px-2 py-1.5 hover:border-brand">
-                      <span className="truncate text-xs text-ink">{p.short}</span>
-                      <span className="font-mono text-xs text-muted tabular-nums">{p.count}</span>
-                    </Link>
-                  ))}
-                </div>
-              </Panel>
-            )}
-
-            {topOrgs.length > 0 && (
-              <Panel title="Papers by organisation" more={['/papers', `All ${orgsWithPapers.length}`]}>
-                <div className="divide-y divide-line">
-                  {topOrgs.map((o) => {
-                    const c = byOrg.get(o.id)!;
-                    return (
-                      <Link key={o.slug} href={`/papers?org=${o.slug}`}
-                        className="flex items-center justify-between gap-3 px-6 py-2 text-xs hover:bg-bg">
-                        <span className="text-ink">{o.name}</span>
-                        <span className="text-muted tabular-nums whitespace-nowrap">
-                          {c.papers} paper{c.papers === 1 ? '' : 's'}{c.questions > 0 && <> · {n(c.questions)} Qs</>}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-                {orgsWithPapers.length > topOrgs.length && (
-                  <details className="border-t border-line">
-                    <summary className="cursor-pointer list-none px-6 py-2.5 text-xs font-medium text-brand hover:underline">
-                      Show all {orgsWithPapers.length} organisations
-                    </summary>
-                    <ul className="max-h-80 overflow-y-auto border-t border-line px-6 py-2 text-xs">
-                      {orgsWithPapers.map((o) => (
-                        <li key={o.slug} className="py-1">
-                          <Link href={`/papers?org=${o.slug}`} className="hover:text-brand">
-                            {o.name} <span className="text-muted">({byOrg.get(o.id)!.papers})</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </Panel>
-            )}
-          </aside>
-        </div>
-
-        <section className="border-t border-line pt-8 flex flex-col gap-4" aria-labelledby="why">
-          <h2 id="why" className="text-[1.375rem] leading-7">Why RuleDesk</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              ['Reference question papers', 'Reference papers from central recruitment, not made-up mocks.'],
-              ['The rule behind the answer', 'Answers cite the FR, GFR, CCS or CSMOP provision they rest on.'],
-              ['Real exam conditions', 'Timed tests with a question palette, mark for review and a submit check.'],
-              ['Know where you lost marks', 'Score, accuracy and a view of only the questions you got wrong.'],
-            ].map(([t, d]) => (
-              <div key={t} className="rounded-lg border border-line bg-surface p-4 flex flex-col gap-1">
-                <h3 className="font-sans text-[0.8125rem] font-semibold tracking-normal text-ink">{t}</h3>
-                <p className="text-xs text-muted">{d}</p>
-              </div>
+      {posts.length > 0 && (
+        <HomePart id="by-post" title="Papers by post" more={<Link href="/papers">See all</Link>}>
+          <div className="hm-posts">
+            {posts.map((p) => (
+              <Link key={p.name} href={`/papers?q=${encodeURIComponent(p.name)}`} title={p.name}>{p.label}<b>{p.count}</b></Link>
             ))}
           </div>
-        </section>
+        </HomePart>
+      )}
 
-        <section className="rounded-lg bg-masthead text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-[1.375rem] leading-7 text-white">Have a question paper we don&rsquo;t?</h2>
-            <p className="text-sm text-masthead-muted">
-              {openAccess
-                ? 'Upload it and help other candidates prepare.'
-                : <>Upload it. Once it&rsquo;s checked, you get a week of full access.</>}
-            </p>
+      {sets.length > 0 && (
+        <HomePart id="topic-tests" title="Topic tests" more={<Link href="/concepts#topic-tests">See all {setTotal}</Link>}>
+          <div className="hm-topics">
+            {sets.map((s) => (
+              <Link key={s.code} href={`/topic-tests/${s.slug}`} title={s.title}>
+                {s.questions > 0 && <span><b>{n(s.questions)}</b> questions</span>}
+                <strong>{s.label}</strong>
+              </Link>
+            ))}
           </div>
-          <Link href="/contribute" className="btn shrink-0 bg-white text-[#132957] hover:bg-[#eff6ff]">
-            <Icon name="upload" /> Upload a paper
-          </Link>
-        </section>
-      </div>
-  );
-}
+        </HomePart>
+      )}
 
-/** A box in the home page's right column, with a grey title bar. */
-function Panel({ title, sub, more, children }: {
-  title: string; sub?: string; more?: [string, string]; children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-lg border border-line bg-surface overflow-hidden">
-      <header className="flex items-center justify-between gap-3 border-b border-line bg-muted-soft px-6 py-3">
-        <div>
-          <h2 className="font-sans text-sm font-semibold tracking-normal text-ink">{title}</h2>
-          {sub && <p className="text-xs text-muted">{sub}</p>}
-        </div>
-        {more && <Link href={more[0]} className="shrink-0 text-xs font-medium text-brand hover:underline">{more[1]} →</Link>}
-      </header>
-      {children}
-    </section>
-  );
-}
+      {hit && (
+        <HomePart id="qotd" title="Question of the day" tint
+          more={<Link href={`/concepts?q=${encodeURIComponent(term)}`}>More on {term}</Link>}>
+          <h3>{hit.question}</h3>
+          <HomeQuestion
+            options={options.map(([l, t]) => [l, optText(l, t)] as [string, string])}
+            answer={options.find(([, t]) => t === hit.correct_text)?.[0] ?? ''}
+            answerText={hit.correct_text ?? ''}
+            rule={hit.rule_citation ?? ''}
+          />
+        </HomePart>
+      )}
 
-/** One advert in the Employment News panel, with how long is left to apply. */
-function NewsRow({ a, today }: { a: Advert; today: string }) {
-  const { status, days } = statusOf(a, today);
-  const [label, tone] = status === 'today' ? ['Today', 'bg-bad-soft text-bad']
-    : days === 1 ? ['Tomorrow', 'bg-brand-soft text-brand']
-    : [`${days} days`, status === 'soon' ? 'bg-warn-soft text-warn' : 'bg-muted-soft text-muted'];
-  const vac = /^\d+$/.test(a.vac.trim()) ? Number(a.vac) : null;
-  return (
-    <Link href={advertHref(a)} className="flex items-center justify-between gap-2 p-4 hover:bg-bg">
-      <span className="flex min-w-0 flex-col">
-        <span className="line-clamp-2 text-[0.8125rem] font-semibold leading-snug text-ink">{a.org}</span>
-        <span className="flex min-w-0 gap-1 text-xs text-muted">
-          <span className="truncate">{a.post}</span>
-          {vac !== null && <span className="shrink-0">· {vac} post{vac === 1 ? '' : 's'}</span>}
-        </span>
-      </span>
-      <span className={`shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-medium ${tone}`} title={`Last date: ${a.last}`}>{label}</span>
-    </Link>
+      <HomePart id="more" title="More on RuleDesk">
+        <nav className="card hm-more" aria-labelledby="more" data-n={cells.length}>
+          {cells.map(([href, title, line]) => (
+            <Link key={href} href={href}><b>{title}</b><span>{line}</span></Link>
+          ))}
+        </nav>
+      </HomePart>
+    </>
   );
 }

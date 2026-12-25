@@ -1,0 +1,55 @@
+FAIL vacancy same place, size, words, letters, colours [175," h 4566>4596"," h 768>798"," h 292>322"," h 72>82"," y 869>874"," y 895>900"]
+test exam clock moved 3,3 in 3.1 s; asked: attempts,save_test_progress,save_test_progress,grade_attempt
+test practice clock moved  in 3.1 s; asked: start_topic_test,check_practice_answer,check_practice_answer,save_test_progress,save_test_progress,grade_attempt
+test revexam clock moved 3,3 in 3.1 s; asked: start_revision_test,save_test_progress,save_test_progress,grade_revision
+SQUARE
+   8px 32x32   | home,home-papers-tab
+   0px 326x44 IPPB India Post Payments Bank Cyber Secu | home,in-home
+   0px 326x44 BL Balmer Lawrie & Co. Ltd COO (Logistic | home,in-home
+   0px 326x44 NHPC NHPC Limited Trainee Engineers (GAT | home,in-home
+   0px 326x44 MPEDA Marine Products Export Development | home,in-home
+   0px 326x44 ICG Indian Coast Guard – Assistant Comma | home,in-home
+   0px 330x44 IPPB India Post Payments Bank Cyber Secu | vacancies
+   0px 330x44 BL Balmer Lawrie & Co. Ltd COO (Logistic | vacancies
+   0px 330x44 NHPC NHPC Limited Trainee Engineers (GAT | vacancies
+   0px 330x44 MPEDA Marine Products Export Development | vacancies
+   0px 330x44 ICG Indian Coast Guard – Assistant Comma | vacancies
+   0px 330x44 ARD Administrative Reforms Department, G | vacancies
+   0px 330x44 TRAI Telecom Regulatory Authority of Ind | vacancies
+   0px 330x44 NIEPID NIEPID, Secunderabad – Composite  | vacancies
+   10px 40x14  | pay
+   10px 40x40   | about
+   0px 326x44 IIT Deputy Registrar IIT Tirupati 2024 | home-papers-tab
+   0px 326x44 IIT Superintendent IIT Ropar 2023 | home-papers-tab
+   0px 326x44 IIT Assistant Registrar (LDE) IIT Jodhpu | home-papers-tab
+   0px 326x44 SSC CGL Tier 1, Shift 1 SSC 2026 | home-papers-tab
+   0px 326x44 UoH Junior Office Assistant (Set B) Univ | home-papers-tab
+   0px 326x44 IIT Junior Superintendent IIT Dharwad 20 | home-papers-tab
+   0px 282x48 SSC CGL Tier 1, Shift 4 38 of 100, 22m l | in-study,in-history
+   0px 282x48 Topic Pay, allowances and pay fixation 6 | in-study,in-history
+   0px 326x48 Today Question of the day Keeps your str | in-study,in-goal
+   3px 24x42  | in-study,in-goal
+   3px 24x27  | in-study,in-goal
+   3px 24x46  | in-study,in-goal
+   3px 24x49  | in-study,in-goal
+   3px 24x48  | in-study,in-goal
+   3px 24x41  | in-study,in-goal
+   3px 24x50  | in-study,in-goal
+   3px 24x43  | in-study,in-goal
+   3px 24x47  | in-study,in-goal
+   0px 326x48 IIT What is the normal time limit for di | in-study,in-goal
+   0px 326x48 IIT How will the absence from headquarte | in-study,in-goal
+   0px 326x48 IIT What is the maximum earned leave tha | in-study,in-goal
+   0px 326x48 IIT Child care leave is admissible if th | in-study,in-goal
+   0px 326x48 IISER Losses/damages on account of delay | in-study,in-goal
+   0px 326x48 English: grammar Getting there, 79 of 12 | in-study,in-goal
+   0px 326x48 Conduct rules Strong, 74 of 90 82%  | in-study,in-goal
+   0px 326x48 Reasoning: series Getting there, 52 of 8 | in-study,in-goal
+   0px 326x48 Quantitative aptitude: percentages Needs | in-study,in-goal
+   0px 326x48 Office procedure Strong, 58 of 71 82%  | in-study,in-goal
+   5px 298x108 Rule position: Sample Rules, 1972, Rule  | in-mistake-open
+   0px 326x48 Today Question of the day Starts your st | new-study
+   5px 294x112 Rule position: Sample Rules, 1972, Rule  | t-exam-7-result,t-practice-2-picked
+   5px 294x160 Rule position: Sample Rules, 1972, Rule  | t-exam-7-result,t-practice-7-result
+errors on the live version too []
+360: 40 screens, 217 checks, 1 failed

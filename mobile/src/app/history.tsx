@@ -1,123 +1,78 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, Text, View } from 'react-native';
-import { Button, Card, Empty, Loading, Notice, SectionTitle, Tag, s } from '../components/ui';
+import { RefreshControl, ScrollView, Text } from 'react-native';
+import { Group, PausedRow, TestRow } from '../components/StudyRows';
+import { Button, Empty, Loading, Notice, s } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { supabase } from '../lib/supabase';
+import { readCache, writeCache } from '../lib/cache';
+import { loadMyTests, loadPaused, pct, type MyTest, type PausedRowT } from '../lib/myTests';
 import { C } from '../lib/theme';
-import { PausedTests } from '../components/PausedTests';
-import { isChapterTitle } from '../lib/types';
 
-type Attempt = {
-  id: string; submitted_at: string; score: number | null; total: number | null;
-  custom_title: string | null; mode: string | null;
-  papers: { slug: string; title: string } | null; topic_sets: { slug: string; title: string } | null;
-};
-type Revision = { id: string; submitted_at: string; score: number | null; total: number | null; mode: string; test_mode: string | null };
-type Row = {
-  id: string; at: string; score: number; total: number; title: string;
-  kind: 'Paper' | 'Topic test' | 'Mock test' | 'Chapter' | 'Revision'; practice: boolean; slug: string | null;
-};
+const LIMIT = 100;
+const STEP = 15;
+type Saved = { tests: MyTest[]; paused: PausedRowT[] };
 
-const REVISION_TITLE: Record<string, string> = {
-  mistakes: 'Revision: my mistakes', weak: 'Revision: weak topics', mixed: 'Revision: mixed', saved: 'Revision: saved questions',
-};
-
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-
+/** My tests: the paused ones, then every finished test in small rows. */
 export default function History() {
   const { session } = useAuth();
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const uid = session?.user.id;
+  const [tests, setTests] = useState<MyTest[] | null>(null);
+  const [paused, setPaused] = useState<PausedRowT[]>([]);
+  const [shown, setShown] = useState(STEP);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    if (!session) { setRows([]); return; }
-    const uid = session.user.id;
-    // Always filter to this account: the admin account can read everyone's attempts.
-    const [a, r] = await Promise.all([
-      supabase.from('attempts')
-        .select('id,submitted_at,score,total,custom_title,mode,papers(slug,title),topic_sets(slug,title)')
-        .eq('user_id', uid).not('submitted_at', 'is', null)
-        .order('submitted_at', { ascending: false }).limit(100),
-      supabase.from('revision_sessions')
-        .select('id,submitted_at,score,total,mode,test_mode')
-        .eq('user_id', uid).not('submitted_at', 'is', null).neq('mode', 'daily')
-        .order('submitted_at', { ascending: false }).limit(100),
-    ]);
-    if (a.error || r.error) {
+    if (!uid) return;
+    const key = `u:${uid}:history`;
+    // The last copy at once, then the fresh one.
+    const old = await readCache<Saved>(key);
+    if (old) { setTests((t) => t ?? old.tests); setPaused((p) => (p.length ? p : old.paused)); }
+    const [t, p] = await Promise.all([loadMyTests(uid, LIMIT), loadPaused()]);
+    if (p) setPaused(p);
+    if (!t) {
       setError('Could not load your tests. Check your internet and pull down to try again.');
-      setRows((old) => old ?? []);
+      setTests((x) => x ?? []);
       return;
     }
     setError(null);
-    const list: Row[] = [
-      ...((a.data ?? []) as unknown as Attempt[]).map((x): Row => ({
-        id: x.id, at: x.submitted_at, score: x.score ?? 0, total: x.total ?? 0,
-        title: x.papers?.title ?? x.topic_sets?.title ?? x.custom_title ?? 'Test',
-        kind: x.topic_sets ? 'Topic test' : isChapterTitle(x.custom_title) ? 'Chapter' : x.custom_title ? 'Mock test' : 'Paper',
-        practice: x.mode === 'practice', slug: x.papers?.slug ?? null,
-      })),
-      ...((r.data ?? []) as Revision[]).map((x): Row => ({
-        id: x.id, at: x.submitted_at, score: x.score ?? 0, total: x.total ?? 0,
-        title: REVISION_TITLE[x.mode] ?? 'Revision test', kind: 'Revision', practice: x.test_mode === 'practice', slug: null,
-      })),
-    ].sort((p, q) => Date.parse(q.at) - Date.parse(p.at)).slice(0, 100);
-    setRows(list);
-  }, [session]);
+    setTests(t);
+    writeCache(key, { tests: t, paused: p ?? [] } satisfies Saved);
+  }, [uid]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   if (!session) {
     return <Empty icon="log-in-outline" title="Log in to see your tests" body="Your scores are saved to your account." action={<Button title="Log in" onPress={() => router.push('/login')} />} />;
   }
-  if (!rows) return <Loading />;
+  if (!tests) return <Loading />;
+  const n = tests.length;
+  const right = pct(tests.reduce((t, x) => t + x.score, 0), tests.reduce((t, x) => t + x.attempted, 0));
+  const strong = { fontWeight: '600', color: C.ink2 } as const;
   return (
-    <FlatList
-      style={s.screen}
-      data={rows}
-      keyExtractor={(r) => `${r.kind}-${r.id}`}
-      contentContainerStyle={s.pad}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[C.brand]} />}
-      ListHeaderComponent={
+    <ScrollView style={s.screen} contentContainerStyle={[s.pad, { paddingTop: 12, gap: 12 }]}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} colors={[C.brand]} />}>
+      {error ? <Notice text={error} /> : null}
+      {n > 0 && (
+        <Text style={s.muted}>
+          {n === LIMIT ? 'Your last ' : ''}<Text style={strong}>{n}</Text> {n === 1 ? 'test' : 'tests'}, <Text style={strong}>{right}%</Text> right. Tap a test to see your answers.
+        </Text>
+      )}
+      {paused.length > 0 && (
+        <Group title="Paused tests">
+          {paused.map((t) => <PausedRow key={t.id} t={t} onGone={() => setPaused((p) => p.filter((x) => x.id !== t.id))} />)}
+        </Group>
+      )}
+      {n > 0 ? (
         <>
-          {error ? <Notice text={error} /> : null}
-          <PausedTests />
-          {rows.length > 0 ? (
-            <>
-              <SectionTitle title="Finished tests" />
-              <Text style={[s.muted, { marginTop: -4, marginBottom: 10 }]}>Tap a test to see your answers and the right ones.</Text>
-            </>
-          ) : null}
+          <Group title="Finished tests">
+            {tests.slice(0, shown).map((t) => <TestRow key={t.id} t={t} />)}
+          </Group>
+          {n > shown && <Button title={`Show ${Math.min(STEP, n - shown)} more`} kind="outline" onPress={() => setShown(shown + STEP)} />}
         </>
-      }
-      ListEmptyComponent={error ? undefined : (
+      ) : error ? null : (
         <Empty icon="stats-chart-outline" title="No finished tests yet" body="Take any paper or topic test and your score shows here." action={<Button title="Browse papers" onPress={() => router.navigate('/papers')} />} />
       )}
-      renderItem={({ item: r }) => {
-        const pct = r.total ? Math.round((100 * r.score) / r.total) : 0;
-        return (
-          <Card style={{ marginBottom: 10 }} onPress={() => router.push({
-            pathname: '/review',
-            params: { kind: r.kind === 'Revision' ? 'revision' : 'attempt', id: r.id, title: r.title, when: when(r.at), ...(r.slug ? { slug: r.slug } : {}) },
-          })}>
-            <View style={[s.row, { alignItems: 'flex-start' }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={[s.h3, { fontSize: 15 }]} numberOfLines={2}>{r.title}</Text>
-                <Text style={[s.muted, { fontSize: 13, marginTop: 3 }]}>{when(r.at)}</Text>
-                <View style={[s.row, { gap: 6, marginTop: 6 }]}>
-                  <Tag text={r.kind} tone="muted" />
-                  {r.practice ? <Tag text="Practice mode" tone="teal" /> : null}
-                </View>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontSize: 20, fontWeight: '800', color: pct >= 60 ? C.ok : pct >= 40 ? C.warn : C.bad }}>{r.score}/{r.total}</Text>
-                <Text style={s.muted}>{pct}%</Text>
-              </View>
-            </View>
-          </Card>
-        );
-      }}
-    />
+    </ScrollView>
   );
 }

@@ -17,41 +17,35 @@ export default function HomeQuestion({
 }) {
   const [pick, setPick] = useState<string | null>(null);
   const done = pick !== null;
+  // Four in a line only when every option is short.
+  const short = options.length === 4 && options.every(([, t]) => t.length <= 30);
 
   return (
     <>
       {options.length >= 2 && answer ? (
-        <div className="space-y-1.5 text-sm" role="radiogroup" aria-label="Options">
+        <div className="hm-opts" data-short={short ? '' : undefined} role="radiogroup" aria-label="Options">
           {options.map(([l, t]) => {
-            const cls = !done ? '' : l === answer ? 'ok' : l === pick ? 'bad' : '';
+            const right = done && l === answer;
+            const wrong = done && l === pick && l !== answer;
             return (
-              <button
-                key={l} type="button" role="radio" aria-checked={pick === l} disabled={done}
-                onClick={() => setPick(l)}
-                className={`opt ${cls} w-full text-left !py-1.5 !gap-2 ${done ? '' : 'cursor-pointer hover:border-brand'}`}
-              >
-                <span className="opt-l" aria-hidden>{l}</span>
-                <span className="flex-1">{t}</span>
-                {done && l === answer && <span className="text-xs font-semibold text-ok">Answer</span>}
-                {done && l === pick && l !== answer && <span className="text-xs font-semibold text-bad">Your pick</span>}
+              <button key={l} type="button" role="radio" aria-checked={pick === l} disabled={done}
+                onClick={() => setPick(l)} className={right ? 'ok' : wrong ? 'bad' : undefined}>
+                <b aria-hidden>{right ? '✓' : wrong ? '✗' : l}</b>
+                <span>{t}{right && <span className="sr-only">, right answer</span>}{wrong && <span className="sr-only">, your pick, wrong</span>}</span>
               </button>
             );
           })}
-          {!done && <p className="text-xs text-muted">Pick an option to see the answer and the rule behind it.</p>}
         </div>
       ) : (
-        <button type="button" onClick={() => setPick('shown')} disabled={done}
-          className={`opt ${done ? 'ok' : 'cursor-pointer hover:border-brand'} w-full text-left text-sm`}>
-          <span className="opt-l" aria-hidden>{done ? '✓' : '?'}</span>
-          <span>{done ? answerText : 'Show the answer'}</span>
-        </button>
-      )}
-      {done && (
-        <div className="rulebox" aria-live="polite">
-          <p className="text-xs font-semibold text-brand">Rule position</p>
-          <p className="mt-0.5">{rule}</p>
+        <div className="hm-opts">
+          <button type="button" onClick={() => setPick('shown')} disabled={done} className={done ? 'ok' : undefined}>
+            <b aria-hidden>{done ? '✓' : '?'}</b><span>{done ? answerText : 'Show the answer'}</span>
+          </button>
         </div>
       )}
+      <p className="hm-rule" aria-live="polite">
+        {done ? (rule && <><b>Rule:</b> {rule}</>) : 'Pick one to see the answer and the rule.'}
+      </p>
     </>
   );
 }

@@ -26,7 +26,7 @@ export default function HomeLists({ vacancies, papers, vacancyTotal, paperTotal 
     </section>
   );
   return (
-    <div className="hl mx-auto max-w-7xl px-3.5 sm:px-6">
+    <div className="hl mx-auto max-w-7xl px-4 sm:px-6">
       <div className="hl-tabs" role="group" aria-label="Choose a list">
         <button type="button" aria-pressed={tab === 'v'} onClick={() => setTab('v')}><Icon name="briefcase" size={18} />Vacancies</button>
         <button type="button" aria-pressed={tab === 'p'} onClick={() => setTab('p')}><Icon name="doc" size={18} />Question papers</button>

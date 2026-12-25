@@ -490,6 +490,8 @@ section:first-child > .nl-gh { border-top: 0; }
   .nl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nl-grid[data-more="0"] > :nth-child(n + 31) { display: none; }
   .nl-more[data-two] { display: flex; }
+  /* Next would skip the papers not shown yet, so the page numbers come after them. */
+  .nl-more[data-two] + .pg { display: none; }
 }
 /* Tablets and phones: details open over the list, filters two to a line. */
 @media (max-width: 1099px) {
@@ -516,6 +518,7 @@ section:first-child > .nl-gh { border-top: 0; }
   .nl-grid { grid-template-columns: minmax(0, 1fr); }
   .nl-grid[data-more="0"] > :nth-child(n + 16), .nl-grid[data-more="1"] > :nth-child(n + 31) { display: none; }
   .nl-more[data-one] { display: flex; }
+  .nl-more[data-one] + .pg { display: none; }
 }
 /* Phones: two short lines to a row. */
 @media (max-width: 699px) {

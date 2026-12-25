@@ -1,0 +1,10 @@
+file:///home/runner/work/RuleDesk/RuleDesk/.github/check/check.mjs:11
+await new Promise((r) => { ws.onopen = r; });
+                                     ^
+
+TypeError: Cannot set properties of undefined (setting 'onopen')
+    at id (file:///home/runner/work/RuleDesk/RuleDesk/.github/check/check.mjs:11:38)
+    at new Promise (<anonymous>)
+    at file:///home/runner/work/RuleDesk/RuleDesk/.github/check/check.mjs:11:7
+
+Node.js v22.24.0

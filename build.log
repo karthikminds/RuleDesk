@@ -1,0 +1,87 @@
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 24ms
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.
+
+  To migrate automatically, run:
+  npx @next/codemod@canary middleware-to-proxy .
+
+  Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.1s
+  Running TypeScript ...
+  Finished TypeScript in 5.7s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/40) ...
+  Generating static pages using 3 workers (10/40) 
+  Generating static pages using 3 workers (20/40) 
+  Generating static pages using 3 workers (30/40) 
+✓ Generating static pages using 3 workers (40/40) in 472ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /about
+├ ƒ /admin
+├ ƒ /api/admin/speed
+├ ○ /api/app/vacancies
+├ ƒ /api/payments/order
+├ ƒ /api/payments/verify
+├ ƒ /api/razorpay/webhook
+├ ƒ /attempts
+├ ƒ /auth/callback
+├ ƒ /concepts
+├ ƒ /contact
+├ ƒ /contribute
+├ ƒ /custom-test
+├ ƒ /custom-test/start
+├ ƒ /dashboard
+├ ƒ /delete-account
+├ ƒ /discuss
+├ ƒ /discuss/[id]
+├ ƒ /discuss/new
+├ ƒ /feedback
+├ ƒ /forgot-password
+├ ƒ /login
+├ ○ /manifest.webmanifest
+├ ƒ /mistakes
+├ ƒ /paper/[slug]
+├ ƒ /paper/[slug]/answer-paper
+├ ƒ /paper/[slug]/answer-paper/file
+├ ƒ /paper/[slug]/answers
+├ ƒ /paper/[slug]/file
+├ ƒ /paper/[slug]/practice
+├ ƒ /paper/[slug]/view
+├ ƒ /papers
+├ ƒ /pass
+├ ƒ /pay-calculator
+├ ƒ /plans
+├ ƒ /privacy
+├ ƒ /progress
+├ ƒ /refunds
+├ ƒ /reset-password
+├ ƒ /resume/[kind]/[id]
+├ ƒ /revision
+├ ƒ /revision/test
+├ ○ /robots.txt
+├ ƒ /signup
+├ ƒ /sitemap.xml
+├ ƒ /terms
+├ ƒ /topic-tests
+├ ƒ /topic-tests/[slug]
+├ ƒ /vacancies
+└ ƒ /vacancies/[slug]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

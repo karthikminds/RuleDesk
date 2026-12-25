@@ -26,7 +26,7 @@ const ok = (v, name, more) => { checks++; if (v !== true) { failed++; console.lo
 // Only what is on the screen now (older screens of the stack stay in the page, hidden).
 await cmd('Page.addScriptToEvaluateOnNewDocument', { source: `
 window.vis=(e)=>{const b=e.getBoundingClientRect(); if(!b.width||!b.height) return false; for(let x=e;x;x=x.parentElement){const c=getComputedStyle(x); if(c.display==='none'||c.visibility==='hidden'||x.getAttribute('aria-hidden')==='true') return false;} return true};
-window.leaf=()=>[...document.querySelectorAll('[dir=auto],[dir]')].filter(e=>e.tagName==='DIV'&&vis(e)&&!e.parentElement.closest('[dir]')).map(e=>e.innerText.trim()).filter(x=>x&&x.charCodeAt(0)<0xe000).join(' | ');
+window.leaf=()=>[...document.querySelectorAll('[dir=auto],[dir]')].filter(e=>e.tagName!=='SPAN'&&vis(e)&&!e.parentElement.closest('[dir]')).map(e=>e.innerText.trim()).filter(x=>x&&x.charCodeAt(0)<0xe000).join(' | ');
 window.qs=()=>[...document.querySelectorAll('[role=button]')].filter(e=>vis(e)&&/\\d+ [A-Z][a-z]{2}$/.test(e.innerText.trim())&&e.getAttribute('aria-label'));
 window.press=(t,nth)=>{const a=[...document.querySelectorAll('[role],[tabindex="0"]')].filter(x=>vis(x)&&((x.getAttribute('aria-label')||'').includes(t)||x.innerText.includes(t)));const l=a.filter(x=>!a.some(y=>y!==x&&x.contains(y)));const e=l[nth];if(!e)return 'NOT FOUND '+t;e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return {x:b.x+Math.min(30,b.width/2),y:b.y+Math.min(14,b.height/2),h:b.height,w:b.width}};
 ` });
@@ -104,7 +104,7 @@ await js(`const e=[...document.querySelectorAll('textarea')].filter(vis)[0]; Obj
 await tap('To revise', 0, 2000); await tap('All topics', 0, 1200); await shot('filter-topic'); t = await text(); has(t, ['Conditions of service (4)'], 'topic list'); await tap('Conditions of service (4)', 0, 2500); t = await text(); has(t, ['Revise this topic', 'Conditions of service (4)'], 'topic picked'); await shot('mist-topic'); await wide('mist topic');
 ok(await js(`return qs().length`) === 4, 'four in the topic');
 await tap('Revise this topic', 0, 2500); ok(/topic=/.test(await path_()) && /mode=mistakes/.test(await path_()), 'revise topic', await path_());
-await go('/notebook', 5000); await tap('All papers', 0, 1200); await shot('filter-paper'); t = await text(); console.log('PAPERS', t.slice(-700)); has(t, ['IIT: Deputy Registrar 2024 (1)'], 'paper list'); await tap('IIT: Deputy Registrar 2024 (1)', 0, 2500); has(await text(), ['Revise now'], 'paper picked'); ok(await js(`return qs().length`) === 1, 'one in the paper');
+await go('/notebook', 5000); await tap('All papers', 0, 1200); await shot('filter-paper'); t = await text(); console.log('PAPERS', t.slice(-700)); has(t, ['IIT Tirupati: Deputy Registrar 2024 (1)'], 'paper list'); await tap('IIT Tirupati: Deputy Registrar 2024 (1)', 0, 2500); has(await text(), ['Revise now'], 'paper picked'); ok(await js(`return qs().length`) === 1, 'one in the paper');
 await go('/notebook?tab=saved&at=1', 6000); has(await text(), ['Revise 5 now'], 'saved from Me');
 
 // ---- new student ----

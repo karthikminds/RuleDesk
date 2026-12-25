@@ -26,15 +26,15 @@ export function Group({ title, right, children }: { title: string; right?: { lab
   );
 }
 
-const Short = ({ text, on }: { text: string; on?: boolean }) => (
-  <View style={[r.short, on && { backgroundColor: C.brandLine }]}><Text style={r.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{text}</Text></View>
+export const Short = ({ text, on, narrow }: { text: string; on?: boolean; narrow?: boolean }) => (
+  <View style={[r.short, narrow && { width: 58 }, on && { backgroundColor: C.brandLine }]}><Text style={r.shortText} numberOfLines={1} maxFontSizeMultiplier={1.1}>{text}</Text></View>
 );
 
 /** "Resume >" at the end of a row. */
 export function Go({ text, down }: { text: string; down?: boolean }) {
   return (
     <View style={r.go}>
-      <Text style={r.goText}>{text}</Text>
+      {text ? <Text style={r.goText}>{text}</Text> : null}
       <Icon name={down ? 'chevron-down' : 'chevron-forward'} size={15} color={C.brand} />
     </View>
   );
@@ -42,7 +42,8 @@ export function Go({ text, down }: { text: string; down?: boolean }) {
 
 /** One row: a small box, a title with a line under it, and something at the end. */
 export function StudyRow({ box, title, sub, end, onPress, first, label, open, light }: {
-  box: string; title: string; sub?: string; end?: ReactNode; onPress: () => void;
+  /** The small box in front; none when left out. */
+  box?: string; title: string; sub?: ReactNode; end?: ReactNode; onPress: () => void;
   first?: boolean; label?: string; open?: boolean;
   /** Question text: normal weight. */
   light?: boolean;
@@ -56,7 +57,7 @@ export function StudyRow({ box, title, sub, end, onPress, first, label, open, li
       android_ripple={{ color: C.brandLine }}
       style={({ pressed }) => [r.row, !first && r.line, (pressed || open) && { backgroundColor: C.brandSoft }]}
     >
-      <Short text={box} on={open} />
+      {box ? <Short text={box} on={open} /> : null}
       <View style={r.mid}>
         <Text style={[r.title, light && { fontWeight: '500' }]} numberOfLines={1}>{title}</Text>
         {sub ? <Text style={r.sub} numberOfLines={1}>{sub}</Text> : null}
@@ -67,11 +68,10 @@ export function StudyRow({ box, title, sub, end, onPress, first, label, open, li
 }
 
 /** A finished test. Opens your answers. */
-export function TestRow({ t }: { t: MyTest }) {
+export function TestRow({ t, first }: { t: MyTest; first?: boolean }) {
   const p = pct(t.score, t.total);
-  const line = `${t.practice ? 'Practice' : 'Exam'} on ${shortDate(t.at)}${t.seconds != null ? `, ${minutes(t.seconds)}` : ''}`;
   return (
-    <StudyRow box={t.box} title={t.title} sub={`${t.practice ? 'Practice' : 'Exam'}, ${shortDate(t.at)}`}
+    <StudyRow box={t.box} title={t.title} first={first} sub={`${t.practice ? 'Practice' : 'Exam'}, ${shortDate(t.at)}`}
       label={`${t.title}, ${t.from}, ${shortDate(t.at)}, ${t.score} of ${t.total} right`}
       end={(
         <>
@@ -79,10 +79,26 @@ export function TestRow({ t }: { t: MyTest }) {
           <Text style={[r.pct, { color: scoreColor(p) }]}>{p}%</Text>
         </>
       )}
-      onPress={() => router.push({
-        pathname: '/review',
-        params: { kind: t.kind, id: t.id, title: t.title, line: `${t.from}. ${line}`, ...(t.slug ? { slug: t.slug } : {}) },
-      })} />
+      onPress={() => openTest(t)} />
+  );
+}
+
+/** Opens the student's answers in a finished test. */
+export function openTest(t: MyTest) {
+  const line = `${t.practice ? 'Practice' : 'Exam'} on ${shortDate(t.at)}${t.seconds != null ? `, ${minutes(t.seconds)}` : ''}`;
+  router.push({
+    pathname: '/review',
+    params: { kind: t.kind, id: t.id, title: t.title, line: `${t.from}. ${line}`, ...(t.slug ? { slug: t.slug } : {}) },
+  });
+}
+
+/** The last row of a short list: "See all 24 to revise". */
+export function SeeAll({ text, onPress, down }: { text: string; onPress: () => void; down?: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" android_ripple={{ color: C.brandLine }}
+      style={[r.line, { minHeight: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }]}>
+      <Go text={text} down={down} />
+    </Pressable>
   );
 }
 

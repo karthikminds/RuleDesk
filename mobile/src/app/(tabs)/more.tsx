@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Card, Icon, s, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { openStudy } from '../../lib/studySections';
 import { appUpdateLabel } from '../../lib/updates';
 import { SITE, supabase } from '../../lib/supabase';
 import { C } from '../../lib/theme';
@@ -56,8 +57,8 @@ export default function More() {
 
       <Card style={{ marginTop: 14, paddingVertical: 4 }}>
         {session && <Row icon="stats-chart" label="My tests and scores" onPress={() => router.push('/history')} />}
-        {session && <Row icon="trending-up" label="My progress" onPress={() => router.push('/progress')} />}
-        {session && <Row icon="bookmark-outline" label="Saved questions" onPress={() => router.navigate({ pathname: '/notebook', params: { tab: 'saved', at: String(Date.now()) } })} />}
+        {session && <Row icon="trending-up" label="My progress" onPress={() => openStudy('progress')} />}
+        {session && <Row icon="bookmark-outline" label="Saved questions" onPress={() => router.push({ pathname: '/mistakes', params: { tab: 'saved' } })} />}
         <Row icon="briefcase-outline" label="Vacancies" onPress={() => router.push('/vacancies')} />
         <Row icon="calculator-outline" label="8th CPC pay calculator" onPress={() => router.push('/pay-calculator')} />
         <Row icon="globe-outline" label="Open ruledesk.in" onPress={web('/')} />

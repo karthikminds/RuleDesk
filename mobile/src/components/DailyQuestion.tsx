@@ -34,7 +34,7 @@ export function DailyQuestion({ onAnswered, hint }: { onAnswered?: () => void; h
     setD((old) => { if (old && old.question_id !== row?.question_id) setPick(null); return row; });
     setError(null);
   }, [uid]);
-  // Looked up each time Home is shown, so a new day brings a new question.
+  // Looked up each time My study is shown, so a new day brings a new question.
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   async function check() {

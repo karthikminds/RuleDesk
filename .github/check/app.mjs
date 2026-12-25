@@ -64,7 +64,7 @@ for (const w of [null, 'sample', 'new']) {
   if (w === 'sample') { has(t, ['Hello, Ravi', 'SSC CGL 2027, 74 days to go. Change', '12 of 20', 'day streak', '958', '62%'], who_); not(t, ['Free login'], who_); } else if (!w) has(t, ['Take tests, keep your mistakes', 'Free login', 'Log in'], who_); else not(t, ['Free login'], who_);
 }
 await size(390, 844);
-const papersCount = async () => { const m = /([\d,]+) \|? ?papers?/.exec((await text()).replace(/\n/g, ' ')); return m ? +m[1].replace(/,/g, '') : null; };
+const papersCount = () => js(`const box=[...document.querySelectorAll('input[placeholder^="Post, organisation"]')].at(-1); if(!box) return null; const e=[...document.querySelectorAll('[dir=auto]')].find(x=>(box.compareDocumentPosition(x)&4)&&/^[\\d,]+ papers?$/.test(x.innerText.trim())); return e?parseInt(e.innerText.replace(/,/g,'')):null`);
 await as(null); await go('/', 6000);
 // boxes: families open a search, single institutes their own list; then again another one, without a fresh start
 for (const [b, k] of [['All IIT', 65], ['SSC, ', 61], ['All NIT', 21], ['University of Hyderabad, ', 60], ['All ISRO', 11], ['Superintendent, ', 34], ['Section Officer, ', 9], ['UPSC, ', 23]]) { await tap(b, 0, 1800); const c = await papersCount(); ok(/^\/papers/.test(await path_()) && c === k, `${b} opens ${k}`, [c, await path_(), (await text()).slice(0, 300)]); await js(`[...document.querySelectorAll('[role=tab],a')].filter(e=>vis(e)&&e.innerText.trim().endsWith('Home'))[0].click()`); await sleep(900); }

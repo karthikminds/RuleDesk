@@ -77,9 +77,9 @@ export const server = http.createServer(async (q, r) => {
     return send((t === 'attempts' ? attempts : revisions).filter((x) => !id || x.id === id).slice(0, lim));
   }
   // Public lists: only reads, without the made-up sign-in.
-  if (q.method !== 'GET' && q.method !== 'HEAD' && fn !== 'site_flags' && fn !== 'home_data' && fn !== 'topic_set_counts') { log.push(`REFUSED ${q.method} ${p}`); return send({ message: 'not in the stand-in' }, 404); }
+  if (q.method !== 'GET' && q.method !== 'HEAD' && fn !== 'site_flags' && fn !== 'home_data' && fn !== 'topic_set_counts' && fn !== 'search_concepts' && fn !== 'question_options') { log.push(`REFUSED ${q.method} ${p}`); return send({ message: 'not in the stand-in' }, 404); }
   const key = q.method + q.url + (q.headers.range ?? '') + raw;
   if (!public_.has(key)) public_.set(key, (async () => { const a = await fetch(REAL + q.url, { method: q.method, headers: { apikey: KEY, 'content-type': 'application/json', ...(q.headers.range ? { range: q.headers.range } : {}), ...(q.headers.prefer ? { prefer: q.headers.prefer } : {}) }, body: raw || undefined }); return { s: a.status, t: await a.text(), h: { 'content-range': a.headers.get('content-range') ?? '' } }; })());
-  const a = await public_.get(key); r.writeHead(a.s, { ...cors, 'content-type': 'application/json', ...a.h }); r.end(q.method === 'HEAD' ? undefined : a.t);
+  const a = await public_.get(key); if (a.s >= 400) { public_.delete(key); log.push(`REAL ${a.s} ${p} ${a.t.slice(0, 200)}`); } r.writeHead(a.s, { ...cors, 'content-type': 'application/json', ...a.h }); r.end(q.method === 'HEAD' ? undefined : a.t);
 });
 if (process.argv[2] === 'serve') { server.listen(4100); setInterval(() => fs.writeFileSync('/tmp/mock-calls.json', JSON.stringify(log)), 500); }

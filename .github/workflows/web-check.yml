@@ -32,7 +32,7 @@ jobs:
           (npx next start -p 3100 > out/server.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3100/privacy && break; sleep 1; done
           set -o pipefail
-          node .github/check/check.mjs 2>&1 | tee out/check.log; s=$?
+          s=0; node .github/check/check.mjs 2>&1 | tee out/check.log || s=$?
           node -e "const c=JSON.parse(require('fs').readFileSync('/tmp/mock-calls.json'));console.log([...new Set(c)])" | tee out/calls.log
           exit $s
       - name: Put the results on a throwaway branch

@@ -117,7 +117,7 @@ export default function UploadForm({ userId }: { userId: string }) {
         <input
           name="file" type="file" required
           accept="application/pdf,image/jpeg,image/png,image/webp"
-          className="mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-brand file:font-semibold"
+          className="mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-brand file:font-semibold"
         />
       </label>
       <label className="block">

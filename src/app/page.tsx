@@ -165,9 +165,6 @@ async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Prom
  * first view needs nothing from the database, so it is sent at once; the parts
  * that do (papers, counts, the question of the day) follow as soon as their
  * data is in.
- *
- * "soft" (globals.css) is the look: round boxes and light shadows. Only this
- * page has it so far.
  */
 export default function Home() {
   const today = todayIST();
@@ -175,7 +172,7 @@ export default function Home() {
   // The ones with a fixed last date, closing soonest first.
   const closing = open.filter((v) => v.left !== null).slice(0, LIST_ROWS);
   return (
-    <div className="soft hm">
+    <div className="hm">
       <section className="hm-top">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div>

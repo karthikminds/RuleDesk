@@ -96,11 +96,11 @@ export default async function DiscussPage({ searchParams }: { searchParams: Prom
           {!question && (
             <form action="/discuss" className="mt-5 flex flex-wrap gap-2">
               <select name="topic" defaultValue={topic} aria-label="Topic"
-                className="rounded-lg border border-line bg-input px-3 py-2 text-sm max-w-full">
+                className="rounded-full border border-line bg-input px-3 py-2 text-sm max-w-full">
                 <option value="">All topics</option>
                 {topics.map((t) => <option key={t.code} value={t.code}>{t.title}</option>)}
               </select>
-              <div className="flex flex-1 min-w-56 items-center gap-2 rounded-lg border border-line bg-input px-3 focus-within:border-brand">
+              <div className="flex flex-1 min-w-56 items-center gap-2 rounded-full border border-line bg-input px-3 focus-within:border-brand">
                 <Icon name="search" className="text-muted" />
                 <input name="s" type="search" defaultValue={text} placeholder="Search discussions"
                   aria-label="Search discussions" className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted" />
@@ -132,7 +132,7 @@ export default async function DiscussPage({ searchParams }: { searchParams: Prom
         ) : (
           <ul className="card divide-y divide-line">
             {threads.map((t) => (
-              <li key={t.id} className={`relative p-4 sm:p-5 hover:bg-bg ${t.status !== 'visible' ? 'opacity-60' : ''}`}>
+              <li key={t.id} className={`relative p-4 sm:p-5 hover:bg-bg first:rounded-t-xl last:rounded-b-xl ${t.status !== 'visible' ? 'opacity-60' : ''}`}>
                 <div className="flex gap-3">
                   <div className="flex-1 min-w-0">
                     <h2 className="text-base font-semibold leading-snug">

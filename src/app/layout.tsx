@@ -69,7 +69,7 @@ export default function RootLayout({
             </Suspense>
 
             <div className="flex items-center gap-0.5 sm:gap-1 text-sm shrink-0">
-              <Link href="/papers" className="p-2 rounded-md text-muted hover:text-brand hover:bg-brand-soft" aria-label="Search papers" title="Search papers">
+              <Link href="/papers" className="p-2 rounded-full text-muted hover:text-brand hover:bg-brand-soft" aria-label="Search papers" title="Search papers">
                 <Icon name="search" size={19} />
               </Link>
               <Suspense fallback={<span className="text-muted">…</span>}>

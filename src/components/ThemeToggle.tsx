@@ -31,7 +31,7 @@ export default function ThemeToggle({ className = '', tone = 'light' }: {
     <button
       type="button"
       onClick={toggle}
-      className={`grid place-items-center size-9 sm:size-10 rounded-lg cursor-pointer ${colours} ${className}`}
+      className={`grid place-items-center size-9 sm:size-10 rounded-full cursor-pointer ${colours} ${className}`}
       aria-label="Switch between day and night mode"
       title="Day / night mode"
     >

@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,
-  type NativeScrollEvent, type NativeSyntheticEvent,
+  type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance,
 } from 'react-native';
 import { DailyQuestion } from '../../components/DailyQuestion';
 import { MistakeRow } from '../../components/MistakeRow';
@@ -93,7 +93,7 @@ export default function Study() {
   const [goalOpen, setGoalOpen] = useState(false);
 
   // ---- tabs and scrolling ----
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const tops = useRef<Partial<Record<SectionId, number>>>({});
   const view = useRef({ y: 0, height: 0, content: 0 });
   /** The section being gone to: its tab stays marked, and it is kept on top while the sections above it load. */

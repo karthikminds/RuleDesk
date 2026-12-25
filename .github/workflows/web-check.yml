@@ -1,0 +1,44 @@
+name: Website check (branch only)
+# Temporary: checks the one-page branch with a stand-in database. Not merged to main.
+on:
+  push:
+    branches: [one-page]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:4100
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_JqWt-Cx0w9BGxTH-IhgLuw_7yOdqE6f
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci
+      - name: Build, types, lint
+        run: |
+          mkdir -p out
+          set -o pipefail
+          (node .github/check/mock.mjs serve > out/mock.log 2>&1 &)
+          npx next build 2>&1 | tee out/build.log
+          npx tsc --noEmit 2>&1 | tee out/tsc.log
+          npx eslint src 2>&1 | tee out/eslint.log
+      - name: Open the pages
+        if: always()
+        run: |
+          (node .github/check/mock.mjs serve > out/mock2.log 2>&1 &)
+          (npx next start -p 3100 > out/server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3100/privacy && break; sleep 1; done
+          set -o pipefail
+          node .github/check/check.mjs 2>&1 | tee out/check.log; s=$?
+          node -e "const c=JSON.parse(require('fs').readFileSync('/tmp/mock-calls.json'));console.log([...new Set(c)])" | tee out/calls.log
+          exit $s
+      - name: Put the results on a throwaway branch
+        if: always()
+        run: |
+          mkdir -p out && cd out && git init -q -b one-page-output
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "check of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" one-page-output

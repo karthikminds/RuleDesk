@@ -2,11 +2,7 @@ import {
   ALL_ADVERTS, ISSUES, advertHref, issueOf, statusOf, type Advert,
 } from './vacancies';
 import { groupOf, postCount, type GroupKey } from './vacancyGroups';
-<<<<<<< HEAD
-import { placeText, statesOf } from './vacancyPlace';
-=======
 import { statesOf } from './vacancyPlace';
->>>>>>> vacancy-page
 import { searchText } from './searchWords';
 import { shortName } from './shortName';
 
@@ -32,17 +28,9 @@ export type VacancyItem = {
   bucket: Bucket;
   /** Days left for a fixed last date, else null. */
   left: number | null;
-<<<<<<< HEAD
-  tag: string;
-  last: string; vac: string; elig: string; age: string; source: string;
-  group: GroupKey; steno: boolean;
-  /** State codes of its posts, and the same in words. */
-  states: string[]; place: string;
-=======
   group: GroupKey;
   /** State codes of its posts. */
   states: string[];
->>>>>>> vacancy-page
   /** What a search looks through. */
   text: string;
 };
@@ -80,19 +68,10 @@ function toItem(a: Advert, today: string): [VacancyItem, number] {
     }
   }
 
-  const states = statesOf(a);
   return [{
     key: `${issue.key}-${a.n}`, href: advertHref(a), org: a.org, post: a.post,
-<<<<<<< HEAD
-    count: postCount(a.vac) ?? '', date, tone, bucket, left: a.close ? days : null, tag,
-    last: a.last, vac: a.vac, elig: a.elig, age: a.age,
-    source: `${issue.title}, page ${a.page}`,
-    group: groupOf(a), steno: a.star,
-    states, place: placeText(states, true),
-=======
     count: postCount(a.vac) ?? '', date, tone, bucket, left: a.close ? days : null,
     group: groupOf(a), states: statesOf(a),
->>>>>>> vacancy-page
     text: searchText(a.org, a.post, shortName(a.org)),
   }, sort];
 }

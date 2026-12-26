@@ -30,7 +30,6 @@ export default function Vacancies() {
   const [state, setState] = useState('');
   const [last, setLast] = useState('');
   const [group, setGroup] = useState('');
-  const [steno, setSteno] = useState(false);
   const [page, setPage] = useState(1);
   const [refreshing, setRefreshing] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -60,7 +59,7 @@ export default function Vacancies() {
   // The state's own posts (or everything the filters find), then the All India posts.
   const { own, wide, unplaced } = useMemo(() => {
     const date = LAST.find(([k]) => k === last)?.[2] ?? isOpen;
-    const found = all.filter((v) => date(v) && (!group || v.a.group === group) && (!steno || v.a.star)
+    const found = all.filter((v) => date(v) && (!group || v.a.group === group)
       && hasWords(searchText(v.a.org, v.a.post, shortName(v.a.org)), q));
     if (!state) return { own: found, wide: [], unplaced: 0 };
     const one = state !== ALL_INDIA && state !== NO_PLACE;
@@ -69,7 +68,7 @@ export default function Vacancies() {
       wide: one ? found.filter((v) => inPlace(v.a, ALL_INDIA) && !inPlace(v.a, state)) : [],
       unplaced: one ? found.filter((v) => inPlace(v.a, NO_PLACE)).length : 0,
     };
-  }, [all, q, state, last, group, steno]);
+  }, [all, q, state, last, group]);
 
   if (!data) return <Loading />;
   const list = [...own, ...wide];
@@ -88,7 +87,7 @@ export default function Vacancies() {
       { key: 'wide', title: 'All India posts', note: 'posting can be in any state', rows: rows.filter((v) => !inPlace(v.a, state)) },
     ].filter((g) => g.rows.length > 0 || g.empty)
     : BUCKETS.map(([key, title]) => ({ key, title, rows: rows.filter((v) => v.bucket === key) })).filter((g) => g.rows.length > 0);
-  const filtered = Boolean(q.trim() || state || last || group || steno);
+  const filtered = Boolean(q.trim() || state || last || group);
   const first = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1); };
   const recruiters = data.groups.map((g): [string, number, string] => [g.key, all.filter((v) => isOpen(v) && v.a.group === g.key).length, g.title])
     .filter(([, count]) => count > 0).map(([k, count, title]): [string, string] => [k, `${title} (${count})`]);
@@ -106,7 +105,7 @@ export default function Vacancies() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[C.brand]} />}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
-        <View style={{ backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 2, gap: 8 }}>
+        <View style={{ backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, gap: 8 }}>
           <View style={s.search}>
             <Icon name="search" size={18} color={C.muted} />
             <TextInput value={q} onChangeText={first(setQ)} returnKeyType="search" autoCorrect={false} placeholder="Search organisation or post"
@@ -121,11 +120,6 @@ export default function Vacancies() {
               options={LAST.map(([k, label, test]) => [k, `${label} (${all.filter(test).length})`])} />
             <FilterBox label="All recruiters" value={group} onChange={first(setGroup)} options={recruiters} />
           </View>
-          <Pressable onPress={() => first(setSteno)(!steno)} accessibilityRole="checkbox" accessibilityState={{ checked: steno }}
-            style={[s.row, { minHeight: 44, alignSelf: 'flex-start' }]}>
-            <Icon name={steno ? 'checkbox' : 'square-outline'} size={22} color={steno ? C.brand : C.muted} />
-            <Text style={{ fontSize: 15, fontWeight: '500', color: C.ink }}>Steno & clerical</Text>
-          </Pressable>
         </View>
 
         <View style={{ paddingHorizontal: 14 }}>
@@ -134,7 +128,7 @@ export default function Vacancies() {
             text={home
               ? `${kind} ${notices(own.length)} in ${home}, and ${wide.length} All India`
               : `${kind} ${state === ALL_INDIA ? 'All India' : 'vacancy'} ${notices(own.length)}${state === NO_PLACE ? ' with no place given' : ''}`}
-            onClear={filtered ? () => { setQ(''); setState(''); setLast(''); setGroup(''); setSteno(false); setPage(1); } : undefined} />
+            onClear={filtered ? () => { setQ(''); setState(''); setLast(''); setGroup(''); setPage(1); } : undefined} />
           {rows.length > 0 ? (
             <View style={[s.card, { padding: 0, overflow: 'hidden' }]}>
               {sections.map((g, k) => (

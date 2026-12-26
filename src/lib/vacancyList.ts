@@ -2,7 +2,7 @@ import {
   ALL_ADVERTS, ISSUES, advertHref, issueOf, statusOf, type Advert,
 } from './vacancies';
 import { groupOf, postCount, type GroupKey } from './vacancyGroups';
-import { placeText, statesOf } from './vacancyPlace';
+import { statesOf } from './vacancyPlace';
 import { searchText } from './searchWords';
 import { shortName } from './shortName';
 
@@ -28,11 +28,9 @@ export type VacancyItem = {
   bucket: Bucket;
   /** Days left for a fixed last date, else null. */
   left: number | null;
-  tag: string;
-  last: string; vac: string; elig: string; age: string; source: string;
-  group: GroupKey; steno: boolean;
-  /** State codes of its posts, and the same in words. */
-  states: string[]; place: string;
+  group: GroupKey;
+  /** State codes of its posts. */
+  states: string[];
   /** What a search looks through. */
   text: string;
 };
@@ -47,14 +45,12 @@ function toItem(a: Advert, today: string): [VacancyItem, number] {
   let bucket: Bucket;
   let date: string;
   let tone: VacancyItem['tone'] = 'muted';
-  let tag: string;
   let sort = 0;
 
   if (a.close && days !== null) {
     date = `${Number(a.close.slice(8))} ${MONTHS[Number(a.close.slice(5, 7)) - 1]}`;
     bucket = days < 0 ? 'closed' : days <= 7 ? 'week' : 'later';
     tone = days < 0 ? 'muted' : days <= 1 ? 'bad' : days <= 7 ? 'warn' : 'plain';
-    tag = days < 0 ? 'Closed' : days === 0 ? 'Closes today' : days === 1 ? 'Closes tomorrow' : `${days} days left`;
     sort = days;
   } else {
     const m = /whichever/.test(a.last) ? null
@@ -64,24 +60,18 @@ function toItem(a: Advert, today: string): [VacancyItem, number] {
       const weeks = m[2] === 'weeks';
       bucket = 'days';
       date = `${q} ${weeks ? 'weeks' : 'days'}`;
-      tag = 'From notice date';
       // An older issue's days started earlier.
       sort = (weeks ? q * 7 : q) - ISSUES.indexOf(issue) * 7;
     } else {
       bucket = 'notice';
       date = /^walk-in/i.test(a.last) ? 'Walk-in' : 'Notice';
-      tag = 'See notice';
     }
   }
 
-  const states = statesOf(a);
   return [{
     key: `${issue.key}-${a.n}`, href: advertHref(a), org: a.org, post: a.post,
-    count: postCount(a.vac) ?? '', date, tone, bucket, left: a.close ? days : null, tag,
-    last: a.last, vac: a.vac, elig: a.elig, age: a.age,
-    source: `${issue.title}, page ${a.page}`,
-    group: groupOf(a), steno: a.star,
-    states, place: placeText(states, true),
+    count: postCount(a.vac) ?? '', date, tone, bucket, left: a.close ? days : null,
+    group: groupOf(a), states: statesOf(a),
     text: searchText(a.org, a.post, shortName(a.org)),
   }, sort];
 }

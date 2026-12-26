@@ -4,12 +4,13 @@ import FilterForm from '@/components/FilterForm';
 import Pager from '@/components/Pager';
 import Select from '@/components/Select';
 import ShareButtons from '@/components/ShareButtons';
-import VacancyBrowser from '@/components/VacancyBrowser';
+import { RememberList } from '@/components/BackToList';
+import VacancyRows from '@/components/VacancyRows';
 import { hasWords } from '@/lib/searchWords';
 import { ALL_ADVERTS, ISSUES, todayIST } from '@/lib/vacancies';
 import { GROUPS } from '@/lib/vacancyGroups';
 import { BUCKETS, vacancyItems, type Bucket, type VacancyItem } from '@/lib/vacancyList';
-import { ALL_INDIA, PLACE_CHOICES, inPlace, placeText } from '@/lib/vacancyPlace';
+import { ALL_INDIA, PLACE_CHOICES, inPlace } from '@/lib/vacancyPlace';
 
 const shortTitle = (t: string) => t.replace(/^Employment News,\s*/, '');
 /** 'a, b and c'. */
@@ -43,13 +44,11 @@ const isOpen = (v: VacancyItem) => v.bucket !== 'closed';
 export default async function VacanciesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const q = one(sp.q).trim().slice(0, 80);
-  // Links shared before Dec 24 2026 used ?show=soon and ?show=steno.
-  const show = one(sp.show);
-  const lastRaw = one(sp.last) || (show === 'soon' ? '7' : '');
+  // Links shared before Dec 24 2026 used ?show=soon. Older ?show=steno and ?steno=1 links open the whole list.
+  const lastRaw = one(sp.last) || (one(sp.show) === 'soon' ? '7' : '');
   const last = Object.hasOwn(LAST, lastRaw) ? lastRaw : '';
   const groupRaw = one(sp.group);
   const group = GROUPS.some((g) => g.key === groupRaw) ? groupRaw : '';
-  const steno = one(sp.steno) === '1' || show === 'steno' ? '1' : '';
   const place = PLACE_CHOICES.find((p) => p.key === one(sp.state));
   const state = place?.key ?? '';
   /** The chosen state, when it is one: its own posts come first, then the All India posts. */
@@ -57,7 +56,7 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
 
   const all = vacancyItems(todayIST());
   const found = all.filter((v) => (last ? LAST[last].test(v) : isOpen(v))
-    && (!group || v.group === group) && (!steno || v.steno)
+    && (!group || v.group === group)
     && hasWords(v.text, q));
   const own = place ? found.filter((v) => inPlace(v.states, place.code)) : found;
   const wide = home ? found.filter((v) => inPlace(v.states, ALL_INDIA) && !own.includes(v)) : [];
@@ -67,7 +66,7 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const page = Math.min(Math.max(1, Math.floor(Number(one(sp.page))) || 1), pages);
   const rows = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  if (q && page === 1 && !last && !group && !steno && !state) logSearch('vacancies', q, list.length);
+  if (q && page === 1 && !last && !group && !state) logSearch('vacancies', q, list.length);
 
   const kind = last === 'closed' ? 'closed' : 'open';
   const notices = (n: number) => (n === 1 ? 'notice' : 'notices');
@@ -76,7 +75,7 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
       {
         title: `Posts in ${home.label}`,
         empty: own.length || page > 1 ? '' : `No ${kind} notice here now. All India posts are below.`,
-        rows: rows.filter((v) => own.includes(v)).map((v) => ({ ...v, place: placeText(v.states, true, home.code) })),
+        rows: rows.filter((v) => own.includes(v)),
       },
       { title: 'All India posts', note: 'posting can be in any state', empty: '', rows: rows.filter((v) => wide.includes(v)) },
     ].filter((s) => s.rows.length > 0 || s.empty)
@@ -86,10 +85,10 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
 
   const open = all.filter(isOpen);
   const count = (test: (v: VacancyItem) => boolean, from = all) => from.filter(test).length;
-  const filtered = Boolean(q || state || last || group || steno);
+  const filtered = Boolean(q || state || last || group);
   const href = (p: number, at = state) => {
     const s = new URLSearchParams(
-      Object.entries({ q, state: at, last, group, steno, page: p > 1 ? String(p) : '' }).filter(([, v]) => v),
+      Object.entries({ q, state: at, last, group, page: p > 1 ? String(p) : '' }).filter(([, v]) => v),
     ).toString();
     return `/vacancies${s ? `?${s}` : ''}#list`;
   };
@@ -101,7 +100,7 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
           <h1 className="text-[1.4375rem] sm:text-[1.75rem] leading-tight">Latest government vacancies</h1>
           <p className="mt-1 text-sm text-muted">From Employment News, {ISSUE_NAMES}.</p>
           <FilterForm action="/vacancies" className="fl-v" placeholder="Search organisation or post"
-            values={{ q, state, last, group, steno }}>
+            values={{ q, state, last, group }}>
             <Select name="state" label="All states" value={state}
               options={PLACE_CHOICES.map((p) => [p.key, `${p.label} (${count((v) => inPlace(v.states, p.code), open)})`])} />
             <Select name="last" label="Any last date" value={last}
@@ -109,14 +108,12 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
             <Select name="group" label="All recruiters" value={group}
               options={GROUPS.map((g) => [g, count((v) => v.group === g.key, open)] as const)
                 .filter(([, c]) => c > 0).map(([g, c]) => [g.key, `${g.title} (${c})`])} />
-            <label className="fl-tick">
-              <input type="checkbox" name="steno" value="1" defaultChecked={Boolean(steno)} />Steno &amp; clerical
-            </label>
           </FilterForm>
         </div>
       </div>
 
       <div id="list" className="mx-auto max-w-7xl px-3.5 sm:px-6">
+        <RememberList href={href(page)} />
         <div className="li">
           {home ? (
             <span><b>{own.length}</b> {kind} {notices(own.length)} in {home.label}, and <b>{wide.length}</b> All India</span>
@@ -137,7 +134,7 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
             <p>Try another word, or clear the filters.</p>
           </div>
         ) : (
-          <VacancyBrowser groups={sections} />
+          <VacancyRows groups={sections} />
         )}
         {unplaced > 0 && list.length > 0 && page === pages && (
           <p className="pt-3 text-[0.8125rem] text-muted">

@@ -80,11 +80,6 @@ export function officialOf(a: Advert): OfficialRecord | undefined {
   return OFFICIAL_BY_ISSUE[issueOf(a).key]?.[a.n];
 }
 
-/** The list page: every issue is shown together on '/vacancies'. */
-export function issueHref(_issue?: Issue): string {
-  return '/vacancies';
-}
-
 /** Today's date in India, as 'YYYY-MM-DD'. */
 export function todayIST(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);

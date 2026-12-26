@@ -12,20 +12,12 @@ export function statesOf(a: Advert): string[] {
   return ADVERT_STATES[issueOf(a).key]?.[a.n]?.split(' ').filter(Boolean) ?? [];
 }
 
-/**
- * 'Telangana', 'Bihar, Jharkhand' or 'All India', in words. With `short`, a long list becomes
- * '27 states and union territories', or 'Telangana and 26 others' when Telangana is chosen.
- */
-export function placeText(codes: string[], short = false, chosen = ''): string {
+/** 'Telangana', 'Bihar, Jharkhand' or 'All India', in words. */
+export function placeText(codes: string[]): string {
   if (!codes.length) return 'Not given in the notice';
   const own = codes.filter((c) => c !== ALL_INDIA);
   if (!own.length) return 'All India';
-  let text = own.map((c) => STATES[c]).join(', ');
-  if (short && own.length > 6) {
-    text = own.includes(chosen)
-      ? `${STATES[chosen]} and ${own.length - 1} other states and union territories`
-      : `${own.length} states and union territories`;
-  }
+  const text = own.map((c) => STATES[c]).join(', ');
   return codes.includes(ALL_INDIA) ? `${text}. Can be posted anywhere in India` : text;
 }
 

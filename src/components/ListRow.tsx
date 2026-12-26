@@ -13,7 +13,7 @@ function OrgName({ org }: { org: string }) {
   return <b className="nl-cut"><i>{head}</i><i>{city}</i></b>;
 }
 
-/** What one vacancy row holds; the page decides whether it is a link or opens the details. */
+/** What one vacancy row holds. */
 export function VacancyCells({ v, showCount = false }: { v: VacancyItem; showCount?: boolean }) {
   return (
     <>

@@ -62,7 +62,6 @@ export default async function PaperViewPage({ params }: { params: Promise<{ slug
               title={paper.title || paper.post}
               text={paperShareText({ title: paper.title || paper.post, paper_type: paper.paper_type as PaperType, count: 0 })}
               path={`/paper/${slug}`}
-              apps
             />
           </div>
         )}

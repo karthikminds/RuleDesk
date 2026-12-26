@@ -176,7 +176,7 @@ export default async function VacancyPage({ params }: Params) {
           <h1 className="mt-2 text-2xl sm:text-3xl">{a.org}</h1>
           <p className="mt-2 text-ink-2 max-w-3xl">{a.post}</p>
           <p className="mt-2 text-sm text-muted">{issue.title} ({issue.volume}), page {a.page}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-start gap-2">
             {link && (
               <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-primary btn-sm">
                 Open the official website ↗

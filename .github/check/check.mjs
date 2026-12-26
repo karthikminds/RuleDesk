@@ -38,7 +38,7 @@ await as(null);
 const X = JSON.parse(fs.readFileSync(new URL('./expect.json', import.meta.url))); const by = (k) => X.find((x) => x.k === k); let o;
 if (SHARD === 'laptop') { // every advert page: right buttons on top, and no official link lost
   let next = 0; const dec = (t) => t.replace(/&amp;/g, '&').replace(/&#x27;/g, "'"); const N = (u) => u.replace(/\/$/, '');
-  await Promise.all(Array.from({ length: 6 }, async () => { while (next < X.length) { const x = X[next++]; const h = await (await fetch(NEW + x.href)).text(); const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
+  await Promise.all(Array.from({ length: 6 }, async () => { while (next < X.length) { const x = X[next++]; const h = await (await fetch(NEW + x.href)).text(); const main = h.replace(/<script[\s\S]*?<\/script>/g, '');
     const as = [...main.matchAll(/<a ([^>]*)>(.*?)<\/a>/gs)].map((m) => [dec(/href="([^"]*)"/.exec(m[1])?.[1] ?? ''), dec(m[2].replace(/<[^>]+>/g, '')).trim()]);
     const web = as.find((a) => /^Open website/.test(a[1])), not = as.find((a) => /^Open not/.test(a[1]));
     ok((web?.[0] ?? null) === x.top.website, x.k + ' website', [web, x.top.website]);

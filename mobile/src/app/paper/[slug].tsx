@@ -1,11 +1,12 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import PaperRow from '../../components/PaperRow';
+import ShareRow from '../../components/ShareRow';
 import { Button, Card, Empty, Icon, Loading, Notice, SectionTitle, Tag, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
-import { paperShareMessage } from '../../lib/paperShare';
+import { paperShare } from '../../lib/paperShare';
 import { SITE, supabase } from '../../lib/supabase';
 import { C } from '../../lib/theme';
 import { PAPER_TYPE_LABEL, type PaperRowT } from '../../lib/types';
@@ -165,15 +166,7 @@ export default function PaperScreen() {
           )}
           {/* A draft or hidden paper opens for the admin only, so there is no link to share. */}
           {paper.status === 'published' && (
-            <Button
-              title="Share this paper"
-              kind="ghost"
-              icon="share-social-outline"
-              onPress={() => {
-                const count = paper.paper_type === 'descriptive' ? desc?.length ?? 0 : qCount;
-                void Share.share({ message: paperShareMessage({ ...paper, count }) }).catch(() => {});
-              }}
-            />
+            <ShareRow shared={paperShare({ ...paper, count: paper.paper_type === 'descriptive' ? desc?.length ?? 0 : qCount })} />
           )}
         </View>
       </Card>

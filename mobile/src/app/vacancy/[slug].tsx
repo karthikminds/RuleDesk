@@ -1,6 +1,6 @@
 import { useLocalSearchParams, router, Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ShareRow from '../../components/ShareRow';
@@ -32,7 +32,7 @@ function OpenButtons({ top, toNotices }: { top: OpenLinks; toNotices: () => void
     return <Text style={[s.muted, { fontSize: 13, marginBottom: 12 }]}>Official notification not found yet</Text>;
   }
   // They share one line where both fit, and take a line each on a narrow phone or with large letters.
-  const half = { flexGrow: 1, paddingHorizontal: 12 };
+  const half = { flexGrow: 1, paddingHorizontal: 8 };
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
       {website ? <Button title="Open website" kind={notice ? 'outline' : 'primary'} style={half} onPress={open(website)} /> : null}
@@ -108,7 +108,7 @@ function OfficialPart({ o, top }: { o: Official | null; top: OpenLinks }) {
 export default function Vacancy() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const noticesAt = useRef(0);
   const [hit, setHit] = useState<{ advert: Advert; issue: Issue; data: VacancyData } | null | undefined>(undefined);
 

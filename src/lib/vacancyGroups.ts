@@ -18,6 +18,13 @@ export const GROUPS: { key: GroupKey; title: string }[] = [
 ];
 
 const OVERRIDES: Record<string, GroupKey> = {
+  'en39-4': 'gov', // ESIC
+  'en39-29': 'med', // New Delhi Tuberculosis Centre
+  'en39-30': 'psu', // NTPC (Vindhya Hospital)
+  'en39-31': 'edu', // CBSE
+  'en39-57': 'edu', // NIPHM (plant health)
+  'en39-67': 'edu', // C-DAC
+  'en39-86': 'med', // Institute of Serology
   'en38-9': 'edu', // Sainik School Korukonda
   'en38-18': 'gov', // CFQCTI, Ministry of Agriculture
   'en38-20': 'gov', // DPIIT

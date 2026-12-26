@@ -39,6 +39,10 @@ const PATTERNS: [RegExp, string][] = [
   [/^AIIMS/, 'AIIMS'],
   [/^Government of Puducherry/, 'PY'],
   [/^Balmer/, 'BL'],
+  [/^Ministry of Home Affairs/, 'MHA'],
+  [/Commissioner of Income Tax/, 'ITD'],
+  [/^Institute of Serology/, 'IOSK'],
+  [/^Department of Water Resources/, 'DoWR'],
 ];
 
 export function shortName(org: string): string {

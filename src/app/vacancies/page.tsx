@@ -11,7 +11,9 @@ import { GROUPS } from '@/lib/vacancyGroups';
 import { BUCKETS, vacancyItems, type Bucket, type VacancyItem } from '@/lib/vacancyList';
 
 const shortTitle = (t: string) => t.replace(/^Employment News,\s*/, '');
-const ISSUE_NAMES = ISSUES.map((i) => shortTitle(i.title)).join(' and ');
+/** 'a, b and c'. */
+const listed = (names: string[]) => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+const ISSUE_NAMES = listed(ISSUES.map((i) => shortTitle(i.title)));
 
 export const metadata = {
   title: 'Employment vacancies',
@@ -114,7 +116,7 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
 
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 pb-2">
           <p className="max-w-3xl flex-1 basis-80 text-[0.8125rem] text-muted">
-            Source: Employment News, {ISSUES.map((i) => `${shortTitle(i.title)} (${i.volume})`).join(' and ')}.
+            Source: Employment News, {ISSUES.map((i) => `${shortTitle(i.title)} (${i.volume})`).join('; ')}.
             RuleDesk lists these openings for information only and is not the recruiting body. The
             official notification decides eligibility, dates and how to apply.
           </p>

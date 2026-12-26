@@ -1,0 +1,12 @@
+241 open vacancy notices [ 'Closing in 7 days' ] 9
+filters [[14,233,332],[14,285,332],[14,337,162],[184,337,162]]
+page 3 [
+  'Posts in Telangana',
+  'All India posts\nposting can be in any state'
+] /vacancies?state=telangana&page=4#list
+closed 2 closed notices in Telangana, and 6 All India [
+  'Posts in Telangana',
+  'All India posts\nposting can be in any state'
+]
+soon 35 open vacancy notices [ 'Closing in 7 days' ]
+nightphone: 32 checks, 0 failed, finished

@@ -30,7 +30,6 @@ const shot = async (n, full = true) => { const h = full ? await js('return docum
 let bad = 0, n = 0; const ok = (c, m, v) => { n++; if (!c) { bad++; console.log('FAIL', m, (JSON.stringify(v ?? '') ?? '').slice(0, 1200)); } };
 const get = async (q) => (await (await fetch(MOCK + '/rest/v1/' + q)).json());
 const one = async (q) => (await get('papers?select=slug,title&status=eq.published&limit=1&' + q))[0];
-const P = {
 const F = JSON.parse(fs.readFileSync(new URL('./states.json', import.meta.url)));
 const over = () => js('return [document.documentElement.scrollWidth-innerWidth, [...document.querySelectorAll("main *")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,3).map(e=>e.className)]');
 const page = () => js(`return { line: document.querySelector('.li span')?.innerText, heads: [...document.querySelectorAll('.nl-gh')].map(e=>e.innerText), rows: [...document.querySelectorAll('.nl-row')].map(e=>e.getAttribute('href')), next: document.querySelector('.pg a[rel=next]')?.getAttribute('href'), more: [...document.querySelectorAll('main p a')].map(a=>[a.innerText,a.getAttribute('href'),a.closest('p').innerText]).find(a=>/^Show/.test(a[0])), sel: document.querySelector('select[name=state]').value, body: document.body.innerText }`);

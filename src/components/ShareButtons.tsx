@@ -11,7 +11,11 @@ const SITE = 'https://ruledesk.in';
  * Share, WhatsApp, Telegram, Instagram and Copy link for a page. Share opens
  * the phone's own share sheet; where the browser has none, it opens WhatsApp.
  */
-export default function ShareButtons({ title, text, path }: { title: string; text: string; path: string }) {
+export default function ShareButtons({ title, text, path, end = false }: {
+  title: string; text: string; path: string;
+  /** Keeps the row to the right side on a wide screen. */
+  end?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const [instagram, setInstagram] = useState(false);
   const url = `${SITE}${path}`;
@@ -48,8 +52,8 @@ export default function ShareButtons({ title, text, path }: { title: string; tex
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap gap-2">
+    <div className={end ? 'md:min-w-0' : undefined}>
+      <div className={`flex flex-wrap gap-2 ${end ? 'md:justify-end' : ''}`}>
         <button type="button" onClick={share} className="btn btn-outline btn-sm">
           <Icon name="share" size={16} />Share
         </button>
@@ -71,7 +75,7 @@ export default function ShareButtons({ title, text, path }: { title: string; tex
           <Icon name="link" size={16} />{copied ? 'Link copied' : 'Copy link'}
         </button>
       </div>
-      <p role="status" className="mt-2 text-sm text-ink-2 empty:hidden">
+      <p role="status" className={`mt-2 text-sm text-ink-2 empty:hidden ${end ? 'md:text-right' : ''}`}>
         {instagram && (
           <>
             Link copied. Paste it in an Instagram chat.{' '}

@@ -9,6 +9,7 @@ import {
 } from '@/lib/vacancies';
 import { placeText, statesOf } from '@/lib/vacancyPlace';
 import type { OfficialRecord } from '@/lib/vacancyOfficial';
+import { isOnTop, openLinks, type OpenLinks } from '@/lib/vacancyOpen';
 
 // The status of the last date is worked out on each visit, so it never goes stale.
 export const dynamic = 'force-dynamic';
@@ -39,17 +40,41 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function ExtLink({ href, children, primary }: { href: string | null; children: React.ReactNode; primary?: boolean }) {
-  if (!href) return null;
+function ExtLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer nofollow"
-      className={`btn btn-sm ${primary ? 'btn-primary' : 'btn-outline'}`}>
+      className="btn btn-outline btn-sm">
       {children} ↗
     </a>
   );
 }
 
-function Official({ o }: { o: OfficialRecord | undefined }) {
+/** Open website and Open notification, at the top left of the page. */
+function OpenButtons({ top }: { top: OpenLinks }) {
+  const { website, notice } = top;
+  if (!website && !notice) {
+    return <p className="text-sm text-muted md:py-2">Official notification not found yet</p>;
+  }
+  const look = (primary: boolean) => `btn btn-sm grow sm:grow-0 ${primary ? 'btn-primary' : 'btn-outline'}`;
+  return (
+    <div className="flex flex-wrap gap-2 md:shrink-0">
+      {website && (
+        <a href={website} target="_blank" rel="noopener noreferrer nofollow" className={look(!notice)}>
+          Open website ↗
+        </a>
+      )}
+      {notice && (notice.href ? (
+        <a href={notice.href} title={notice.title} target="_blank" rel="noopener noreferrer nofollow" className={look(true)}>
+          {notice.label} ↗
+        </a>
+      ) : (
+        <a href="#official-h" className={look(true)}>{notice.label} ↓</a>
+      ))}
+    </div>
+  );
+}
+
+function Official({ o, top }: { o: OfficialRecord | undefined; top: OpenLinks }) {
   if (!o) {
     return (
       <section className="card mt-6 p-4 sm:p-5" aria-labelledby="official-h">
@@ -61,10 +86,14 @@ function Official({ o }: { o: OfficialRecord | undefined }) {
       </section>
     );
   }
-  const pdf = safeLink(o.pdf);
   const page = safeLink(o.page);
   const apply = safeLink(o.apply);
-  const docs = (o.docs ?? []).map(([label, url]) => [label, safeLink(url)] as const).filter(([, u]) => u);
+  // The main notice and the website stand at the top of the page; the other links stay here.
+  const links = [
+    ...(o.docs ?? []).map(([label, url]) => [label, safeLink(url)] as const),
+    [o.pageLabel ?? 'Official notice page', page] as const,
+    ...(apply !== page ? [['Apply / official page', apply] as const] : []),
+  ].flatMap(([label, url]) => (url && !isOnTop(url, top) ? [{ label, url }] : []));
   const posts = o.posts ?? [];
   const hasCol = (k: 'vac' | 'pay' | 'age' | 'qual') => posts.some((p) => p[k]);
   const cols = (['vac', 'pay', 'age', 'qual'] as const).filter(hasCol);
@@ -72,14 +101,13 @@ function Official({ o }: { o: OfficialRecord | undefined }) {
   return (
     <section className="card mt-6 overflow-hidden" aria-labelledby="official-h">
       <div className="p-4 sm:p-5">
-        <h2 id="official-h" className="text-lg">Official notification</h2>
-        {o.ref && <p className="mt-1 text-sm text-muted">{o.ref}</p>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <ExtLink href={pdf} primary>{o.pdfLabel ?? 'Official notification (PDF)'}</ExtLink>
-          {docs.map(([label, url]) => <ExtLink key={url} href={url}>{label}</ExtLink>)}
-          <ExtLink href={page} primary={!pdf}>{o.pageLabel ?? 'Official notice page'}</ExtLink>
-          {apply && apply !== page && <ExtLink href={apply}>Apply / official page</ExtLink>}
-        </div>
+        <h2 id="official-h" className="scroll-mt-24 text-lg">Official notification</h2>
+        {(o.ref ?? top.notice?.title) && <p className="mt-1 text-sm text-muted">{o.ref ?? top.notice?.title}</p>}
+        {links.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {links.map((l) => <ExtLink key={l.url} href={l.url}>{l.label}</ExtLink>)}
+          </div>
+        )}
         {o.scan && (
           <p className="mt-3 text-xs text-muted">
             The official notice is a scanned copy, so its details could not be read in full here.
@@ -156,7 +184,8 @@ export default async function VacancyPage({ params }: Params) {
 
   const issue = issueOf(a);
   const { status, days } = statusOf(a, todayIST());
-  const link = safeLink(a.site);
+  const official = officialOf(a);
+  const top = openLinks(a, official);
   const i = ALL_ADVERTS.indexOf(a);
   const prev = i > 0 ? ALL_ADVERTS[i - 1] : null;
   const next = i < ALL_ADVERTS.length - 1 ? ALL_ADVERTS[i + 1] : null;
@@ -177,13 +206,10 @@ export default async function VacancyPage({ params }: Params) {
           <h1 className="mt-2 text-2xl sm:text-3xl">{a.org}</h1>
           <p className="mt-2 text-ink-2 max-w-3xl">{a.post}</p>
           <p className="mt-2 text-sm text-muted">{issue.title} ({issue.volume}), page {a.page}</p>
-          <div className="mt-4 flex flex-wrap items-start gap-2">
-            {link && (
-              <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-primary btn-sm">
-                Open the official website ↗
-              </a>
-            )}
+          <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <OpenButtons top={top} />
             <ShareButtons
+              end
               title={`${a.org} vacancy`}
               text={`${a.org}: ${a.post.length > 120 ? `${a.post.slice(0, 117)}...` : a.post}. Last date: ${a.last}. Full details on RuleDesk:`}
               path={advertHref(a)}
@@ -213,7 +239,7 @@ export default async function VacancyPage({ params }: Params) {
           </table>
         </div>
 
-        <Official o={officialOf(a)} />
+        <Official o={official} top={top} />
 
         <p className="mt-4 text-xs text-muted">
           RuleDesk lists this opening for information only and is not the recruiting body. The

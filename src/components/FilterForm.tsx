@@ -5,7 +5,7 @@ import { useEffect, useRef, useTransition } from 'react';
 import Icon from './Icon';
 
 /**
- * The search box and filters above a list. A choice in a drop-down or a tick
+ * The search box and filters above a list. A choice in a drop-down
  * applies at once; words apply on Enter or Search. Only filters in use go into
  * the address. Without JavaScript it is a plain form that still works.
  */
@@ -26,10 +26,7 @@ export default function FilterForm({ action, values, placeholder, className, chi
   useEffect(() => {
     const v = JSON.parse(now) as Record<string, string>;
     for (const el of ref.current?.elements ?? []) {
-      if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = v[el.name] === el.value;
-      else if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) {
-        if (el.name) el.value = v[el.name] ?? '';
-      }
+      if ((el instanceof HTMLInputElement || el instanceof HTMLSelectElement) && el.name) el.value = v[el.name] ?? '';
     }
   }, [now]);
 
@@ -46,10 +43,7 @@ export default function FilterForm({ action, values, placeholder, className, chi
         start(() => router.push(s ? `${action}?${s}` : action, { scroll: false }));
       }}
       onChange={(e) => {
-        const t = e.target as EventTarget;
-        if (t instanceof HTMLSelectElement || (t instanceof HTMLInputElement && t.type === 'checkbox')) {
-          e.currentTarget.requestSubmit();
-        }
+        if ((e.target as EventTarget) instanceof HTMLSelectElement) e.currentTarget.requestSubmit();
       }}
     >
       <span className="fl-search">

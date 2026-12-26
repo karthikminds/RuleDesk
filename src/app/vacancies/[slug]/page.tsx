@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
+import BackToList from '@/components/BackToList';
 import { StatusTag, Website } from '@/components/VacancyBits';
 import ShareButtons from '@/components/ShareButtons';
 import {
-  ALL_ADVERTS, advertHref, advertSlug, findAdvert, issueHref, issueOf, officialOf, safeLink, statusOf, todayIST,
+  ALL_ADVERTS, advertHref, advertSlug, findAdvert, issueOf, officialOf, safeLink, statusOf, todayIST,
 } from '@/lib/vacancies';
 import { placeText, statesOf } from '@/lib/vacancyPlace';
 import type { OfficialRecord } from '@/lib/vacancyOfficial';
@@ -154,7 +155,6 @@ export default async function VacancyPage({ params }: Params) {
   if (slug !== advertSlug(a)) permanentRedirect(advertHref(a));
 
   const issue = issueOf(a);
-  const listHref = issueHref(issue);
   const { status, days } = statusOf(a, todayIST());
   const link = safeLink(a.site);
   const i = ALL_ADVERTS.indexOf(a);
@@ -167,7 +167,7 @@ export default async function VacancyPage({ params }: Params) {
         <div className="mx-auto max-w-4xl px-4 pt-5 pb-6">
           <nav className="text-sm text-muted flex flex-wrap gap-2" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-brand">Home</Link><span aria-hidden>›</span>
-            <Link href={listHref} className="hover:text-brand">Employment vacancies</Link><span aria-hidden>›</span>
+            <BackToList className="hover:text-brand">Employment vacancies</BackToList><span aria-hidden>›</span>
             <span className="text-brand">#{num(a.n)}</span>
           </nav>
           <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-muted">
@@ -235,9 +235,7 @@ export default async function VacancyPage({ params }: Params) {
           )}
         </nav>
         <p className="mt-5 text-center">
-          <Link href={listHref} className="text-sm font-semibold text-brand hover:underline">
-            ← All {ALL_ADVERTS.length} vacancies
-          </Link>
+          <BackToList className="text-sm font-semibold text-brand hover:underline">← Back to the vacancies list</BackToList>
         </p>
       </div>
     </>

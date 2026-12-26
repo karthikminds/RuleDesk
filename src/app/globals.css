@@ -409,7 +409,11 @@ section:first-child > .nl-gh { border-top: 0; }
 /* The heading band, search box and filters of a list page. */
 .fl { display: grid; gap: 10px; margin-top: 14px; }
 .fl[aria-busy=true] { opacity: .6; }
+<<<<<<< HEAD
 .fl-v { grid-template-columns: minmax(0, 1fr) 220px 180px 220px auto; }
+=======
+.fl-v { grid-template-columns: minmax(0, 1fr) 240px 190px 240px; }
+>>>>>>> vacancy-page
 .fl-p { grid-template-columns: minmax(0, 1fr) 240px 130px 170px 210px; }
 .fl-search, .fl-select { position: relative; display: block; min-width: 0; }
 .fl-search > svg { position: absolute; left: 15px; top: 13px; color: var(--muted); pointer-events: none; }
@@ -428,8 +432,6 @@ section:first-child > .nl-gh { border-top: 0; }
 .fl select[data-on] { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); font-weight: 500; }
 .fl option { background: var(--surface); color: var(--ink); }
 .fl-select > svg { position: absolute; right: 12px; top: 14px; color: var(--muted); pointer-events: none; }
-.fl-tick { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; }
-.fl-tick input { width: 20px; height: 20px; accent-color: #1d4ed8; }
 @media (min-width: 900px) { .fl select, .fl input[type=search] { font-size: 15px; } }
 
 /* Line above a list: how many, and the way to clear the filters. */
@@ -439,14 +441,9 @@ section:first-child > .nl-gh { border-top: 0; }
 }
 .li b { color: var(--ink); font-weight: 600; }
 
-/* Vacancies: the list, with the chosen one's details beside it. */
-.vb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 20px; align-items: start; }
-.vb-side { position: sticky; top: 80px; padding: 20px; }
-.vd { margin: 16px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.vd > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); padding: 9px 0; border-bottom: 1px solid var(--line); }
-.vd dt { color: var(--muted); }
-.vd dd { font-weight: 500; overflow-wrap: anywhere; }
 @media (min-width: 1100px) {
+  /* The vacancies list has the full width: the posts, which run long, get the larger part. */
+  .vl .nl-ln { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; }
   .nl-row[data-sel] { background: var(--brand-soft); box-shadow: inset 3px 0 var(--brand); }
   .nl-row[data-sel] .nl-sn { background: var(--brand-line); }
 }
@@ -503,15 +500,21 @@ section:first-child > .nl-gh { border-top: 0; }
   /* Next would skip the papers not shown yet, so the page numbers come after them. */
   .nl-more[data-two] + .pg { display: none; }
 }
-/* Tablets and phones: details open over the list, filters two to a line. */
+/* Tablets and phones: filters under the search box. */
 @media (max-width: 1099px) {
-  .vb { grid-template-columns: minmax(0, 1fr); }
-  .vb-side { display: none; }
-  .fl-v, .fl-p { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .fl-v { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .fl-p { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .fl-search { grid-column: 1 / -1; }
 }
 /* Phones: state names are long, so that filter gets its own line. */
+<<<<<<< HEAD
 @media (max-width: 639px) { .fl-v > .fl-search + .fl-select { grid-column: 1 / -1; } }
+=======
+@media (max-width: 639px) {
+  .fl-v { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fl-v > .fl-search + .fl-select { grid-column: 1 / -1; }
+}
+>>>>>>> vacancy-page
 /* One box with two tabs in place of two boxes. */
 @media (max-width: 899px) {
   .hl { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 14px 16px; }

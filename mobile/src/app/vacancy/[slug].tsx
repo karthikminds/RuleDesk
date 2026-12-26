@@ -1,8 +1,9 @@
 import { useLocalSearchParams, router, Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ShareRow from '../../components/ShareRow';
 import { Button, Card, Empty, Icon, Loading, SectionTitle, s } from '../../components/ui';
 import { StatusTag } from '../../components/StatusTag';
 import { SITE } from '../../lib/supabase';
@@ -133,8 +134,12 @@ export default function Vacancy() {
           ) : a.site}
         </Row>
         <Row label="Source">{`${issue.title} (${issue.volume}), page ${a.page}`}</Row>
-        <Button title="Share" kind="ghost" icon="share-social-outline" style={{ marginTop: 6 }}
-          onPress={() => { void Share.share({ message: `${a.org}: ${a.post.length > 120 ? `${a.post.slice(0, 117)}...` : a.post}. Last date: ${a.last}. Full details on RuleDesk: ${SITE}${a.href}` }).catch(() => {}); }} />
+        <View style={{ marginTop: 6 }}>
+          <ShareRow shared={{
+            text: `${a.org}: ${a.post.length > 120 ? `${a.post.slice(0, 117)}...` : a.post}. Last date: ${a.last}. Full details on RuleDesk:`,
+            url: `${SITE}${a.href}`,
+          }} />
+        </View>
       </Card>
 
       <SectionTitle title="Official notification" />

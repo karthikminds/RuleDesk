@@ -10,7 +10,7 @@ const TAG = { bad: 'tag-bad', warn: 'tag-warn', plain: 'tag-ok', muted: 'tag-mut
 
 function Details({ v }: { v: VacancyItem }) {
   const facts: [string, string][] = [
-    ['Last date', v.last], ['Vacancies', v.vac], ['Eligibility', v.elig], ['Age limit', v.age],
+    ['Place', v.place], ['Last date', v.last], ['Vacancies', v.vac], ['Eligibility', v.elig], ['Age limit', v.age],
   ];
   return (
     <>
@@ -31,7 +31,10 @@ function Details({ v }: { v: VacancyItem }) {
  * the list; on phones they open over it. Every row is also a link to the
  * vacancy's own page, for a new tab, search engines and no JavaScript.
  */
-export default function VacancyBrowser({ groups }: { groups: { title: string; rows: VacancyItem[] }[] }) {
+export default function VacancyBrowser({ groups }: {
+  /** `note` stands at the end of the heading, `empty` in place of rows. */
+  groups: { title: string; note?: string; empty?: string; rows: VacancyItem[] }[];
+}) {
   const all = groups.flatMap((g) => g.rows);
   const [picked, setPicked] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -43,7 +46,8 @@ export default function VacancyBrowser({ groups }: { groups: { title: string; ro
       <div className="card overflow-hidden">
         {groups.map((g) => (
           <section key={g.title} aria-label={g.title}>
-            <h2 className="nl-gh">{g.title}</h2>
+            <h2 className="nl-gh">{g.title}{g.note && <span>{g.note}</span>}</h2>
+            {g.empty && <p className="px-3.5 py-3 text-[0.8125rem] text-ink-2">{g.empty}</p>}
             {g.rows.map((v) => (
               <Link key={v.key} href={v.href} prefetch={false} title={`${v.org}: ${v.post}`}
                 className="nl-row" data-sel={v.key === current.key ? '' : undefined}

@@ -16,10 +16,17 @@ export type Official = {
 export type Advert = {
   n: number; star: boolean; org: string; post: string; vac: string; elig: string; age: string;
   last: string; close: string | null; site: string; page: number; group: string; href: string;
+  /** State codes of its posts ('IN' = All India); empty when the notice gives no place. */
+  st: string[];
   official: Official | null;
 };
 export type Issue = { key: string; title: string; volume: string; adverts: Advert[] };
-export type VacancyData = { v: 1; groups: { key: string; title: string }[]; issues: Issue[] };
+export type VacancyData = {
+  v: 1; groups: { key: string; title: string }[];
+  /** Names of states and union territories by code. */
+  states: Record<string, string>;
+  issues: Issue[];
+};
 
 const KEY = 'vacancies:1';
 const FRESH_MS = 30 * 60_000;
@@ -28,8 +35,8 @@ const newest = (d: VacancyData) => Number(/\d+/.exec(d.issues[0]?.key ?? '')?.[0
 
 function valid(d: unknown): d is VacancyData {
   const x = d as VacancyData | null;
-  return Boolean(x && x.v === 1 && Array.isArray(x.groups) && Array.isArray(x.issues) && x.issues.length
-    && x.issues.every((i) => i && Array.isArray(i.adverts)));
+  return Boolean(x && x.v === 1 && Array.isArray(x.groups) && x.states && Array.isArray(x.issues) && x.issues.length
+    && x.issues.every((i) => i && Array.isArray(i.adverts) && i.adverts.every((a) => Array.isArray(a.st))));
 }
 
 /** The copy that came with the app. Read only when asked for: it is a large file. */
@@ -137,6 +144,22 @@ export function vacancyItems(d: VacancyData, today = todayIST()): VacancyItem[] 
   return d.issues.flatMap((i, n) => i.adverts.map((a) => toItem(a, n, today)))
     .sort(([x, i], [y, j]) => place(x.bucket) - place(y.bucket) || i - j)
     .map(([item]) => item);
+}
+
+/** For posts that can be anywhere in the country; an advert can have this and a state. */
+export const ALL_INDIA = 'IN';
+
+/** The state filter: a state code, ALL_INDIA, or NO_PLACE for notices that give no place. */
+export const NO_PLACE = 'none';
+export const inPlace = (a: Advert, code: string) => (code === NO_PLACE ? a.st.length === 0 : a.st.includes(code));
+
+/** 'Telangana', 'Bihar, Jharkhand' or 'All India', in words, as on the website. */
+export function placeText(d: VacancyData, a: Advert): string {
+  if (!a.st.length) return 'Not given in the notice';
+  const own = a.st.filter((c) => c !== ALL_INDIA);
+  if (!own.length) return 'All India';
+  const text = own.map((c) => d.states[c] ?? c).join(', ');
+  return a.st.includes(ALL_INDIA) ? `${text}. Can be posted anywhere in India` : text;
 }
 
 /** Only plain https links open. */

@@ -158,7 +158,7 @@ export function FilterBox({ label, value, options, onChange }: {
 export function CountLine({ count, text, right, onClear }: { count: number; text: string; right: string; onClear?: () => void }) {
   return (
     <View style={n.countLine}>
-      <Text style={s.muted}><Text style={{ color: C.ink, fontWeight: '600' }}>{fmt(count)}</Text> {text}</Text>
+      <Text style={[s.muted, { flexShrink: 1 }]}><Text style={{ color: C.ink, fontWeight: '600' }}>{fmt(count)}</Text> {text}</Text>
       {onClear
         ? <Pressable onPress={onClear} hitSlop={12} accessibilityRole="button"><Text style={{ color: C.brand, fontWeight: '600', fontSize: 14 }}>Clear filters</Text></Pressable>
         : <Text style={s.muted}>{right}</Text>}

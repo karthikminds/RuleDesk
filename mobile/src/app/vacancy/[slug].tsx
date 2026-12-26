@@ -9,7 +9,8 @@ import { StatusTag } from '../../components/StatusTag';
 import { SITE } from '../../lib/supabase';
 import { C } from '../../lib/theme';
 import {
-  findAdvert, freshVacancies, safeLink, savedVacancies, statusOf, type Advert, type Issue, type Official,
+  findAdvert, freshVacancies, placeText, safeLink, savedVacancies, statusOf,
+  type Advert, type Issue, type Official, type VacancyData,
 } from '../../lib/vacancies';
 
 const open = (url: string) => () => { void WebBrowser.openBrowserAsync(url); };
@@ -91,17 +92,18 @@ function OfficialPart({ o }: { o: Official | null }) {
 export default function Vacancy() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
-  const [hit, setHit] = useState<{ advert: Advert; issue: Issue } | null | undefined>(undefined);
+  const [hit, setHit] = useState<{ advert: Advert; issue: Issue; data: VacancyData } | null | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
     (async () => {
-      let found = findAdvert(await savedVacancies(), slug ?? '');
+      let data = await savedVacancies();
+      let found = findAdvert(data, slug ?? '');
       if (!found) {
         const fresh = await freshVacancies(true);
-        if (fresh) found = findAdvert(fresh, slug ?? '');
+        if (fresh) { data = fresh; found = findAdvert(fresh, slug ?? ''); }
       }
-      if (live) setHit(found);
+      if (live) setHit(found && { ...found, data });
     })();
     return () => { live = false; };
   }, [slug]);
@@ -110,7 +112,7 @@ export default function Vacancy() {
   if (!hit) {
     return <Empty icon="briefcase-outline" title="Vacancy not found" body="It may have been taken off the list." action={<Button title="All vacancies" onPress={() => router.replace('/vacancies')} />} />;
   }
-  const { advert: a, issue } = hit;
+  const { advert: a, issue, data } = hit;
   const { status, days } = statusOf(a);
   const site = safeLink(a.site);
 
@@ -122,6 +124,7 @@ export default function Vacancy() {
         <Text style={[s.h1, { fontSize: 20, lineHeight: 27, marginTop: 10 }]}>{a.org}</Text>
         <Text style={[s.body, { marginTop: 6, marginBottom: 12, color: C.ink2 }]}>{a.post}</Text>
         <Row label="Last date to apply">{a.last}</Row>
+        <Row label="Place of posting">{placeText(data, a)}</Row>
         <Row label="Total vacancies">{a.vac}</Row>
         <Row label="Eligibility">{a.elig}</Row>
         <Row label="Age limit">{a.age}</Row>

@@ -213,7 +213,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
               {/* A draft or hidden paper opens for the admin only, so there is no link to share. */}
               {paper.status === 'published' && (
                 <div className="mt-3">
-                  <ShareButtons title={paper.title || paper.post} text={paperShareText(shared(data))} path={`/paper/${slug}`} />
+                  <ShareButtons title={paper.title || paper.post} text={paperShareText(shared(data))} path={`/paper/${slug}`} apps />
                 </div>
               )}
             </div>

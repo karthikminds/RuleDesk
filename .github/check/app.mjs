@@ -58,7 +58,9 @@ for (const mode of ['old', 'new', 'off']) {
   await tap('Clear filters', 0); has(await text(), ['All states', '241'], 'cleared');
   await pick('All states', 'Dadra'); t = await text(); has(t, ['0 open notices in Dadra', 'No open notice here now. All India posts are below.', 'NHPC'], 'none'); await wide('none'); await shot(`${W}-none`);
   await tap('Clear filters', 0); await pick('All states', 'All India posts'); t = await text(); has(t, ['23 open All India notices', 'Closing in 7 days'], 'All India');
-  await tap('Clear filters', 0); await pick('All states', 'Karnataka'); await tap('Steno & clerical', 0); t = await text(); has(t, ['5 open notices in Karnataka, and 3 All India'], 'Karnataka steno');
+  await tap('Clear filters', 0); await pick('All states', 'Telangana (20)'); await tap('Next', 0); t = await text(); not(t, ['Steno & clerical'], 'no tick'); has(t, ['Page 2 of 5'], 'page 2');
+  const rowName = await js("return qs()[0]?.getAttribute('aria-label')"); await tap(rowName.slice(0, 40), 0, 1500); t = await text(); has(t, ['Place of posting', 'Total vacancies'], 'a tap opens the page'); not(t, ['Page 2 of 5', 'All states'], 'full page'); ok((await js('return location.pathname')).startsWith('/vacancy/'), 'own address', await js('return location.pathname')); ok(await js("return ![...document.querySelectorAll('[role=dialog],[aria-modal=true]')].some(vis)"), 'not a sheet'); await shot(`${W}-tapped`);
+  await js('history.back()'); await sleep(1200); t = await text(); has(t, ['Page 2 of 5', '20 open notices in Telangana'], 'back keeps state and page');
   for (const [s, w] of [['en39-2-india-post-payments-bank-ippb', 'Andhra Pradesh, Arunachal Pradesh'], ['en39-28-ministry-of-tribal-affairs', '']]) { const a = NEW_LIST.issues[0].adverts.find((x) => x.n === (w ? 2 : 28)); await go(a.href.replace('/vacancies/', '/vacancy/'), 6000); t = await text(); has(t, ['Place of posting', w || 'Not given in the notice'], 'advert ' + s); await wide('advert'); await shot(`${W}-advert${w ? '' : '-none'}`); }
 }
 ok(errors.new.length === 0, 'errors', errors.new.slice(0, 6));

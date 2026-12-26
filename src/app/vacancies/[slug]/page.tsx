@@ -6,6 +6,7 @@ import ShareButtons from '@/components/ShareButtons';
 import {
   ALL_ADVERTS, advertHref, advertSlug, findAdvert, issueHref, issueOf, officialOf, safeLink, statusOf, todayIST,
 } from '@/lib/vacancies';
+import { placeText, statesOf } from '@/lib/vacancyPlace';
 import type { OfficialRecord } from '@/lib/vacancyOfficial';
 
 // The status of the last date is worked out on each visit, so it never goes stale.
@@ -198,6 +199,7 @@ export default async function VacancyPage({ params }: Params) {
             <tbody>
               <Row label="Organisation">{a.org}</Row>
               <Row label="Post(s)">{a.post}</Row>
+              <Row label="Place of posting">{placeText(statesOf(a))}</Row>
               <Row label="Total vacancies">{a.vac}</Row>
               <Row label="Eligibility">{a.elig}</Row>
               <Row label="Age limit">{a.age}</Row>

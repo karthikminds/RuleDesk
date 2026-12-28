@@ -111,7 +111,7 @@ export const ADVERT_STATES: Record<string, Record<number, string>> = {
     64: 'TG',
     65: 'DL',
     66: 'DL',
-    67: '',
+    67: 'MH UP TG KL AS WB PB KA',
     68: 'TN IN',
     69: '',
     70: 'DL',

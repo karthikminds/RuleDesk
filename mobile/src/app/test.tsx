@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { EXAM_MODELS, modelCounts, modelTotal } from '../lib/mockTests';
 import { chapterTitle, isChapterTitle, type Graded, type TestQuestion } from '../lib/types';
+import { DailyInvite } from '../components/DailyInvite';
 import { DailyResult } from '../components/DailyResult';
 import { PausedTests, type PausedMatch } from '../components/PausedTests';
 
@@ -523,6 +524,7 @@ export default function TestScreen() {
             </Text>
           )}
           {startError && <Notice text={startError} />}
+          {kind === 'daily' && daily && <DailyInvite date={daily.date} today={p.day !== 'old'} questions={planned} minutes={minutes} />}
         </Card>
         {pausedMatch && (
           <View style={{ marginTop: 8 }}>

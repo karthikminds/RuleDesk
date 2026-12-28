@@ -64,6 +64,12 @@ export const scoreShare = (score: number, total: number, date: string): Shared =
   url: `${SITE}/daily-quiz`,
 });
 
+/** The message that invites others to take a quiz, with the page of that day's quiz; today's is the Daily quiz page itself. */
+export const inviteShare = (questions: number, minutes: number, date: string, today: boolean): Shared => ({
+  text: `${today ? 'Take today’s Daily quiz on RuleDesk' : `Take the RuleDesk Daily quiz of ${dayLabel(date)}`}. ${questions} office rules questions in ${minutes} minutes, with the rule behind every answer:`,
+  url: `${SITE}/daily-quiz${today ? '' : `/${date}`}`,
+});
+
 export const openDailyQuiz = () => router.push('/daily-quiz');
 
 /** Opens the start card of one day's quiz. */

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { DailyBoard } from '../components/DailyBoard';
+import { DailyInvite } from '../components/DailyInvite';
 import { openPaused } from '../components/PausedTests';
 import { Go, Group, SeeAll, StudyRow } from '../components/StudyRows';
 import { Button, Card, Empty, Loading, Notice, s } from '../components/ui';
@@ -76,6 +77,7 @@ export default function DailyQuiz() {
                 : <Button title="Start today's quiz" style={{ marginTop: 14 }} onPress={() => startDaily(today, home)} />}
             </>
           )}
+        {today && <DailyInvite date={today.quiz_date} today questions={today.questions} minutes={home.minutes} />}
       </Card>
 
       {session && today ? <DailyBoard set={home.today} name={home.board_name} hidden={home.hide_name} at={home} /> : (

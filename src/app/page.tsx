@@ -336,7 +336,7 @@ const homeModel = cache(async () => {
   return {
     newPapers, paperCount, questionCount, orgCount: allOrgs.length, allOrgs, orgBoxes, posts,
     sets, setTotal: home.setRows.length, term, hit: qotdData.hit, options: qotdData.options,
-    customVisible: flags.customTests, discussVisible: flags.discussions, plansFrom, signedIn: Boolean(user),
+    customVisible: flags.customTests, dailyVisible: flags.dailyQuiz, discussVisible: flags.discussions, plansFrom, signedIn: Boolean(user),
   };
 });
 
@@ -346,9 +346,10 @@ const optText = (l: string, t: string) => t.replace(new RegExp(`^\\s*\\(?${l}\\s
 async function HomeBody() {
   const {
     orgBoxes, allOrgs, posts, sets, setTotal, term, hit, options,
-    customVisible, discussVisible, plansFrom, signedIn,
+    customVisible, dailyVisible, discussVisible, plansFrom, signedIn,
   } = await homeModel();
   const more: ([string, string, string] | false)[] = [
+    dailyVisible && ['/daily-quiz', 'Daily quiz', '30 questions a day'],
     ['/concepts', 'Rules and chapters', 'Rule search, practice'],
     customVisible && ['/custom-test', 'Mock tests', `${EXAM_MODELS.length} exam patterns`],
     signedIn ? ['/dashboard', 'My study', 'Scores, mistakes, progress'] : ['/signup', 'My study', 'Free login, your mistakes'],

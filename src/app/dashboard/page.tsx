@@ -6,6 +6,8 @@ import RowArrow from '@/components/RowArrow';
 import PausedRows from '@/components/PausedRows';
 import { loadMyTests } from '@/lib/myTests';
 import { publishedPapers } from '@/lib/papersBySlug';
+import { DAILY_PATH, type DailyHome } from '@/lib/dailyQuiz';
+import { navFlags } from '@/lib/navFlags';
 import { loadPausedRows } from '@/lib/pausedRows';
 import {
   daysUntil, pct, revisionHref, shortDate,
@@ -57,12 +59,13 @@ export default async function DashboardPage() {
   if (!user) redirect('/login?next=/dashboard');
 
   const { bySlug } = await publishedPapers();
-  const [{ data: dash, error }, { data: daily }, { data: profile }, loaded, paused] = await Promise.all([
+  const [{ data: dash, error }, { data: daily }, { data: profile }, loaded, paused, dailyQuiz] = await Promise.all([
     supabase.rpc('my_dashboard'),
     supabase.rpc('daily_question'),
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     loadMyTests(supabase, user.id, bySlug, 10),
     loadPausedRows(supabase, bySlug),
+    navFlags().then(async (f) => (f.dailyQuiz ? (await supabase.rpc('daily_quiz_home')).data as DailyHome | null : null)),
   ]);
 
   if (error || !dash) {
@@ -80,6 +83,7 @@ export default async function DashboardPage() {
   const dq = (Array.isArray(daily) ? daily[0] : daily) as DailyQuestion | null;
   const name = profile?.full_name?.trim().split(/\s+/)[0] || user.email?.split('@')[0] || 'there';
   const goal = d.goal;
+  const quizToday = dailyQuiz?.quizzes.find((q) => q.set_no === dailyQuiz.today);
   const dailyGoal = goal?.daily_goal ?? 20;
   const todayPct = Math.min(100, pct(d.answered_today, dailyGoal));
   const left = daysUntil(goal?.exam_date ?? null);
@@ -140,6 +144,10 @@ export default async function DashboardPage() {
                 <Step box="Revise" title={`Your ${d.open_wrong} ${d.open_wrong === 1 ? 'mistake' : 'mistakes'}`}
                   body="A short test. Get one right and it leaves the list." short="A short test from them"
                   href={revisionHref('mistakes', { count: revise })} cta="Start" main={paused.length === 0 && !isNew} />
+              )}
+              {quizToday && (
+                <Step box="Quiz" title="Today's Daily quiz" href={DAILY_PATH} cta={quizToday.done_attempt ? 'Top 10' : 'Open'}
+                  body={quizToday.done_attempt ? `You got ${quizToday.score} of ${quizToday.total}` : `${quizToday.questions} office rules questions`} />
               )}
               {dq && <DailyQuestionRow initial={dq} hint={d.streak > 0 ? 'Keeps your streak going' : 'Starts your streak'} />}
               {!goal && <GoalButton goal={null} row />}

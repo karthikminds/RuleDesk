@@ -6,6 +6,7 @@ import './globals.css';
 import HeaderAuth from '@/components/HeaderAuth';
 import Icon from '@/components/Icon';
 import Logo from '@/components/Logo';
+import DailyNavLink from '@/components/DailyNavLink';
 import CustomNavLink from '@/components/CustomNavLink';
 import DiscussNavLink from '@/components/DiscussNavLink';
 import MainMenu, { MainMenuFallback, MainPhoneTabs } from '@/components/MainMenu';
@@ -98,6 +99,9 @@ export default function RootLayout({
               <ul className="mt-3 space-y-2">
                 <li><Link href="/papers" className="hover:text-white">Question papers</Link></li>
                 <li><Link href="/concepts" className="hover:text-white">Topics and concepts</Link></li>
+                <Suspense fallback={null}>
+                  <li className="empty:hidden"><DailyNavLink className="hover:text-white" /></li>
+                </Suspense>
                 <Suspense fallback={null}>
                   <li className="empty:hidden"><CustomNavLink className="hover:text-white" /></li>
                 </Suspense>

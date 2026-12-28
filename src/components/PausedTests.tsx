@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { isDailyTitle } from '@/lib/dailyQuiz';
 import { createClient } from '@/lib/supabase/client';
 import Icon from '@/components/Icon';
 
@@ -15,13 +16,14 @@ export type PausedTest = {
 
 /** Which paused tests a start screen should offer. */
 export type PausedMatch =
-  | { paperSlug: string } | { topicSet: string } | { custom: true } | { revision: true };
+  | { paperSlug: string } | { topicSet: string } | { custom: true } | { title: string } | { revision: true };
 
 function matches(t: PausedTest, m?: PausedMatch) {
   if (!m) return true;
   if ('paperSlug' in m) return t.paper_slug === m.paperSlug;
   if ('topicSet' in m) return t.topic_set === m.topicSet;
-  if ('custom' in m) return t.custom;
+  if ('title' in m) return t.title === m.title;
+  if ('custom' in m) return t.custom && !isDailyTitle(t.title);
   return t.kind === 'revision';
 }
 
@@ -78,7 +80,7 @@ export default function PausedTests({ match, heading = 'Paused tests', className
               <span className="block truncate font-semibold">{t.title}</span>
               <span className="text-xs text-muted">
                 {t.mode === 'practice' ? 'Practice' : 'Exam'} · {t.answered} of {t.total} answered
-                {t.mode === 'exam' && t.seconds_left != null && <> · {timeLeft(t.seconds_left)}</>}
+                {t.mode === 'exam' && t.seconds_left != null && !isDailyTitle(t.title) && <> · {timeLeft(t.seconds_left)}</>}
               </span>
             </span>
             <button onClick={() => discard(t)} disabled={busy === t.id} className="btn btn-ghost btn-sm ml-auto">

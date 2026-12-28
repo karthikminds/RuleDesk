@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { createClient } from '@/lib/supabase/server';
+import { rpcFlag } from '@/lib/rpcFlag';
 import { infoPagesPublished } from '@/lib/siteInfo';
 import { ISSUES, advertHref } from '@/lib/vacancies';
 
@@ -36,6 +37,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const supabase = await createClient();
+    if (await rpcFlag(supabase, 'daily_quiz_visible')) {
+      pages.push({ url: `${BASE}/daily-quiz`, changeFrequency: 'daily', priority: 0.8 });
+    }
     const { data } = await supabase
       .from('papers')
       .select('slug,updated_at')

@@ -2,13 +2,15 @@ import Link from 'next/link';
 import { ContactLine, List, PolicyShell, Section } from '@/components/Policy';
 import { analyticsOn } from '@/lib/analytics';
 import { clarityOn } from '@/lib/clarity';
+import { navFlags } from '@/lib/navFlags';
 
 export const metadata = {
   title: 'Privacy policy',
   description: 'What RuleDesk.in collects about you, why, who handles it for us, and how to have it corrected or deleted.',
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { dailyQuiz } = await navFlags();
   // The Google Analytics lines show only while Analytics is switched on.
   const ga = analyticsOn();
   // The Microsoft Clarity lines show only while Clarity is switched on.
@@ -63,6 +65,13 @@ export default function PrivacyPage() {
             report on the Discussion Desk, shown to other logged-in users with your
             first name and last initial (never your email).
           </li>
+          {dailyQuiz && (
+            <li>
+              <strong className="text-ink">Daily quiz top 10.</strong> If your score is in a
+              day&rsquo;s top 10, other logged-in users see it with your time and your first
+              name, or the name you pick (never your email). You can hide your name there.
+            </li>
+          )}
           <li>
             <strong className="text-ink">Feedback.</strong> Your message, the page you
             sent it from, any contact detail you choose to add and, if you are signed

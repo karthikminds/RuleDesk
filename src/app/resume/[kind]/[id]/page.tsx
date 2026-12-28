@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { DAILY_PATH, dailyTitle, isDailyTitle, type DailyHome } from '@/lib/dailyQuiz';
 import { createClient } from '@/lib/supabase/server';
-import PracticeRunner, { type ResumeData } from '@/app/paper/[slug]/practice/PracticeRunner';
+import PracticeRunner, { type DailySpec, type ResumeData } from '@/app/paper/[slug]/practice/PracticeRunner';
 
 export const metadata = { title: 'Resume test' };
 
@@ -41,8 +42,19 @@ export default async function ResumePage({
     );
   }
 
+  // A Daily quiz ends on its own result, with the day streak and the top 10.
+  let daily: DailySpec | undefined;
+  if (t.custom && isDailyTitle(t.title)) {
+    const home = (await supabase.rpc('daily_quiz_home')).data as DailyHome | null;
+    const q = home?.quizzes.find((x) => dailyTitle(x.quiz_date) === t.title);
+    if (home && q) daily = { set: q.set_no, date: q.quiz_date, today: q.set_no === home.today, ranked: q.open_attempt === t.id && q.open_ranked };
+    // That clock kept running on the server while the page was closed.
+    if (daily?.ranked) t.seconds_left = q?.open_left ?? 0;
+  }
+
   const back = t.paper_slug ? { href: `/paper/${t.paper_slug}`, label: 'Back to paper' }
     : t.topic_set ? { href: '/concepts#topic-tests', label: 'All topics' }
+    : daily ? { href: DAILY_PATH, label: 'Daily quiz' }
     : t.custom ? { href: '/custom-test', label: 'Mock tests' }
     : t.kind === 'revision' ? { href: '/dashboard#revision', label: 'Back to revision' }
     : { href: '/dashboard', label: 'My dashboard' };
@@ -57,6 +69,7 @@ export default async function ResumePage({
       minutes={Math.round((t.limit_seconds ?? 0) / 60)}
       questions={t.questions}
       topicSet={t.topic_set ?? undefined}
+      daily={daily}
       backHref={back.href}
       backLabel={back.label}
     />

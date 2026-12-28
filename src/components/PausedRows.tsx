@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { isDailyTitle } from '@/lib/dailyQuiz';
 import { minutes } from '@/lib/myTests';
 import { createClient } from '@/lib/supabase/client';
 import { resumeHref, type PausedTest } from './PausedTests';
@@ -38,7 +39,7 @@ export default function PausedRows({ rows, lead = false }: { rows: PausedRow[]; 
               <b>{t.title}</b>
               <span>
                 <span className="max-[699px]:hidden">Paused at </span>{t.answered} of {t.total}
-                {t.mode === 'exam' && t.seconds_left != null ? `, ${minutes(t.seconds_left)} left` : ', practice'}
+                {t.mode !== 'exam' || t.seconds_left == null ? ', practice' : isDailyTitle(t.title) ? ', timed' : `, ${minutes(t.seconds_left)} left`}
               </span>
             </span>
             <RowArrow main={lead && i === 0}>Resume</RowArrow>

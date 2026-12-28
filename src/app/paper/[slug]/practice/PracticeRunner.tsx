@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import Icon from '@/components/Icon';
 import SaveQuestionButton from '@/components/SaveQuestionButton';
 import PausedTests, { type PausedMatch } from '@/components/PausedTests';
+import DailyResult from '@/components/DailyResult';
 
 export type TestQuestion = {
   id: string; q_no: number; question: string;
@@ -64,6 +65,8 @@ type TopicRow = {
   attempt_id?: string; session_id?: string; question_id: string; pos: number; question: string;
   option_a: string; option_b: string; option_c: string | null; option_d: string | null;
   topic_code: string | null; difficulty: string | null;
+  /** Daily quiz only. */
+  ranked?: boolean; seconds_left?: number;
 };
 
 const START_ERRORS: Record<string, string> = {
@@ -73,11 +76,20 @@ const START_ERRORS: Record<string, string> = {
   TOO_FEW: 'Add at least 5 questions to start.',
   TOO_MANY: 'A mock test can have up to 200 questions.',
   NO_QUESTIONS: 'There are no questions on these topics yet.',
+  DAILY_QUIZ_OFF: 'The Daily quiz is not open yet.',
+  NOT_OPEN_YET: 'This quiz is not open yet. It opens at midnight on its own day.',
   NOT_SIGNED_IN: 'Your session expired. Please log in again.',
   NOTHING_TO_REVISE: 'There is nothing to revise in this mode yet. Take a test first, or pick another mode.',
 };
 
 export type CustomSpec = { title: string; counts: Record<string, number> };
+
+/**
+ * One day's Daily quiz. `ranked`: the try that can go on the day's top 10 (the
+ * first one, in Exam mode, on its own day). Its clock never stops, so it has no
+ * Pause and carries on running when the student comes back to it.
+ */
+export type DailySpec = { set: number; date: string; today: boolean; ranked: boolean };
 
 export type RevisionSpec = { mode: 'mistakes' | 'weak' | 'mixed' | 'saved'; count: number; topic?: string | null };
 
@@ -99,11 +111,12 @@ const SAVE_EVERY_MS = 20_000;
  * For a topic-wise exam, pass topicSet (and plannedCount); the questions are
  * drawn at random by the database when the test starts. For a revision test,
  * pass revision; the questions come from the student's own mistakes, weak
- * topics or saved questions.
+ * topics or saved questions. For a Daily quiz, pass daily; everyone gets the
+ * same questions that day.
  */
 export default function PracticeRunner({
   paperId, paperTitle, slug, minutes, questions: givenQuestions,
-  topicSet, plannedCount, backHref, backLabel, revision, custom, resume,
+  topicSet, plannedCount, backHref, backLabel, revision, custom, daily, resume,
 }: {
   paperId?: string; paperTitle: string; slug?: string;
   minutes: number; questions: TestQuestion[];
@@ -111,10 +124,11 @@ export default function PracticeRunner({
   backHref?: string; backLabel?: string;
   revision?: RevisionSpec;
   custom?: CustomSpec;
+  daily?: DailySpec;
   resume?: ResumeData;
 }) {
   // A resumed test that is not a paper was drawn at random when it started.
-  const drawn = Boolean(topicSet || revision || custom || (resume && !slug));
+  const drawn = Boolean(topicSet || revision || custom || daily || (resume && !slug));
   const back = backHref ?? `/paper/${slug}`;
   const backText = backLabel ?? 'Back to paper';
   const feedbackFrom = drawn ? back : `/paper/${slug}/practice`;
@@ -138,7 +152,8 @@ export default function PracticeRunner({
   // The full time allowed, kept with a paused test so the clock can be shown later.
   const [limit, setLimit] = useState(resume ? (resume.limit_seconds ?? minutes * 60) : minutes * 60);
   // A resumed test opens paused, so the clock starts only when the student is ready.
-  const [paused, setPaused] = useState(Boolean(resume));
+  const [ranked, setRanked] = useState(Boolean(resume && daily?.ranked));
+  const [paused, setPaused] = useState(Boolean(resume) && !(resume && daily?.ranked));
   const [saveNote, setSaveNote] = useState<string | null>(null);
 
   const [mode, setMode] = useState<TestMode>(resume?.mode ?? 'exam');
@@ -239,6 +254,14 @@ export default function PracticeRunner({
     return () => clearInterval(t);
   }, [attemptId, results, paused, saveProgress]);
 
+  // The try for the top 10 can't be paused, so each answer is saved as it is
+  // given: a page that closes by itself then loses nothing while the clock runs.
+  useEffect(() => {
+    if (!ranked || !attemptId || results) return;
+    const t = setTimeout(() => { void saveProgress(); }, 700);
+    return () => clearTimeout(t);
+  }, [ranked, attemptId, results, answers, saveProgress]);
+
   // Leaving the page (closing it, going back, opening another page) keeps the
   // test as a paused test at the point it was left.
   useEffect(() => {
@@ -284,6 +307,8 @@ export default function PracticeRunner({
         ? await supabase.rpc(chosen === 'practice' ? 'start_revision_practice' : 'start_revision_test', {
             p_mode: revision.mode, p_count: revision.count, p_topic: revision.topic ?? null,
           })
+        : daily
+          ? await supabase.rpc('start_daily_quiz', { p_set: daily.set, p_mode: chosen })
         : custom
           ? await supabase.rpc('start_custom_test', { p_title: custom.title, p_counts: custom.counts, p_mode: chosen })
           : await supabase.rpc('start_topic_test', { p_set: topicSet, p_mode: chosen });
@@ -295,7 +320,7 @@ export default function PracticeRunner({
       }
       const picked = (rows ?? []) as TopicRow[];
       if (picked.length === 0) {
-        setStartError(revision ? START_ERRORS.NOTHING_TO_REVISE : custom ? START_ERRORS.NO_QUESTIONS : 'There are no questions on this topic yet.');
+        setStartError(revision ? START_ERRORS.NOTHING_TO_REVISE : custom || daily ? START_ERRORS.NO_QUESTIONS : 'There are no questions on this topic yet.');
         setStarting(false);
         return;
       }
@@ -306,7 +331,8 @@ export default function PracticeRunner({
       })));
       setIndex(0);
       // A revision test gets a minute a question for the questions actually drawn.
-      setLeft((revision ? picked.length : minutes) * 60);
+      setLeft(picked[0].seconds_left ?? (revision ? picked.length : minutes) * 60);
+      setRanked(Boolean(picked[0].ranked));
       setLimit((revision ? picked.length : minutes) * 60);
       elapsedRef.current = 0;
       setAttemptId(picked[0].attempt_id ?? picked[0].session_id ?? null);
@@ -359,12 +385,12 @@ export default function PracticeRunner({
   if (!attemptId) {
     const count = drawn ? (plannedCount ?? questions.length) : questions.length;
     const pausedMatch: PausedMatch | undefined = slug && !drawn ? { paperSlug: slug }
-      : topicSet ? { topicSet } : custom ? { custom: true } : revision ? { revision: true } : undefined;
+      : topicSet ? { topicSet } : daily ? { title: paperTitle } : custom ? { custom: true } : revision ? { revision: true } : undefined;
     return (
       <div className="bg-gradient-to-b from-brand-soft to-bg">
         <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
           <div className="card p-6 sm:p-8">
-            <span className="tag tag-brand">{revision ? 'Revision test' : custom ? 'Mock test' : topicSet ? 'Topic-wise test' : 'Practice test'}</span>
+            <span className="tag tag-brand">{revision ? 'Revision test' : daily ? 'Daily quiz' : custom ? 'Mock test' : topicSet ? 'Topic-wise test' : 'Practice test'}</span>
             <h1 className="mt-3 text-2xl sm:text-3xl">{paperTitle}</h1>
             {pausedMatch && (
               <PausedTests match={pausedMatch} heading="Carry on where you paused" className="mt-5" />
@@ -388,7 +414,7 @@ export default function PracticeRunner({
                   'No clock. Your first pick for each question counts.',
                 ], 'Start practice'],
                 ['exam', 'Exam mode', 'clock', [
-                  revision ? `Timed: ${minutes} minutes, one minute a question.` : `Timed like the real exam: ${minutes} minutes.`,
+                  revision ? `Timed: ${minutes} minutes, one minute a question.` : daily ? `Timed: ${minutes} minutes for ${count} questions.` : `Timed like the real exam: ${minutes} minutes.`,
                   'It submits itself when time runs out. Answers and explanations come after you submit.',
                 ], 'Start exam'],
               ] as const).map(([value, title, icon, lines, cta]) => (
@@ -414,6 +440,13 @@ export default function PracticeRunner({
                 </div>
               ))}
             </div>
+            {daily && (
+              <p className="mt-4 text-sm text-muted">
+                {!daily.today ? 'This is an old quiz, so it does not count for the day streak or the top 10.'
+                  : !daily.ranked ? 'You have already taken today’s quiz. Taking it again does not change your place in the top 10.'
+                  : `Both modes count for your day streak. For the top 10, take Exam mode first: only your first try counts, and its ${minutes} minutes can’t be paused. The clock runs on even if you close the page.`}
+              </p>
+            )}
             {startError && <p className="mt-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{startError}</p>}
             <div className="mt-4">
               <Link href={back} className="text-sm font-semibold text-brand">← {backText}</Link>
@@ -464,6 +497,8 @@ export default function PracticeRunner({
             <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-line" />Not answered</span>
           </p>
         </div>
+
+        {daily && <DailyResult set={daily.set} date={daily.date} score={score} total={results.length} practice={mode === 'practice'} />}
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl">Answers and rule positions</h2>
@@ -604,10 +639,12 @@ export default function PracticeRunner({
             </button>
           ) : (
             <>
-              <button onClick={() => void pause()} aria-label="Pause the test"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/30 px-2.5 py-1.5 font-medium">
-                <Icon name="pause" size={14} /><span className="hidden sm:inline">Pause</span>
-              </button>
+              {!ranked && (
+                <button onClick={() => void pause()} aria-label="Pause the test"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/30 px-2.5 py-1.5 font-medium">
+                  <Icon name="pause" size={14} /><span className="hidden sm:inline">Pause</span>
+                </button>
+              )}
               <button onClick={() => setPaletteOpen((o) => !o)} aria-label={paletteOpen ? 'Close the question list' : 'All questions'} aria-expanded={paletteOpen}
                 className="lg:hidden inline-flex items-center gap-1.5 rounded-full border border-white/30 px-2.5 py-1.5 font-medium">
                 <Icon name="questions" size={14} /><span className="hidden sm:inline">{paletteOpen ? 'Close' : 'Questions'}</span>

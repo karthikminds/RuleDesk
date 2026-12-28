@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { clearUserCache } from './cache';
+import { finishGoogleDirect, startGoogleDirect } from './googleDirect';
 import { SITE, supabase } from './supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -65,6 +66,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (googleBusy.current) return null;
     googleBusy.current = true;
     try {
+      // Through ruledesk.in, so that Google's page names it.
+      const started = Platform.OS === 'web' ? null : await startGoogleDirect();
+      if (started) {
+        const back = await WebBrowser.openAuthSessionAsync(started.url, APP_RETURN);
+        if (back.type === 'cancel' || back.type === 'dismiss') return null;
+        if (back.type === 'success') {
+          const { queryParams } = Linking.parse(back.url);
+          if (await finishGoogleDirect(queryParams?.state, queryParams?.id_token, started)) return null;
+          // Cancel pressed on Google's own page.
+          if (queryParams?.error) return 'Google sign-in did not finish. Please try again.';
+        }
+      }
+
+      // The old way, through Supabase's own address, when that did not work.
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {

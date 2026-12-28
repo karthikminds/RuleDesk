@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { GOOGLE_DIRECT, GOOGLE_HOST } from '@/lib/googleSignIn';
 import { createClient } from '@/lib/supabase/client';
 
 /**
@@ -21,6 +22,13 @@ export default function GoogleButton({ next, label }: { next: string; label: str
   async function go() {
     setError(null);
     setBusy(true);
+    // Google's page then names ruledesk.in. See src/lib/googleSignIn.ts.
+    if (GOOGLE_DIRECT && window.location.hostname === GOOGLE_HOST) {
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a route that leaves for Google, not a page
+      window.location.assign(`/auth/google?next=${encodeURIComponent(next)}`);
+      return;
+    }
+    // The old way, through Supabase's own address.
     const { error } = await createClient().auth.signInWithOAuth({
       provider: 'google',
       options: {

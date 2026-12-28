@@ -1,6 +1,7 @@
 import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import HomeDaily, { HomeDailyWait } from '@/components/HomeDaily';
 import HomeLists from '@/components/HomeLists';
 import HomeOrgs, { type OrgBox } from '@/components/HomeOrgs';
 import HomePart from '@/components/HomePart';
@@ -161,7 +162,7 @@ async function loadQotd(db: SupabaseClient, term: string, strict: boolean): Prom
 
 /**
  * The home page (Karthik's order, Dec 25 2026): what RuleDesk is and the
- * search box, vacancies beside new papers, then one part after another. The
+ * search box, vacancies beside new papers, the Daily quiz, then one part after another. The
  * first view needs nothing from the database, so it is sent at once; the parts
  * that do (papers, counts, the question of the day) follow as soon as their
  * data is in.
@@ -203,6 +204,8 @@ export default function Home() {
         papers={<Suspense fallback={<PaperRowsPlaceholder />}><NewPapers /></Suspense>}
         paperTotal={<Suspense fallback={null}><PaperTotal /></Suspense>}
       />
+
+      <Suspense fallback={<HomeDailyWait />}><HomeDaily /></Suspense>
 
       <Suspense fallback={
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -336,7 +339,7 @@ const homeModel = cache(async () => {
   return {
     newPapers, paperCount, questionCount, orgCount: allOrgs.length, allOrgs, orgBoxes, posts,
     sets, setTotal: home.setRows.length, term, hit: qotdData.hit, options: qotdData.options,
-    customVisible: flags.customTests, dailyVisible: flags.dailyQuiz, discussVisible: flags.discussions, plansFrom, signedIn: Boolean(user),
+    customVisible: flags.customTests, discussVisible: flags.discussions, plansFrom, signedIn: Boolean(user),
   };
 });
 
@@ -346,10 +349,9 @@ const optText = (l: string, t: string) => t.replace(new RegExp(`^\\s*\\(?${l}\\s
 async function HomeBody() {
   const {
     orgBoxes, allOrgs, posts, sets, setTotal, term, hit, options,
-    customVisible, dailyVisible, discussVisible, plansFrom, signedIn,
+    customVisible, discussVisible, plansFrom, signedIn,
   } = await homeModel();
   const more: ([string, string, string] | false)[] = [
-    dailyVisible && ['/daily-quiz', 'Daily quiz', '30 questions a day'],
     ['/concepts', 'Rules and chapters', 'Rule search, practice'],
     customVisible && ['/custom-test', 'Mock tests', `${EXAM_MODELS.length} exam patterns`],
     signedIn ? ['/dashboard', 'My study', 'Scores, mistakes, progress'] : ['/signup', 'My study', 'Free login, your mistakes'],

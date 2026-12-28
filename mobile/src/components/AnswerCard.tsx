@@ -85,8 +85,10 @@ export function SaveButton({ on, onPress }: { on: boolean; onPress: () => void }
 }
 
 /** A finished test: the score, then every question with your answer, the right one and the reason. */
-export function ResultList({ title, note, items, bottom = 24, action }: {
+export function ResultList({ title, note, items, bottom = 24, action, below }: {
   title: string; note?: string; items: ReviewItem[]; bottom?: number; action?: ReactNode;
+  /** Shown between the score and the answers. */
+  below?: ReactNode;
 }) {
   const { session } = useAuth();
   const [wrongOnly, setWrongOnly] = useState(false);
@@ -135,6 +137,7 @@ export function ResultList({ title, note, items, bottom = 24, action }: {
             {note ? <Text style={[s.muted, { marginTop: 12, textAlign: 'center', fontSize: 13 }]}>{note}</Text> : null}
             {action ? <View style={{ marginTop: 12, alignSelf: 'stretch' }}>{action}</View> : null}
           </Card>
+          {below}
           <View style={[s.row, { marginTop: 16, marginBottom: 10, gap: 8, flexWrap: 'wrap' }]}>
             <Chip label={`All (${items.length})`} on={!wrongOnly} onPress={() => setWrongOnly(false)} />
             <Chip label={`Wrong and skipped (${items.length - score})`} on={wrongOnly} onPress={() => setWrongOnly(true)} />

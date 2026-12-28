@@ -56,6 +56,7 @@ export default function RootLayout() {
           <Stack.Screen name="history" options={{ title: 'My tests' }} />
           <Stack.Screen name="review" options={{ title: 'Your answers' }} />
           <Stack.Screen name="mistakes" options={{ title: 'Mistakes' }} />
+          <Stack.Screen name="daily-quiz" options={{ title: 'Daily quiz' }} />
           <Stack.Screen name="vacancies" options={{ title: 'Vacancies' }} />
           <Stack.Screen name="vacancy/[slug]" options={{ title: 'Vacancy' }} />
           <Stack.Screen name="pay-calculator" options={{ title: 'Pay calculator' }} />

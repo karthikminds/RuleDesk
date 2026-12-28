@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { isDailyTitle } from '../lib/dailyQuiz';
 import { minutes, pct, scoreColor, shortDate, type MyTest, type PausedRowT } from '../lib/myTests';
 import { supabase } from '../lib/supabase';
 import { C, F, R, SOFT } from '../lib/theme';
@@ -104,7 +105,7 @@ export function SeeAll({ text, onPress, down }: { text: string; onPress: () => v
 
 /** A paused test, with Resume and a cross to discard it. */
 export function PausedRow({ t, onGone }: { t: PausedRowT; onGone: () => void }) {
-  const left = t.mode === 'exam' && t.seconds_left != null ? `, ${minutes(t.seconds_left)} left` : ', practice';
+  const left = t.mode !== 'exam' || t.seconds_left == null ? ', practice' : isDailyTitle(t.title) ? ', timed' : `, ${minutes(t.seconds_left)} left`;
   function discard() {
     Alert.alert('Discard this paused test?', `${t.short}: your ${t.answered} ${t.answered === 1 ? 'answer' : 'answers'} in it will not be kept.`, [
       { text: 'Keep it', style: 'cancel' },

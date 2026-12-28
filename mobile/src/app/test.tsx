@@ -5,16 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ResultList, RuleBox, optionsOf } from '../components/AnswerCard';
 import { Button, Card, Chip, Empty, Icon, Loading, Notice, Tag, s, type IconName } from '../components/ui';
 import { useAuth } from '../lib/auth';
+import { DAILY_QUESTIONS, dailyTitle, isDailyTitle, type DailyHome } from '../lib/dailyQuiz';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { EXAM_MODELS, modelCounts, modelTotal } from '../lib/mockTests';
 import { chapterTitle, isChapterTitle, type Graded, type TestQuestion } from '../lib/types';
+import { DailyResult } from '../components/DailyResult';
 import { PausedTests, type PausedMatch } from '../components/PausedTests';
 
-type Kind = 'paper' | 'topic' | 'revision' | 'mock' | 'chapter';
+type Kind = 'paper' | 'topic' | 'revision' | 'mock' | 'chapter' | 'daily';
 type Mode = 'exam' | 'practice';
 type Params = {
   kind?: Kind; slug?: string; set?: string; title?: string; mode?: string; count?: string; topic?: string; model?: string;
+  /** A Daily quiz: set, its date and minutes, and 'ranked' (can still go on today's top 10), 'again' or 'old'. */
+  date?: string; mins?: string; day?: string;
   /** Resume a paused test: resume = 'attempt' | 'revision', id = its id. */
   resume?: string; id?: string;
 };
@@ -43,6 +47,8 @@ const START_ERRORS: Record<string, string> = {
   TOPIC_TESTS_OFF: 'Topic tests are not open yet.',
   CUSTOM_TESTS_OFF: 'Mock tests are not open yet.',
   NO_QUESTIONS: 'There are no questions on these topics yet.',
+  DAILY_QUIZ_OFF: 'The Daily quiz is not open yet.',
+  NOT_OPEN_YET: 'This quiz is not open yet. It opens at midnight on its own day.',
   NOT_SIGNED_IN: 'Your session ended. Please log in again.',
   CHAPTER_NOT_FOUND: 'This chapter could not be found.',
   NOTHING_TO_REVISE: 'There is nothing to revise yet. Take a test first.',
@@ -59,7 +65,7 @@ const mmss = (sec: number) => {
 export default function TestScreen() {
   const p = useLocalSearchParams<Params>();
   const resumeKind = p.resume === 'attempt' || p.resume === 'revision' ? p.resume : null;
-  const [kind, setKind] = useState<Kind>(p.kind && ['topic', 'revision', 'mock', 'chapter'].includes(p.kind) ? p.kind : 'paper');
+  const [kind, setKind] = useState<Kind>(p.kind && ['topic', 'revision', 'mock', 'chapter', 'daily'].includes(p.kind) ? p.kind : 'paper');
   const model = kind === 'mock' ? EXAM_MODELS.find((m) => m.code === p.model) : undefined;
   const insets = useSafeAreaInsets();
   const { session, ready } = useAuth();
@@ -71,6 +77,14 @@ export default function TestScreen() {
   /** Questions the chapter has, to offer 25, 50, 100 or all of them. */
   const [chapterSize, setChapterSize] = useState(0);
   const [minutes, setMinutes] = useState(0);
+  /** The day's quiz this is, for its result. */
+  const [daily, setDaily] = useState<{ set: number; date: string } | null>(
+    p.kind === 'daily' && p.set && p.date ? { set: Number(p.set), date: p.date } : null);
+  /**
+   * The try that can go on the day's top 10. Its clock never stops: no Pause, and it runs on
+   * while the app is closed, so nobody can stop it to look up answers.
+   */
+  const [ranked, setRanked] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -115,7 +129,7 @@ export default function TestScreen() {
           setLoaded(true);
           return;
         }
-        setKind(r.paper_slug ? 'paper' : r.topic_set ? 'topic' : r.custom ? (isChapterTitle(r.title) ? 'chapter' : 'mock') : r.kind === 'revision' ? 'revision' : 'paper');
+        setKind(r.paper_slug ? 'paper' : r.topic_set ? 'topic' : r.custom ? (isDailyTitle(r.title) ? 'daily' : isChapterTitle(r.title) ? 'chapter' : 'mock') : r.kind === 'revision' ? 'revision' : 'paper');
         setTitle(r.title);
         setPaperId(r.paper_id);
         setQuestions(r.questions);
@@ -133,11 +147,18 @@ export default function TestScreen() {
         setVisited(r.visited);
         setChecked(Object.fromEntries(r.checked.map((c) => [c.question_id, c])));
         setIndex(Math.min(Math.max(0, r.current_index), r.questions.length - 1));
-        const left = r.seconds_left ?? 0;
+        let left = r.seconds_left ?? 0;
+        let running = false;
+        if (r.custom && isDailyTitle(r.title)) {
+          const home = (await supabase.rpc('daily_quiz_home')).data as DailyHome | null;
+          const q = home?.quizzes.find((x) => dailyTitle(x.quiz_date) === r.title);
+          if (q) setDaily({ set: q.set_no, date: q.quiz_date });
+          if (q?.open_ranked && q.open_attempt === r.id) { running = true; left = q.open_left ?? 0; setRanked(true); }
+        }
         // An Exam test whose time ran out goes straight to submitting; any other opens paused.
         const expired = r.mode === 'exam' && left <= 0;
-        clock.current = { left, elapsed: r.elapsed_seconds, since: expired ? Date.now() : null };
-        setPaused(!expired);
+        clock.current = { left, elapsed: r.elapsed_seconds, since: expired || running ? Date.now() : null };
+        setPaused(!expired && !running);
         setNow(Date.now());
         setAttemptId(r.id);
         setLoaded(true);
@@ -174,6 +195,11 @@ export default function TestScreen() {
         setPlanned(Math.min(25, n));
         setMinutes(Math.min(25, n));
         if (n === 0) setSetupError("This chapter's questions are not loaded yet.");
+      } else if (kind === 'daily') {
+        if (!daily) { setSetupError('This quiz could not be found.'); setLoaded(true); return; }
+        setTitle(dailyTitle(daily.date));
+        setPlanned(DAILY_QUESTIONS);
+        setMinutes(Number(p.mins) || 20);
       } else if (kind === 'mock') {
         if (!model) { setSetupError('This mock test could not be found.'); setLoaded(true); return; }
         setTitle(model.title);
@@ -257,6 +283,7 @@ export default function TestScreen() {
 
   const pauseTest = useCallback(async () => {
     const c = clock.current;
+    if (ranked) return saveProgress(true); // kept so it can be opened again, but the clock runs on
     if (!c.since) return saveProgress(true); // already paused
     // Time already up in Exam mode: nothing to pause, the test is submitting.
     if (latest.current.mode === 'exam' && leftAt(Date.now()) <= 0) return true;
@@ -269,7 +296,7 @@ export default function TestScreen() {
     setSaveNote(ok ? 'Saved. Carry on now, or later from My study or My tests, in the app or on ruledesk.in.'
       : 'Could not save just now. Check your internet, then press Resume and Pause again.');
     return ok;
-  }, [saveProgress]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [saveProgress, ranked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function resumeTest() {
     clock.current = { ...clock.current, since: Date.now() };
@@ -286,6 +313,14 @@ export default function TestScreen() {
     const t = setInterval(() => { void saveProgress(); }, SAVE_EVERY_MS);
     return () => clearInterval(t);
   }, [running, saveProgress]);
+
+  // The try for the top 10 can't be paused, so each answer is saved as it is
+  // given: an app that closes by itself then loses nothing while the clock runs.
+  useEffect(() => {
+    if (!ranked || !running) return;
+    const t = setTimeout(() => { void saveProgress(); }, 700);
+    return () => clearTimeout(t);
+  }, [ranked, running, answers, saveProgress]);
 
   // Leaving the app (home button, a call, another app) pauses the test and saves it.
   useEffect(() => {
@@ -308,6 +343,13 @@ export default function TestScreen() {
     ]);
     // Already paused: save once more and go, no need to ask.
     if (latest.current.paused) { void pauseTest().then((ok) => (ok ? leave() : failed())); return; }
+    if (ranked) {
+      Alert.alert('Leave the quiz?', 'The clock keeps running. Your answers are kept, so you can come back before the time is over.', [
+        { text: 'Stay', style: 'cancel' },
+        { text: 'Leave', onPress: async () => { if (await pauseTest()) leave(); else failed(); } },
+      ]);
+      return;
+    }
     Alert.alert('Pause and leave?', 'Your answers and the time left are kept. Carry on later from My study or My tests, in the app or on ruledesk.in.', [
       { text: 'Stay', style: 'cancel' },
       {
@@ -346,6 +388,8 @@ export default function TestScreen() {
         ? await supabase.rpc('start_custom_test', { p_title: model.title, p_counts: modelCounts(model), p_mode: chosen })
         : kind === 'chapter'
           ? await supabase.rpc('start_chapter_test', { p_slug: p.slug, p_count: planned, p_mode: chosen })
+        : kind === 'daily'
+          ? await supabase.rpc('start_daily_quiz', { p_set: daily?.set, p_mode: chosen })
           : await supabase.rpc('start_topic_test', { p_set: p.set, p_mode: chosen });
     setStarting(false);
     if (error) {
@@ -353,7 +397,7 @@ export default function TestScreen() {
       setStartError(code ? START_ERRORS[code] : /network|fetch/i.test(error.message) ? 'No internet connection. Please try again.' : 'Could not start the test. Please try again.');
       return;
     }
-    type Row = TestQuestion & { attempt_id?: string; session_id?: string; question_id: string; pos: number };
+    type Row = TestQuestion & { ranked?: boolean; seconds_left?: number; attempt_id?: string; session_id?: string; question_id: string; pos: number };
     const picked = (rows ?? []) as Row[];
     if (picked.length === 0) {
       setStartError(kind === 'revision' ? START_ERRORS.NOTHING_TO_REVISE : START_ERRORS.NO_QUESTIONS);
@@ -368,7 +412,8 @@ export default function TestScreen() {
     const mins = kind === 'revision' || kind === 'chapter' ? picked.length : minutes;
     setPlanned(picked.length);
     setMinutes(mins);
-    clock.current = { left: mins * 60, elapsed: 0, since: Date.now() };
+    setRanked(Boolean(picked[0].ranked));
+    clock.current = { left: picked[0].seconds_left ?? mins * 60, elapsed: 0, since: Date.now() };
     setLimitSec(mins * 60);
     setPaused(false);
     setNow(Date.now());
@@ -424,8 +469,9 @@ export default function TestScreen() {
       : kind === 'topic' && p.set ? { topicSet: p.set }
       : kind === 'mock' ? { mock: true }
       : kind === 'chapter' ? { chapter: title }
+      : kind === 'daily' ? { daily: title }
       : kind === 'revision' ? { revision: true } : undefined;
-    const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : kind === 'mock' ? 'Mock test' : kind === 'chapter' ? 'Chapter practice' : 'Practice test';
+    const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : kind === 'mock' ? 'Mock test' : kind === 'chapter' ? 'Chapter practice' : kind === 'daily' ? 'Daily quiz' : 'Practice test';
     const facts: [string, string, IconName][] = [
       ['Questions', String(planned), 'list'],
       ['Exam minutes', String(minutes), 'time'],
@@ -465,10 +511,17 @@ export default function TestScreen() {
             </Card>
             <Card style={{ backgroundColor: C.bg }}>
               <Text style={s.h3}>Exam mode</Text>
-              <Text style={[s.muted, { marginTop: 4 }]}>{kind === 'revision' ? `Timed: ${minutes} minutes.` : `Timed like the real exam: ${minutes} minutes.`} It submits itself when time runs out. Answers come after you submit.</Text>
+              <Text style={[s.muted, { marginTop: 4 }]}>{kind === 'revision' || kind === 'daily' ? `Timed: ${minutes} minutes.` : `Timed like the real exam: ${minutes} minutes.`} It submits itself when time runs out. Answers come after you submit.</Text>
               <Button title="Start exam" kind="outline" busy={starting && mode === 'exam'} disabled={starting} style={{ marginTop: 10 }} onPress={() => start('exam')} />
             </Card>
           </View>
+          {kind === 'daily' && (
+            <Text style={[s.muted, { marginTop: 14, fontSize: 13 }]}>
+              {p.day === 'ranked' ? `Both modes count for your day streak. For the top 10, take Exam mode first: only your first try counts, and its ${minutes} minutes can’t be paused. The clock runs on even if you close the app.`
+                : p.day === 'again' ? 'You have already taken today’s quiz. Taking it again does not change your place in the top 10.'
+                : 'This is an old quiz, so it does not count for the day streak or the top 10.'}
+            </Text>
+          )}
           {startError && <Notice text={startError} />}
         </Card>
         {pausedMatch && (
@@ -495,6 +548,7 @@ export default function TestScreen() {
       <View style={s.screen}>
         <Stack.Screen options={{ title: 'Your result', headerBackVisible: false, headerLeft: () => null }} />
         <ResultList title={title} items={items} bottom={insets.bottom + 90}
+          below={daily ? <DailyResult set={daily.set} date={daily.date} score={items.filter((x) => x.is_correct).length} total={items.length} practice={mode === 'practice'} /> : undefined}
           note="Wrong and skipped questions are added to your Mistakes to revise. You can open this test again from My tests." />
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, paddingBottom: insets.bottom + 12, backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.line }}>
           <Button title="Done" onPress={() => router.back()} />
@@ -524,7 +578,7 @@ export default function TestScreen() {
               ) : (
                 <Text style={{ color: '#fff', fontWeight: '700' }}>Practice</Text>
               )}
-              {!paused && !submitting && (
+              {!paused && !submitting && !ranked && (
                 <Pressable onPress={() => void pauseTest()} hitSlop={8} accessibilityLabel="Pause the test"
                   style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name="pause" size={18} color="#fff" />

@@ -4,6 +4,7 @@ import {
   Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,
   type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
+import { DailyQuizRow } from '../../components/DailyQuizRow';
 import { DailyQuestion } from '../../components/DailyQuestion';
 import { MistakeRow } from '../../components/MistakeRow';
 import { Go, Group, PausedRow, SeeAll, Short, StudyRow, TestRow, Under, openTest, r } from '../../components/StudyRows';
@@ -202,6 +203,7 @@ export default function Study() {
                   <StudyRow box="Revise" title={`Your ${fmt(dash.open_wrong)} ${dash.open_wrong === 1 ? 'mistake' : 'mistakes'}`} sub="A short test from them" end={<Go text="Start" />}
                     onPress={() => revise('mistakes', Math.min(20, Math.max(5, dash.open_wrong)), 'Revision: my mistakes')} />
                 )}
+                <DailyQuizRow />
                 <DailyQuestion hint={dash.streak > 0 ? 'Keeps your streak going' : 'Starts your streak'} onAnswered={() => void top.load()} />
                 {!dash.goal && <StudyRow box="Goal" title="Set your exam and daily target" sub="Counts the days left" end={<Go text="Set" />} onPress={() => setGoalOpen(true)} />}
                 {!isNew && <StudyRow box="Paper" title="Take a full paper" sub="Under exam time" end={<Go text="Papers" />} onPress={() => router.navigate('/papers')} />}

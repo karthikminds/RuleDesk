@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
+import { isDailyTitle } from '../lib/dailyQuiz';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { isChapterTitle } from '../lib/types';
@@ -16,14 +17,15 @@ export type PausedTest = {
 };
 
 /** Which paused tests a test's start card should offer. */
-export type PausedMatch = { paperSlug: string } | { topicSet: string } | { mock: true } | { chapter: string } | { revision: true };
+export type PausedMatch = { paperSlug: string } | { topicSet: string } | { mock: true } | { chapter: string } | { daily: string } | { revision: true };
 
 function matches(t: PausedTest, m?: PausedMatch) {
   if (!m) return true;
   if ('paperSlug' in m) return t.paper_slug === m.paperSlug;
   if ('topicSet' in m) return t.topic_set === m.topicSet;
-  if ('mock' in m) return t.custom && !isChapterTitle(t.title);
+  if ('mock' in m) return t.custom && !isChapterTitle(t.title) && !isDailyTitle(t.title);
   if ('chapter' in m) return t.custom && t.title === m.chapter;
+  if ('daily' in m) return t.custom && t.title === m.daily;
   return t.kind === 'revision';
 }
 
@@ -88,7 +90,7 @@ export function PausedTests({ match, title = 'Paused tests', replace = false }: 
                 <Text style={[s.h3, { fontSize: 15 }]} numberOfLines={2}>{t.title}</Text>
                 <Text style={[s.muted, { fontSize: 13, marginTop: 2 }]}>
                   {t.mode === 'practice' ? 'Practice' : 'Exam'} · {t.answered} of {t.total} answered
-                  {t.mode === 'exam' && t.seconds_left != null ? ` · ${timeLeft(t.seconds_left)}` : ''}
+                  {t.mode === 'exam' && t.seconds_left != null && !isDailyTitle(t.title) ? ` · ${timeLeft(t.seconds_left)}` : ''}
                 </Text>
               </View>
             </View>

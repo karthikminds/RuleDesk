@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Card, Icon, s, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { openDailyQuiz, useDailyHome } from '../../lib/dailyQuiz';
 import { openStudy } from '../../lib/studySections';
 import { appUpdateLabel } from '../../lib/updates';
 import { SITE, supabase } from '../../lib/supabase';
@@ -26,6 +27,7 @@ const web = (path: string) => () => WebBrowser.openBrowserAsync(`${SITE}${path}`
 export default function More() {
   const { session, signOut } = useAuth();
   const [name, setName] = useState<string | null>(null);
+  const { home: quiz } = useDailyHome();
 
   useFocusEffect(useCallback(() => {
     if (!session) { setName(null); return; }
@@ -59,6 +61,7 @@ export default function More() {
         {session && <Row icon="stats-chart" label="My tests and scores" onPress={() => router.push('/history')} />}
         {session && <Row icon="trending-up" label="My progress" onPress={() => openStudy('progress')} />}
         {session && <Row icon="bookmark-outline" label="Saved questions" onPress={() => router.push({ pathname: '/mistakes', params: { tab: 'saved' } })} />}
+        {quiz && <Row icon="flame-outline" label="Daily quiz" onPress={openDailyQuiz} />}
         <Row icon="briefcase-outline" label="Vacancies" onPress={() => router.push('/vacancies')} />
         <Row icon="calculator-outline" label="8th CPC pay calculator" onPress={() => router.push('/pay-calculator')} />
         <Row icon="globe-outline" label="Open ruledesk.in" onPress={web('/')} />

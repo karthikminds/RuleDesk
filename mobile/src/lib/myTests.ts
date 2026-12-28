@@ -1,5 +1,6 @@
 import type { PausedTest } from '../components/PausedTests';
 import { isFresh, readCache, writeCache } from './cache';
+import { isDailyTitle } from './dailyQuiz';
 import { loadPapers, postLabel, type PaperItem } from './paperList';
 import { shortName } from './shortName';
 import { supabase } from './supabase';
@@ -59,6 +60,7 @@ function testName(
   if (p) return { box: shortName(p.org), title: postLabel(p.post), from: `${p.org}, ${p.year}` };
   if (t.topicTitle) return { box: 'Topic', title: t.topicTitle, from: 'Topic test' };
   if (t.customTitle) {
+    if (isDailyTitle(t.customTitle)) return { box: 'Quiz', title: t.customTitle, from: 'Daily quiz' };
     return isChapterTitle(t.customTitle)
       ? { box: 'Chapter', title: t.customTitle, from: 'Chapter test' }
       : { box: 'Mock', title: t.customTitle, from: 'Mock test' };

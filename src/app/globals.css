@@ -861,6 +861,35 @@ body:has(.hm) > footer { margin-top: 0; }
 .hm-more span { font-size: 12px; line-height: 17px; color: var(--muted); }
 .hm-more a:focus-visible { outline-offset: -2px; }
 
+/* The Daily quiz band under the two lists. Blue in day and night mode. */
+.dq-w { padding-block: 2px 22px; }
+.dq {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 36px;
+  padding: 17px 20px; border-radius: 1rem; background: #1d4ed8; color: #fff;
+  box-shadow: 0 2px 4px rgba(15, 35, 90, .12), 0 8px 22px rgba(29, 78, 216, .22);
+}
+.dq-wait { height: 82px; border-radius: 1rem; background: var(--muted-soft); }
+.dq-t { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.dq-t > div { min-width: 0; }
+.dq-i { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: #fff; color: #c2410c; }
+.dq h2 { display: flex; align-items: center; gap: 10px; font-size: 21px; line-height: 26px; white-space: nowrap; }
+.dq h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dq em { padding: 0 9px; border-radius: 99px; background: rgba(255, 255, 255, .17); font-family: var(--font-sans); font-size: 12px; font-style: normal; font-weight: 600; line-height: 22px; letter-spacing: 0; }
+.dq p { margin-top: 2px; font-size: 14px; line-height: 20px; color: #dbeafe; text-wrap: pretty; }
+.dq p b { font-weight: 600; color: #fff; }
+.dq dl { display: flex; gap: 28px; }
+.dq dl > div { display: flex; flex-direction: column-reverse; }
+.dq dt { font-size: 12.5px; line-height: 16px; white-space: nowrap; color: #dbeafe; }
+.dq dd { font-family: var(--font-display); font-size: 23px; font-weight: 600; line-height: 28px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dq dd small { font-size: 16px; line-height: 1; color: #dbeafe; }
+.dq-b { display: flex; gap: 8px; }
+.dq .btn { min-height: 44px; }
+.dq-go { background: #fff; color: #1d4ed8; font-weight: 600; }
+.dq-go:hover { background: #dbeafe; }
+.dq-more { border-color: rgba(255, 255, 255, .55); color: #fff; }
+.dq-more:hover { background: rgba(255, 255, 255, .14); }
+.dq :focus-visible { outline-color: #fff; }
+
 @media (min-width: 1280px) { .hm-opts[data-short] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 1279px) {
   .hm-in { grid-template-columns: 180px minmax(0, 1fr); }
@@ -868,6 +897,11 @@ body:has(.hm) > footer { margin-top: 0; }
   .hm-more { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-more a:nth-child(3n + 1) { border-left: 0; }
   .hm-more a:nth-child(n + 4) { border-top: 1px solid var(--line); }
+  .dq { gap: 22px; }
+  .dq dl { gap: 20px; }
+  .dq-b { flex-direction: column; gap: 7px; }
+  .dq .btn { min-height: 38px; padding-block: 0; font-size: 14px; }
+  .dq-wait { height: 117px; }
 }
 @media (max-width: 899px) {
   .hm-top { padding: 14px 0 15px; }
@@ -882,6 +916,12 @@ body:has(.hm) > footer { margin-top: 0; }
   .hm-more a:nth-child(n) { padding: 9px 12px; border-left: 0; border-top: 1px solid var(--line); }
   .hm-more a:nth-child(2n) { border-left: 1px solid var(--line); }
   .hm-more a:nth-child(-n + 2) { border-top: 0; }
+  .dq-w { padding-block: 0 16px; }
+  .dq { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px; }
+  .dq-t { grid-column: 1 / -1; }
+  .dq-b { flex-direction: row; gap: 8px; }
+  .dq .btn { min-height: 44px; font-size: 14.5px; }
+  .dq-wait { height: 140px; }
 }
 @media (max-width: 699px) {
   .hm-top h1 { font-size: 22px; line-height: 28px; }
@@ -901,5 +941,17 @@ body:has(.hm) > footer { margin-top: 0; }
   .hm-topics b { font-size: 20px; }
   .hm-topics strong { font-size: 13.5px; }
   .hm-opts { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .dq { grid-template-columns: minmax(0, 1fr); gap: 13px; padding: 15px 14px 14px; }
+  .dq-t { align-items: flex-start; gap: 12px; }
+  .dq-i { width: 44px; height: 44px; border-radius: 14px; }
+  .dq h2 { font-size: 19px; line-height: 24px; }
+  .dq p { font-size: 13.5px; line-height: 19px; }
+  .dq dl { gap: 0; padding: 9px 0; border-radius: 12px; background: rgba(255, 255, 255, .12); text-align: center; }
+  .dq dl > div { flex: 1; }
+  .dq dl > div + div { border-left: 1px solid rgba(255, 255, 255, .2); }
+  .dq dt { font-size: 12px; }
+  .dq dd { font-size: 19px; line-height: 24px; }
+  .dq-b .btn { flex: 1; padding-inline: 8px; }
+  .dq-wait { height: 221px; }
 }
 }

@@ -1,0 +1,18 @@
+laptop {"date":"28 Dec","line":"New office rules questions every day, the ones exams ask most.","facts":["30 questions","20 minutes","Top10 every day"],"btns":["Log in to start > /login?next=%2Fdaily-quiz%2Fstart%3Fset%3D1","All quizzes > /daily-quiz"],"h":82,"bh":[44,44],"left":0,"right":0,"gap":24,"next":true,"cut":[]}
+laptop [1,0,6,"Vacancies closing soon|New question papers|Daily quiz 28 Dec|Papers by organisation|Papers by post|Topic tests|Question of the day|More on RuleDesk"]
+laptop: 103 checks, 0 failed, finished
+narrow {"date":"28 Dec","line":"New office rules questions every day, the ones exams ask most.","facts":["30 questions","20 minutes","Top10 every day"],"btns":["Log in to start > /login?next=%2Fdaily-quiz%2Fstart%3Fset%3D1","All quizzes > /daily-quiz"],"h":117,"bh":[38,38],"left":0,"right":0,"gap":24,"next":true,"cut":[]}
+narrow [1,0,6,"Vacancies closing soon|New question papers|Daily quiz 28 Dec|Papers by organisation|Papers by post|Topic tests|Question of the day|More on RuleDesk"]
+narrow: 103 checks, 0 failed, finished
+nightphone {"date":"28 Dec","line":"New office rules questions every day, the ones exams ask most.","facts":["30 questions","20 minutes","Top10 every day"],"btns":["Log in to start > /login?next=%2Fdaily-quiz%2Fstart%3Fset%3D1","All quizzes > /daily-quiz"],"h":221,"bh":[44,44],"left":0,"right":0,"gap":16,"next":true,"cut":[]}
+nightphone [1,0,6,"Vacancies closing soon|New question papers|Daily quiz 28 Dec|Papers by organisation|Papers by post|Topic tests|Question of the day|More on RuleDesk"]
+nightphone: 103 checks, 0 failed, finished
+phone {"date":"28 Dec","line":"New office rules questions every day, the ones exams ask most.","facts":["30 questions","20 minutes","Top10 every day"],"btns":["Log in to start > /login?next=%2Fdaily-quiz%2Fstart%3Fset%3D1","All quizzes > /daily-quiz"],"h":221,"bh":[44,44],"left":0,"right":0,"gap":16,"next":true,"cut":[]}
+phone [1,0,6,"Vacancies closing soon|New question papers|Daily quiz 28 Dec|Papers by organisation|Papers by post|Topic tests|Question of the day|More on RuleDesk"]
+phone: 103 checks, 0 failed, finished
+small {"date":"28 Dec","line":"New office rules questions every day, the ones exams ask most.","facts":["30 questions","20 minutes","Top10 every day"],"btns":["Log in to start > /login?next=%2Fdaily-quiz%2Fstart%3Fset%3D1","All quizzes > /daily-quiz"],"h":221,"bh":[44,44],"left":0,"right":0,"gap":16,"next":true,"cut":[]}
+small [1,0,6,"Vacancies closing soon|New question papers|Daily quiz 28 Dec|Papers by organisation|Papers by post|Topic tests|Question of the day|More on RuleDesk"]
+small: 103 checks, 0 failed, finished
+tablet {"date":"28 Dec","line":"New office rules questions every day, the ones exams ask most.","facts":["30 questions","20 minutes","Top10 every day"],"btns":["Log in to start > /login?next=%2Fdaily-quiz%2Fstart%3Fset%3D1","All quizzes > /daily-quiz"],"h":140,"bh":[44,44],"left":0,"right":0,"gap":16,"next":true,"cut":[]}
+tablet [1,0,6,"Vacancies closing soon|New question papers|Daily quiz 28 Dec|Papers by organisation|Papers by post|Topic tests|Question of the day|More on RuleDesk"]
+tablet: 103 checks, 0 failed, finished

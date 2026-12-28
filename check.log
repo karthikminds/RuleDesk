@@ -1,0 +1,17 @@
+8s tap Log in to start
+12s tap All quizzes
+30s tap Start today’s quiz
+32s tap Start practice
+dialog beforeunload
+58s tap Carry on
+dialog beforeunload
+97s tap Start today’s quiz
+99s tap Start exam
+100s tap Next
+dialog beforeunload
+125s tap Carry on
+128s tap All questions
+128s tap Submit the test
+133s tap See the answers
+138s tap Today’s top 10
+360: 84 checks, 0 failed, finished

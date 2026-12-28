@@ -1,0 +1,4 @@
+night FAIL the menu fits [296,296,"Papers Topics Pay calculator Vacancies"]
+night [296,296,"Papers Topics Pay calculator Vacancies"]
+night FAIL no console errors ["admin /daily-quiz Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.\n    at d2 (http://localhost:3100/_next/static/chunks/4172ssl2kzr-4.js:1:55640)\n    at d5 (http://loca"]
+night: 97 checks, 2 failed, finished

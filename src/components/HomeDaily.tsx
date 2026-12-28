@@ -68,7 +68,7 @@ export default async function HomeDaily() {
     <section className="dq-w mx-auto max-w-7xl px-4 sm:px-6" aria-labelledby="daily-quiz">
       <div className="dq">
         <div className="dq-t">
-          <span className="dq-i"><Icon name="flame" size={26} /></span>
+          <span className="dq-i"><Icon name="flame" size={32} /></span>
           <div>
             <h2 id="daily-quiz"><Link href={DAILY_PATH}>Daily quiz</Link>{home && <em>{dayLabel(home.today_date, false)}</em>}</h2>
             <p>{part.line}</p>

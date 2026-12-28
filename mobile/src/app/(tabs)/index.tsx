@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DailyQuizRow } from '../../components/DailyQuizRow';
+import { DailyQuizBand } from '../../components/DailyQuizBand';
 import { HomePaperRow, VacancyRow } from '../../components/NeatList';
 import { GoalSheet, StudyTop, type Dash } from '../../components/StudyTop';
 import { Button, Icon, Logo, Notice, s } from '../../components/ui';
@@ -207,7 +207,7 @@ export default function Home() {
               : <Button title={pub ? `See all ${fmt(pub.papers)} papers` : 'See all papers'} kind="outline" style={h.round} onPress={() => openPapers('')} />}
           </View>
         </View>
-        <DailyQuizRow first wrap={(row) => <View style={[h.box, SOFT, { marginTop: 14 }]}>{row}</View>} />
+        <DailyQuizBand />
         {offline && <Notice text="No internet connection. Pull down to try again." />}
         {session && dash ? (
           <View style={{ marginHorizontal: -16, marginTop: 16 }}>

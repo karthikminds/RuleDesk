@@ -1,20 +1,16 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import DailyBoard from '@/components/DailyBoard';
+import DailyDay, { startHref } from '@/components/DailyDay';
 import RowArrow from '@/components/RowArrow';
 import ShowMore from '@/components/ShowMore';
-import WhatsAppScore from '@/components/WhatsAppScore';
 import {
-  DAILY_PATH, DAILY_QUESTIONS, clock, dayLabel, days, type DailyHome, type DailyQuizRow,
+  DAILY_PATH, DAILY_QUESTIONS, dailyMeta, dayLabel, days, type DailyHome, type DailyQuizRow,
 } from '@/lib/dailyQuiz';
 import { createClient } from '@/lib/supabase/server';
 
-export const metadata = {
-  title: 'Daily quiz',
-  description: '30 new office rules questions every day: FR and SR, CCS rules, GFR, CSMOP and more, with the rule behind every answer.',
-};
-
-const startHref = (set: number) => `${DAILY_PATH}/start?set=${set}`;
+export const metadata = dailyMeta('Daily quiz',
+  '30 new office rules questions every day: FR and SR, CCS rules, GFR, CSMOP and more, with the rule behind every answer.', DAILY_PATH);
 
 /** Today's 30 questions, the student's day streak, the top 10, and every quiz of the days before. */
 export default async function DailyQuizPage() {
@@ -61,7 +57,7 @@ export default async function DailyQuizPage() {
       <div className="mx-auto grid max-w-7xl items-start gap-4 px-3.5 py-4 sm:px-6 min-[1100px]:grid-cols-[minmax(0,1fr)_400px] min-[1100px]:grid-rows-[auto_1fr]">
         <section className="card p-5 sm:p-6" aria-labelledby="today">
           <h2 id="today" className="text-lg">Today, {dayLabel(home.today_date)}</h2>
-          {today ? <Today q={today} minutes={home.minutes} signedIn={Boolean(user)} /> : (
+          {today ? <DailyDay q={today} minutes={home.minutes} signedIn={Boolean(user)} today /> : (
             <p className="mt-2 text-[0.95rem] text-muted">Today&apos;s quiz is not ready yet. Please look again in some time.</p>
           )}
         </section>
@@ -81,38 +77,6 @@ export default async function DailyQuizPage() {
             <ShowMore step={7}>{old.map((q) => <OldRow key={q.set_no} q={q} />)}</ShowMore>
           </section>
         )}
-      </div>
-    </>
-  );
-}
-
-function Today({ q, minutes, signedIn }: { q: DailyQuizRow; minutes: number; signedIn: boolean }) {
-  const done = q.done_attempt && q.score != null && q.total ? { score: q.score, total: q.total } : null;
-  if (done) {
-    return (
-      <>
-        <p className="mt-2 font-display text-2xl font-semibold">{done.score} of {done.total} right</p>
-        <p className="mt-0.5 text-sm text-muted">
-          {q.seconds != null && `In ${clock(q.seconds)}. `}Tomorrow&apos;s questions open at midnight.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link href={`/attempts/attempt/${q.done_attempt}`} className="btn btn-primary">See the answers</Link>
-          <WhatsAppScore score={done.score} total={done.total} date={q.quiz_date} />
-          <Link href={startHref(q.set_no)} className="btn btn-ghost">Take it again</Link>
-        </div>
-      </>
-    );
-  }
-  return (
-    <>
-      <p className="mt-2 text-[0.95rem] text-ink-2">
-        {q.questions} questions, {minutes} minutes. The first 10 are easy, the other 20 are easy and medium together.
-        {q.open_ranked && <strong className="block font-semibold text-warn">Your quiz is still running. {clock(q.open_left ?? 0)} left.</strong>}
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {!signedIn ? <Link href={`/login?next=${encodeURIComponent(startHref(q.set_no))}`} className="btn btn-primary">Log in to start</Link>
-          : q.open_attempt ? <Link href={`/resume/attempt/${q.open_attempt}`} className="btn btn-primary">Carry on</Link>
-          : <Link href={startHref(q.set_no)} className="btn btn-primary">Start today&apos;s quiz</Link>}
       </div>
     </>
   );

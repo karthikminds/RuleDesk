@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import Icon from '@/components/Icon';
 import SaveQuestionButton from '@/components/SaveQuestionButton';
 import PausedTests, { type PausedMatch } from '@/components/PausedTests';
+import DailyInvite from '@/components/DailyInvite';
 import DailyResult from '@/components/DailyResult';
 
 export type TestQuestion = {
@@ -448,6 +449,7 @@ export default function PracticeRunner({
               </p>
             )}
             {startError && <p className="mt-4 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{startError}</p>}
+            {daily && <DailyInvite date={daily.date} today={daily.today} questions={count} minutes={minutes} />}
             <div className="mt-4">
               <Link href={back} className="text-sm font-semibold text-brand">← {backText}</Link>
             </div>

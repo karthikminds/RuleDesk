@@ -21,6 +21,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get('next'));
+  // Someone sent here by a page (a shared quiz, a paper) still gets back to it after changing between the two forms.
+  const other = `${mode === 'signup' ? '/login' : '/signup'}${params.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`;
   const linkError = LINK_ERRORS[params.get('error') ?? ''] ?? null;
 
   const [email, setEmail] = useState('');
@@ -145,9 +147,9 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
         <p className="text-sm text-muted mt-4">
           {mode === 'signup' ? (
-            <>Already have an account? <Link href="/login" className="text-brand font-semibold">Log in</Link></>
+            <>Already have an account? <Link href={other} className="text-brand font-semibold">Log in</Link></>
           ) : (
-            <>New here? <Link href="/signup" className="text-brand font-semibold">Create a free account</Link></>
+            <>New here? <Link href={other} className="text-brand font-semibold">Create a free account</Link></>
           )}
         </p>
       </div>

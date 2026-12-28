@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+
 /**
  * The Daily quiz: 30 office rules questions a day, never repeated
  * (db/20261228_daily_quiz.sql). Only admins see it until
@@ -56,3 +58,22 @@ export const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 /** The message for WhatsApp; the link is added after it. */
 export const scoreText = (score: number, total: number, date: string) =>
   `I got ${score} out of ${total} in the RuleDesk Daily quiz of ${dayLabel(date)}. ${DAILY_QUESTIONS} new office rules questions every day:`;
+
+/** The public page of one day's quiz; today's is the Daily quiz page itself. */
+export const dayPath = (date: string, today: boolean) => (today ? DAILY_PATH : `${DAILY_PATH}/${date}`);
+
+/** The message that invites others to take a quiz; the link is added after it. */
+export const inviteText = (questions: number, minutes: number, date: string, today: boolean) =>
+  `${today ? 'Take today’s Daily quiz on RuleDesk' : `Take the RuleDesk Daily quiz of ${dayLabel(date)}`}. ${questions} office rules questions in ${minutes} minutes, with the rule behind every answer:`;
+
+/** Title and words under a shared link, as WhatsApp and Telegram show them. */
+export function dailyMeta(title: string, description: string, path: string): Metadata {
+  return {
+    title, description, alternates: { canonical: path },
+    openGraph: {
+      type: 'website', siteName: 'RuleDesk.in', locale: 'en_IN', url: path, title: `${title} on RuleDesk`, description,
+      images: [{ url: '/icons/icon-512.png', width: 512, height: 512, alt: 'RuleDesk' }],
+    },
+    twitter: { card: 'summary', title: `${title} on RuleDesk`, description, images: ['/icons/icon-512.png'] },
+  };
+}

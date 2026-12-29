@@ -13,9 +13,9 @@ emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader
 sleep 25; echo '--- emulator'; head -40 /tmp/emu.log; pgrep -fa qemu | cut -c1-80 || { echo NO EMULATOR; exit 1; }
 timeout 200 adb wait-for-device
 for _ in $(seq 120); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
-adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
+echo booted; timeout 20 adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
 adb shell settings put secure show_ime_with_hard_keyboard 1
 sleep 15
-adb install -r "$apk"
-timeout 1300 python3 check/drive.py "$which" "$out" 2>&1 | tee "$out.txt"; mv "$out.txt" "$out/run.txt"
-adb emu kill || true
+adb shell getprop ro.build.version.release; timeout 150 adb install -r "$apk" || { adb logcat -d | tail -50; }
+timeout 500 python3 check/drive.py "$which" "$out" 2>&1 | tee "$out.txt"; mv "$out.txt" "$out/run.txt"
+timeout 10 adb emu kill || true; pkill -f qemu || true

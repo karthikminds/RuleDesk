@@ -1,0 +1,6 @@
+Signed. SHA-256 fingerprint of the key: f5a113348d2f15f7e298955e0125e293cbc08a45e98f802d142d19344df9437d
+Signed. SHA-256 fingerprint of the key: f5a113348d2f15f7e298955e0125e293cbc08a45e98f802d142d19344df9437d
+::error::The key could not be opened. Check that ANDROID_KEYSTORE_BASE64 holds the whole key text and ANDROID_KEYSTORE_PASSWORD the right password.
+wrong password refused
+::error::This is not the key the earlier versions were signed with. Phones would refuse the new version.
+other key refused

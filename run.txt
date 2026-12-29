@@ -1,0 +1,26 @@
+Android 9 1080 2280
+Starting: Intent { cmp=in.ruledesk.app/.MainActivity }
+Status: ok
+Activity: in.ruledesk.app/.MainActivity
+ThisTime: 2225
+TotalTime: 2225
+WaitTime: 2641
+Complete
+
+ok   app opens on Home
+ok   live vacancies
+ok   papers list from the live database
+ok   topics
+ok   concept search
+ok   most asked list
+ok   study asks to log in
+ok   me
+ok   version 2.3.0
+ok   daily quiz
+ok   vacancies
+ok   one vacancy
+ok   pay calculator
+ok   login
+FAIL Google's page names ruledesk.in
+ok   no crash in the log
+

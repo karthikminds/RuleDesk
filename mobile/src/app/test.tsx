@@ -560,7 +560,7 @@ export default function TestScreen() {
       });
     return (
       <View style={s.screen}>
-        <Stack.Screen options={{ title: 'Your result', headerBackVisible: false, headerLeft: () => null }} />
+        <Stack.Screen options={{ title: 'Your result', headerBackVisible: false, headerLeft: () => null, headerRight: () => null }} />
         <ResultList title={title} items={items} bottom={insets.bottom + 90}
           below={daily ? <DailyResult set={daily.set} date={daily.date} score={items.filter((x) => x.is_correct).length} total={items.length} practice={mode === 'practice'} /> : undefined}
           note="Wrong and skipped questions are added to your Mistakes to revise. You can open this test again from My tests." />

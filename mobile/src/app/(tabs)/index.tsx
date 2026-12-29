@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DailyQuizBand } from '../../components/DailyQuizBand';
 import { HomePaperRow, VacancyRow } from '../../components/NeatList';
+import { NewVersion } from '../../components/NewVersion';
 import { GoalSheet, StudyTop, type Dash } from '../../components/StudyTop';
 import { Button, Icon, Logo, Notice, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -183,6 +184,7 @@ export default function Home() {
       </View>
 
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24 }}>
+        <NewVersion />
         <View style={[h.box, SOFT]}>
           <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line }}>
             {([['v', 'Vacancies', 'briefcase-outline'], ['p', 'Question papers', 'document-text-outline']] as const).map(([k, title, icon]) => {

@@ -6,6 +6,7 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, Card, Icon, s, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { openDailyQuiz, useDailyHome } from '../../lib/dailyQuiz';
+import { openDownload, useNewVersion } from '../../lib/newVersion';
 import { openStudy } from '../../lib/studySections';
 import { appUpdateLabel } from '../../lib/updates';
 import { SITE, supabase } from '../../lib/supabase';
@@ -28,6 +29,7 @@ export default function More() {
   const { session, signOut } = useAuth();
   const [name, setName] = useState<string | null>(null);
   const { home: quiz } = useDailyHome();
+  const { found } = useNewVersion();
 
   useFocusEffect(useCallback(() => {
     if (!session) { setName(null); return; }
@@ -58,6 +60,7 @@ export default function More() {
       </Card>
 
       <Card style={{ marginTop: 14, paddingVertical: 4 }}>
+        {found && <Row icon="arrow-down-circle-outline" label={`Download new version ${found.version}`} onPress={() => void openDownload()} />}
         {session && <Row icon="stats-chart" label="My tests and scores" onPress={() => router.push('/history')} />}
         {session && <Row icon="trending-up" label="My progress" onPress={() => openStudy('progress')} />}
         {session && <Row icon="bookmark-outline" label="Saved questions" onPress={() => router.push({ pathname: '/mistakes', params: { tab: 'saved' } })} />}

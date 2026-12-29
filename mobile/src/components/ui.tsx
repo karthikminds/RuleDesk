@@ -210,7 +210,7 @@ export const s = StyleSheet.create({
   },
   btnText: { fontSize: 16, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tag: { alignSelf: 'flex-start', borderRadius: R.pill, paddingHorizontal: 9, paddingVertical: 3 },
+  tag: { alignSelf: 'flex-start', maxWidth: '100%', borderRadius: R.pill, paddingHorizontal: 9, paddingVertical: 3 },
   tagText: { fontSize: 12, fontWeight: '700' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   muted: { color: C.muted, fontSize: 14, lineHeight: 20 },

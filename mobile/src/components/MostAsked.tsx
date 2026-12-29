@@ -122,7 +122,7 @@ const Papers = memo(function Papers({ ids, byId }: { ids: number[]; byId: ById }
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {list.filter((e) => e[3] === y).map(([id, org, label, , slug]) => (
               <Pressable key={id} onPress={() => router.push({ pathname: '/paper/[slug]', params: { slug } })} accessibilityRole="link" hitSlop={3}
-                style={({ pressed }) => [{ backgroundColor: C.brandSoft, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }, pressed && { backgroundColor: C.brandLine }]}>
+                style={({ pressed }) => [{ maxWidth: '100%', backgroundColor: C.brandSoft, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }, pressed && { backgroundColor: C.brandLine }]}>
                 <Text style={{ color: C.brand, fontSize: 13, lineHeight: 19 }}>{org}, {label.replace(` ${y}`, '')}</Text>
               </Pressable>
             ))}

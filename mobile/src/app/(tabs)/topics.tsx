@@ -189,7 +189,7 @@ export default function Topics() {
         <>
           {searchError ? <Notice text="Could not search. Check your internet and try again." /> : (
             <>
-              <SectionTitle title={hits.length ? `${hits.length} matching questions` : 'No matches'} />
+              <SectionTitle title={hits.length ? `${hits.length} matching ${hits.length === 1 ? 'question' : 'questions'}` : 'No matches'} />
               {hits.length === 0 && <Text style={s.muted}>Try a shorter word, a rule number, or another spelling.</Text>}
             </>
           )}

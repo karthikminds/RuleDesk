@@ -575,7 +575,8 @@ export default function TestScreen() {
   const q = questions[index];
   const done = checked[q.id];
   const answeredCount = Object.keys(answers).length;
-  const low = mode === 'exam' && left <= 60;
+  /** The last minute of a running exam: the clock turns red. */
+  const hurry = mode === 'exam' && left <= 60 && !paused;
 
   return (
     <View style={s.screen}>
@@ -585,17 +586,18 @@ export default function TestScreen() {
           headerRight: () => (
             <View style={[s.row, { gap: 8 }]}>
               {mode === 'exam' ? (
-                <View style={[s.row, { gap: 4, backgroundColor: low && !paused ? C.bad : 'rgba(255,255,255,0.16)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }]}>
-                  <Icon name="time-outline" size={16} color="#fff" />
-                  <Text style={{ color: '#fff', fontWeight: '800', fontVariant: ['tabular-nums'] }}>{mmss(left)}</Text>
+                <View accessible accessibilityLabel={`${mmss(left)} left`}
+                  style={[s.row, { gap: 4, backgroundColor: hurry ? C.bad : C.brandSoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }]}>
+                  <Icon name="time-outline" size={16} color={hurry ? '#fff' : C.brand} />
+                  <Text style={{ color: hurry ? '#fff' : C.brand, fontWeight: '800', fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>{mmss(left)}</Text>
                 </View>
               ) : (
-                <Text style={{ color: '#fff', fontWeight: '700' }}>Practice</Text>
+                <Text style={{ color: C.muted, fontWeight: '700' }} maxFontSizeMultiplier={1.2}>Practice</Text>
               )}
               {!paused && !submitting && !ranked && (
-                <Pressable onPress={() => void pauseTest()} hitSlop={8} accessibilityLabel="Pause the test"
-                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="pause" size={18} color="#fff" />
+                <Pressable onPress={() => void pauseTest()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Pause the test"
+                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="pause" size={18} color={C.brand} />
                 </Pressable>
               )}
             </View>

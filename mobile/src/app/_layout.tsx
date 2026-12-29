@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Button, Empty } from '../components/ui';
 import { AuthProvider } from '../lib/auth';
 import { reportError, setCrashScreen, startCrashReports } from '../lib/crash';
+import { useVersionCheck } from '../lib/newVersion';
 import { useAppUpdates } from '../lib/updates';
 import { C, F } from '../lib/theme';
 
@@ -33,6 +34,7 @@ export default function RootLayout() {
   const path = usePathname();
   useEffect(() => { setCrashScreen(path); }, [path]);
   useAppUpdates();
+  useVersionCheck();
   const [fontsReady, fontsFailed] = useFonts({ Outfit_600SemiBold, Outfit_700Bold });
   const show = fontsReady || Boolean(fontsFailed); // a missing font never blocks the app
   useEffect(() => { if (show) void SplashScreen.hideAsync().catch(() => {}); }, [show]);

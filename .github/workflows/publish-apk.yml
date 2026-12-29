@@ -1,0 +1,43 @@
+name: Put the app out for download
+
+# Takes the signed app on the app-release-output branch and makes a GitHub
+# release of it (app-v<version>), the file behind ruledesk.in/download.
+# It runs only when native-app is pushed to the app-publish branch, and only
+# after Karthik has seen the app and said yes. A version that is already out is
+# never replaced: phones would hold two different apps with one number.
+on:
+  push:
+    branches: [app-publish]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-apk
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: app-release-output
+          path: out
+      - name: Is it the right app?
+        run: |
+          read -r v f sum commit < <(node -p 'const r = require("./out/release.json"); [r.version, r.file, r.sha256, r.commit].join(" ")')
+          want=$(node -p 'require("./mobile/app.json").expo.version')
+          [ "$v" = "$want" ] || { echo "::error::The signed app is $v but this code is $want. Push native-app to app-release first."; exit 1; }
+          echo "$sum  out/$f" | sha256sum -c -
+          key=$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "out/$f" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u)
+          [ "$key" = "$(tr -d ' \r\n' < mobile/scripts/app-key.sha256)" ] || { echo "::error::Not signed with the app's own key."; exit 1; }
+          { echo "V=$v"; echo "F=$f"; echo "SUM=$sum"; echo "COMMIT=$commit"; } >> "$GITHUB_ENV"
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf 'RuleDesk for Android, version %s. How to install it: https://ruledesk.in/download\n\nSHA-256 of the file: %s\n' "$V" "$SUM" > notes.md
+          gh release create "app-v$V" "out/$F" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --title "RuleDesk app $V" --notes-file notes.md

@@ -155,14 +155,14 @@ export default function PaperScreen() {
           ) : null}
           {(paper.has_pdf || paper.has_answer_pdf) && (
             <Button
-              title="View the paper PDF on ruledesk.in"
+              title="See the paper PDF"
               kind="outline"
               icon="open-outline"
               onPress={() => WebBrowser.openBrowserAsync(`${SITE}/paper/${paper.slug}`)}
             />
           )}
           {(paper.has_pdf || paper.has_answer_pdf) && (
-            <Text style={[s.muted, { fontSize: 12 }]}>The PDF opens on the website. If it asks, log in there with the same account.</Text>
+            <Text style={[s.muted, { fontSize: 12 }]}>The PDF opens on ruledesk.in. If it asks, log in there with the same account.</Text>
           )}
           {/* A draft or hidden paper opens for the admin only, so there is no link to share. */}
           {paper.status === 'published' && (

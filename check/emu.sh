@@ -2,6 +2,7 @@
 # emu.sh <api level> <apk> <real|mock> <out folder>
 set -uo pipefail
 api=$1 apk=$2 which=$3 out=$4
+export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 img="system-images;android-$api;google_apis;x86_64"
 "$sdk/sdkmanager" --install "$img" emulator platform-tools < /dev/null > /tmp/sdk.log 2>&1; tail -c 300 /tmp/sdk.log

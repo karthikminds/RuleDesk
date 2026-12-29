@@ -1,0 +1,165 @@
+GET /api/app/vacancies
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+GET /rest/v1/papers?select=slug%2Ctitle%2Cpost%2Cexam_year%2Corg_id%2Corganisations%28name%2Cslug%29&status=eq.published&code=not.like.RD-MCQ-CH%25&order=created_at.desc%2Ccode.asc&offset=0&limit=10000
+GET /api/app/version
+POST /auth/v1/token?grant_type=password
+GET /api/app/vacancies
+POST /rest/v1/rpc/my_dashboard
+RPC my_dashboard {}
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+GET /rest/v1/profiles?select=full_name&id=eq.u1
+GET /api/app/vacancies
+GET /rest/v1/papers?select=slug%2Ctitle%2Cpost%2Cexam_year%2Corg_id%2Corganisations%28name%2Cslug%29&status=eq.published&code=not.like.RD-MCQ-CH%25&order=created_at.desc%2Ccode.asc&offset=0&limit=10000
+GET /api/app/vacancies
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+GET /rest/v1/papers?select=slug%2Ctitle%2Cpost%2Cexam_year%2Corg_id%2Corganisations%28name%2Cslug%29&status=eq.published&code=not.like.RD-MCQ-CH%25&order=created_at.desc%2Ccode.asc&offset=0&limit=10000
+POST /rest/v1/rpc/my_dashboard
+RPC my_dashboard {}
+GET /rest/v1/profiles?select=full_name&id=eq.u1
+GET /api/app/version
+POST /rest/v1/rpc/topic_test_config
+RPC topic_test_config {}
+POST /rest/v1/rpc/my_paused_tests
+RPC my_paused_tests {}
+POST /rest/v1/rpc/start_topic_test
+RPC start_topic_test {"p_set":"TW-01","p_mode":"practice"}
+POST /rest/v1/rpc/check_practice_answer
+RPC check_practice_answer {"p_attempt":"att1","p_question":"q0","p_choice":"D"}
+POST /rest/v1/rpc/save_test_progress
+RPC save_test_progress {"p_kind":"attempt","p_id":"att1","p_state":{"title":"GFR","seconds_left":null,"limit_seconds":1500,"elapsed_seconds":20,"current_index":1,"answers":{"q0":"D"},"marked":{},"visited":{"q0":true,"q1":true},"paused":false}}
+POST /rest/v1/rpc/check_practice_answer
+RPC check_practice_answer {"p_attempt":"att1","p_question":"q1","p_choice":"D"}
+POST /rest/v1/rpc/grade_attempt
+RPC grade_attempt {"p_attempt_id":"att1","p_answers":{"q0":"D","q1":"D"}}
+GET /rest/v1/saved_questions?select=question_id&user_id=eq.u1&limit=1000
+GET /api/app/vacancies
+GET /rest/v1/profiles?select=full_name&id=eq.u1
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+POST /rest/v1/rpc/my_dashboard
+RPC my_dashboard {}
+GET /rest/v1/papers?select=id%2Ctitle%2Cduration_min&slug=eq.rd-312
+POST /rest/v1/rpc/can_open_paper
+RPC can_open_paper {"p_paper":"RD-312"}
+GET /rest/v1/questions?select=id%2Cq_no%2Cquestion%2Coption_a%2Coption_b%2Coption_c%2Coption_d%2Ctopic_code%2Cdifficulty&paper_id=eq.RD-312&order=q_no.asc
+POST /rest/v1/rpc/my_paused_tests
+RPC my_paused_tests {}
+POST /rest/v1/attempts?select=id
+POST /rest/v1/rpc/save_test_progress
+RPC save_test_progress {"p_kind":"attempt","p_id":"att1","p_state":{"title":"Reference IIT Tirupati Question Paper - Deputy Registrar 2024","seconds_left":3596,"limit_seconds":3600,"elapsed_seconds":4,"current_index":0,"answers":{"q0":"D"},"marked":{},"visited":{"q0":true},"paused":true}}
+POST /rest/v1/rpc/save_test_progress
+RPC save_test_progress {"p_kind":"attempt","p_id":"att1","p_state":{"title":"Reference IIT Tirupati Question Paper - Deputy Registrar 2024","seconds_left":3596,"limit_seconds":3600,"elapsed_seconds":4,"current_index":0,"answers":{"q0":"D"},"marked":{},"visited":{"q0":true},"paused":false}}
+POST /rest/v1/rpc/save_test_progress
+RPC save_test_progress {"p_kind":"attempt","p_id":"att1","p_state":{"title":"Reference IIT Tirupati Question Paper - Deputy Registrar 2024","seconds_left":3592,"limit_seconds":3600,"elapsed_seconds":8,"current_index":1,"answers":{"q0":"D","q1":"C"},"marked":{},"visited":{"q0":true,"q1":true},"paused":true}}
+POST /rest/v1/rpc/save_test_progress
+RPC save_test_progress {"p_kind":"attempt","p_id":"att1","p_state":{"title":"Reference IIT Tirupati Question Paper - Deputy Registrar 2024","seconds_left":3592,"limit_seconds":3600,"elapsed_seconds":8,"current_index":1,"answers":{"q0":"D","q1":"C"},"marked":{},"visited":{"q0":true,"q1":true},"paused":true}}
+POST /rest/v1/rpc/my_dashboard
+RPC my_dashboard {}
+GET /api/app/vacancies
+GET /rest/v1/profiles?select=full_name&id=eq.u1
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+POST /rest/v1/rpc/daily_quiz_board
+RPC daily_quiz_board {"p_set":2}
+POST /rest/v1/rpc/daily_quiz_board
+RPC daily_quiz_board {"p_set":2}
+POST /rest/v1/rpc/my_paused_tests
+RPC my_paused_tests {}
+POST /rest/v1/rpc/start_daily_quiz
+RPC start_daily_quiz {"p_set":2,"p_mode":"exam"}
+POST /rest/v1/rpc/save_test_progress
+RPC save_test_progress {"p_kind":"attempt","p_id":"att1","p_state":{"title":"Daily quiz, 29 Dec 2026","seconds_left":1200,"limit_seconds":1200,"elapsed_seconds":0,"current_index":0,"answers":{},"marked":{},"visited":{"q0":true},"paused":false}}
+POST /rest/v1/rpc/save_test_progress
+RPC save_test_progress {"p_kind":"attempt","p_id":"att1","p_state":{"title":"Daily quiz, 29 Dec 2026","seconds_left":1197,"limit_seconds":1200,"elapsed_seconds":3,"current_index":0,"answers":{"q0":"D"},"marked":{},"visited":{"q0":true},"paused":false}}
+GET /api/app/vacancies
+POST /rest/v1/rpc/my_dashboard
+RPC my_dashboard {}
+GET /rest/v1/papers?select=slug%2Ctitle%2Cpost%2Cexam_year%2Corg_id%2Corganisations%28name%2Cslug%29&status=eq.published&code=not.like.RD-MCQ-CH%25&order=created_at.desc%2Ccode.asc&offset=0&limit=10000
+GET /api/app/vacancies
+GET /rest/v1/papers?select=slug%2Ctitle%2Cpost%2Cexam_year%2Corg_id%2Corganisations%28name%2Cslug%29&status=eq.published&code=not.like.RD-MCQ-CH%25&order=created_at.desc%2Ccode.asc&offset=0&limit=10000
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+GET /rest/v1/profiles?select=full_name&id=eq.u1
+GET /api/app/version
+POST /rest/v1/rpc/custom_tests_visible
+RPC custom_tests_visible {}
+POST /rest/v1/rpc/topic_tests_visible
+RPC topic_tests_visible {}
+POST /rest/v1/rpc/most_asked_visible
+RPC most_asked_visible {}
+GET /rest/v1/topic_sets?select=code%2Cslug%2Ctitle%2Cdescription%2Csort_order%2Ctopic_codes&order=sort_order.asc
+POST /rest/v1/rpc/topic_test_config
+RPC topic_test_config {}
+POST /rest/v1/rpc/topic_set_counts
+RPC topic_set_counts {}
+POST /rest/v1/rpc/concept_chapters
+RPC concept_chapters {}
+POST /rest/v1/rpc/most_asked
+RPC most_asked {}
+POST /rest/v1/rpc/my_dashboard
+RPC my_dashboard {}
+POST /rest/v1/rpc/my_question_filters
+RPC my_question_filters {"p_view":"open","p_kind":"wrong"}
+GET /rest/v1/profiles?select=full_name&id=eq.u1
+POST /rest/v1/rpc/my_questions
+RPC my_questions {"p_view":"open","p_kind":"skipped","p_topic":null,"p_paper":null,"p_limit":5,"p_offset":0}
+POST /rest/v1/rpc/my_questions
+RPC my_questions {"p_view":"learned","p_kind":"all","p_topic":null,"p_paper":null,"p_limit":5,"p_offset":0}
+POST /rest/v1/rpc/my_progress
+RPC my_progress {}
+POST /rest/v1/rpc/topic_tests_visible
+RPC topic_tests_visible {}
+POST /rest/v1/rpc/my_questions
+RPC my_questions {"p_view":"saved","p_kind":"all","p_topic":null,"p_paper":null,"p_limit":5,"p_offset":0}
+GET /rest/v1/topic_sets?select=code%2Cslug%2Ctitle
+GET /rest/v1/attempts?select=id%2Csubmitted_at%2Cscore%2Ctotal%2Cattempted%2Cseconds_taken%2Ccustom_title%2Cmode%2Cpapers%28slug%2Ctitle%29%2Ctopic_sets%28slug%2Ctitle%29&user_id=eq.u1&submitted_at=not.is.null&order=submitted_at.desc&limit=10
+GET /rest/v1/revision_sessions?select=id%2Csubmitted_at%2Cscore%2Ctotal%2Cattempted%2Cseconds_taken%2Cmode%2Ctest_mode&user_id=eq.u1&submitted_at=not.is.null&mode=neq.daily&order=submitted_at.desc&limit=10
+POST /rest/v1/rpc/my_questions
+RPC my_questions {"p_view":"open","p_kind":"wrong","p_topic":null,"p_paper":null,"p_limit":5,"p_offset":0}
+POST /rest/v1/rpc/my_paused_tests
+RPC my_paused_tests {}
+POST /rest/v1/rpc/revision_options
+RPC revision_options {}
+POST /rest/v1/rpc/daily_question
+RPC daily_question {}
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+GET /rest/v1/papers?select=code%2Cslug%2Ctitle%2Cpost%2Cexam_year%2Cexam_date_text%2Cpaper_type%2Cfocus%2Cquestion_count%2Cduration_min%2Corganisations%28name%2Cslug%29&status=eq.published&code=not.like.RD-MCQ-CH%25&order=mix_order.asc.nullslast%2Ccode.desc&offset=0&limit=1000
+GET /rest/v1/papers?select=code%2Cslug%2Ctitle%2Cpost%2Cexam_year%2Cexam_date_text%2Cpaper_type%2Cfocus%2Cquestion_count%2Cduration_min%2Corganisations%28name%2Cslug%29&status=eq.published&code=not.like.RD-MCQ-CH%25&order=mix_order.asc.nullslast%2Ccode.desc&offset=0&limit=1000
+POST /rest/v1/rpc/my_question_filters
+RPC my_question_filters {"p_view":"open","p_kind":"wrong"}
+POST /rest/v1/rpc/my_questions
+RPC my_questions {"p_view":"open","p_kind":"wrong","p_topic":null,"p_paper":null,"p_limit":20,"p_offset":0}
+POST /rest/v1/rpc/my_paused_tests
+RPC my_paused_tests {}
+GET /rest/v1/revision_sessions?select=id%2Csubmitted_at%2Cscore%2Ctotal%2Cattempted%2Cseconds_taken%2Cmode%2Ctest_mode&user_id=eq.u1&submitted_at=not.is.null&mode=neq.daily&order=submitted_at.desc&limit=100
+GET /rest/v1/attempts?select=id%2Csubmitted_at%2Cscore%2Ctotal%2Cattempted%2Cseconds_taken%2Ccustom_title%2Cmode%2Cpapers%28slug%2Ctitle%29%2Ctopic_sets%28slug%2Ctitle%29&user_id=eq.u1&submitted_at=not.is.null&order=submitted_at.desc&limit=100
+POST /rest/v1/rpc/test_review
+RPC test_review {"p_kind":"attempt","p_id":"a1"}
+GET /rest/v1/saved_questions?select=question_id&user_id=eq.u1&limit=1000
+GET /rest/v1/papers?select=id%2Ccode%2Cslug%2Corg_id%2Cstatus%2Ctitle%2Cpost%2Cexam_year%2Cexam_date_text%2Cpaper_type%2Cfocus%2Caccess%2Chas_pdf%2Chas_answer_pdf%2Cduration_min%2Cquestion_count%2Corganisations%28name%2Cslug%29&slug=eq.rd-312
+POST /rest/v1/rpc/can_open_paper
+RPC can_open_paper {"p_paper":"RD-312"}
+HEAD /rest/v1/questions?select=id&paper_id=eq.RD-312
+GET /rest/v1/papers?select=id%2Ccode%2Cslug%2Ctitle%2Cpost%2Cexam_year%2Cexam_date_text%2Cpaper_type%2Cquestion_count%2Cduration_min%2Corganisations%28name%29&org_id=eq.o1&id=neq.RD-312&status=eq.published&code=not.like.RD-MCQ-CH%25&order=exam_year.desc&limit=4
+POST /rest/v1/rpc/my_dashboard
+RPC my_dashboard {}
+GET /rest/v1/papers?select=slug%2Ctitle%2Cpost%2Cexam_year%2Corg_id%2Corganisations%28name%2Cslug%29&status=eq.published&code=not.like.RD-MCQ-CH%25&order=created_at.desc%2Ccode.asc&offset=0&limit=10000
+GET /api/app/vacancies
+GET /rest/v1/papers?select=slug%2Ctitle%2Cpost%2Cexam_year%2Corg_id%2Corganisations%28name%2Cslug%29&status=eq.published&code=not.like.RD-MCQ-CH%25&order=created_at.desc%2Ccode.asc&offset=0&limit=10000
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+GET /api/app/vacancies
+GET /rest/v1/profiles?select=full_name&id=eq.u1
+GET /api/app/version
+GET /rest/v1/profiles?select=full_name&id=eq.u1
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}
+POST /auth/v1/logout?scope=global
+POST /rest/v1/rpc/daily_quiz_home
+RPC daily_quiz_home {}

@@ -1,0 +1,44 @@
+Android 9 1080 2280
+Starting: Intent { cmp=in.ruledesk.app/.MainActivity }
+Status: ok
+Activity: in.ruledesk.app/.MainActivity
+ThisTime: 1749
+TotalTime: 1749
+WaitTime: 1763
+Complete
+
+ok   app opens on Home
+ok   login screen
+ok   logged in, back on Home
+ok   greeting
+ok   still logged in after a restart
+ok   start card
+ok   practice shows the rule
+next (845, 2054)
+ok   all questions
+ok   sheet closed, test still open
+ok   wrong answer shown
+ok   back asks first
+ok   submit asks
+ok   result
+ok   no clock left on the result
+ok   result closed
+ok   paused, 1 answered
+ok   clock stands still
+ok   leaving the app pauses
+ok   left the test
+ok   daily quiz
+ok   top 10 rule
+ok   most asked
+ok   study
+ok   mistakes
+ok   my tests
+ok   old answers
+ok   paper
+ok   delete account screen
+ok   version row
+ok   log out
+ok   log out asks
+ok   logged out
+ok   no crash in the log
+

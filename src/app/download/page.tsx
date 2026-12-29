@@ -82,7 +82,7 @@ export default function DownloadPage() {
         <ul className="-mx-4 px-4 flex gap-3 overflow-x-auto pb-2 snap-x" aria-label="Pictures of the app">
           {SHOTS.map(([file, alt]) => (
             <li key={file} className="snap-start shrink-0">
-              <Image src={`/app/${file}.webp`} alt={alt} width={200} height={433} unoptimized className="rounded-xl border border-line" />
+              <Image src={`/app/${file}.webp`} alt={alt} width={200} height={400} unoptimized className="rounded-xl border border-line" />
             </li>
           ))}
         </ul>

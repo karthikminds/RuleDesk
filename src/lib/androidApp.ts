@@ -14,8 +14,8 @@ export const ANDROID_APP = {
   /** The day this version came out. */
   date: '29 December 2026',
   sizeMB: 48,
-  /** The oldest Android it runs on. */
-  android: '7',
+  /** The oldest Android it was tried on. It also installs on Android 7, but that was never tried. */
+  android: '8',
   /** Apps older than this are told to update without a "Later" button. Null: nobody is. */
   oldest: null as string | null,
   /** SHA-256 of the file, for those who want to check it. */

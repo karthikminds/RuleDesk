@@ -11,11 +11,11 @@ const orgId = (o) => 'o' + o.length + o.charCodeAt(o.length - 1);
 for (const [i, o, l, y, sl] of EX) if (!papers.some((x) => x.slug === sl)) papers.push({ ...P('RD-' + (400 + i), sl, `Reference ${o} Question Paper - ${l}`, l.replace(/ 20\d\d.*/, ''), y, null, i % 9 ? 'objective' : 'descriptive', 100, 120, o), org_id: orgId(o), status: 'published', organisations: { name: o, slug: 's' + orgId(o) } });
 const QZ = (o) => ({ score: null, total: null, set_no: 2, seconds: null, open_left: null, questions: 30, quiz_date: '2026-12-29', open_ranked: false, done_attempt: null, open_attempt: null, ...o });
 const qs = [
-  ['Choose the antonym of the word ‘plausible’:', 'Convincing', 'Credible', 'Logical', 'Improbable', 'D'],
+  ['Under which rule of the CCS (CCA) Rules, 1965 is a Government servant placed under suspension?', 'Rule 3', 'Rule 8', 'Rule 14', 'Rule 10', 'D'],
   ['Fill in the blank with the appropriate preposition: Do you agree ________ me?', 'on', 'to', 'with', 'at', 'C'],
   ['The Sarva Shiksha Abhiyan (SSA) was launched to:', 'Promote higher education in technical institutes', 'Ensure free and compulsory education for children aged 6–14 years', 'Provide vocational training to adults', 'Offer scholarships to postgraduate students', 'B'],
 ].map((q, i) => ({ id: 'q' + i, question_id: 'q' + i, attempt_id: 'att1', pos: i + 1, q_no: i + 1, question: q[0], option_a: q[1], option_b: q[2], option_c: q[3], option_d: q[4], correct: q[5], topic_code: 'ENG', difficulty: null }));
-const graded = (ans) => qs.map((q) => ({ question_id: q.id, q_no: q.q_no, chosen: ans[q.id] || null, correct: q.correct, is_correct: ans[q.id] === q.correct, explanation: 'Because of the meaning of the word.', rule_citation: 'Rule 14 of CCS (CCA) Rules, 1965', rule_notes: '* First note\n* Second note', similar_example: null, locked: false }));
+const graded = (ans) => qs.map((q) => ({ question_id: q.id, q_no: q.q_no, chosen: ans[q.id] || null, correct: q.correct, is_correct: ans[q.id] === q.correct, explanation: 'Rule 10 says who may place a Government servant under suspension, and when.', rule_citation: 'Rule 10, CCS (CCA) Rules, 1965', rule_notes: '* More than 48 hours in custody means deemed suspension.\n* Suspension is not a penalty.', similar_example: null, locked: false }));
 const calls = []; let mode = { del: 200 };
 async function api(route) {
   const u = new URL(route.request().url()); const m = route.request().method(); const b = route.request().postData(); const p = u.pathname;

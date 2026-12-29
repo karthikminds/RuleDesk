@@ -9,7 +9,41 @@ concurrency:
   group: app-check
   cancel-in-progress: true
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - run: cd mobile && npm ci && npx tsc --noEmit && npx expo prebuild --platform android --no-install --clean
+      - name: The app as it is
+        run: cd mobile/android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64 && mkdir -p /tmp/a && cp app/build/outputs/apk/release/app-release.apk /tmp/a/real.apk
+      - name: The signing script, with throwaway keys
+        run: |
+          cd mobile
+          keytool -genkeypair -keystore /tmp/k.jks -alias upload -storepass goodpass1 -keypass goodpass1 -dname CN=test -keyalg RSA -validity 100 2>/dev/null
+          keytool -genkeypair -keystore /tmp/k2.jks -alias other -storepass goodpass1 -keypass goodpass1 -dname CN=test2 -keyalg RSA -validity 100 2>/dev/null
+          export KEYSTORE_FILE=/tmp/k.jks
+          KEYSTORE_PASSWORD=goodpass1 ./scripts/sign-apk.sh /tmp/a/real.apk /tmp/s1.apk | tee /tmp/a/sign.txt
+          sed -n 's/^.*key: //p' /tmp/a/sign.txt > scripts/app-key.sha256
+          KEYSTORE_PASSWORD=goodpass1 ./scripts/sign-apk.sh /tmp/a/real.apk /tmp/s2.apk >> /tmp/a/sign.txt
+          if KEYSTORE_PASSWORD=badpass11 ./scripts/sign-apk.sh /tmp/a/real.apk /tmp/s3.apk >> /tmp/a/sign.txt; then echo "BAD: wrong password accepted" >> /tmp/a/sign.txt; else echo "wrong password refused" >> /tmp/a/sign.txt; fi
+          if KEYSTORE_FILE=/tmp/k2.jks KEYSTORE_PASSWORD=goodpass1 ./scripts/sign-apk.sh /tmp/a/real.apk /tmp/s4.apk >> /tmp/a/sign.txt; then echo "BAD: other key accepted" >> /tmp/a/sign.txt; else echo "other key refused" >> /tmp/a/sign.txt; fi
+          cp /tmp/s1.apk /tmp/a/real.apk; rm scripts/app-key.sha256; cat /tmp/a/sign.txt
+      - name: The app against pretend data
+        run: |
+          cd mobile
+          sed -i "s#https://sksypwrdjlosmzwjmfwk.supabase.co#http://10.0.2.2:4400#; s#https://ruledesk.in'#http://10.0.2.2:4400'#" src/lib/supabase.ts
+          grep -n 10.0.2.2 src/lib/supabase.ts
+          sed -i 's#<application #<application android:usesCleartextTraffic="true" #' android/app/src/main/AndroidManifest.xml
+          cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64 && cp app/build/outputs/apk/release/app-release.apk /tmp/a/mock.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apks, path: /tmp/a, retention-days: 3 }
   try:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -18,10 +52,12 @@ jobs:
         include:
           - { api: 36, which: mock }
           - { api: 28, which: mock }
+          - { api: 36, which: real }
+          - { api: 24, which: real }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: apks, path: /tmp/a, run-id: '52491491158', github-token: '${{ github.token }}' }
+        with: { name: apks, path: /tmp/a }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm

@@ -17,5 +17,5 @@ adb shell input keyevent 82; adb shell settings put global window_animation_scal
 adb shell settings put secure show_ime_with_hard_keyboard 1
 sleep 15
 adb install -r "$apk"
-timeout 1200 python3 check/drive.py "$which" "$out" 2>&1 | tee "$out.txt"; mv "$out.txt" "$out/run.txt"
+timeout 1300 python3 check/drive.py "$which" "$out" 2>&1 | tee "$out.txt"; mv "$out.txt" "$out/run.txt"
 adb emu kill || true

@@ -17,6 +17,7 @@ import AppBanner from '@/components/AppBanner';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
 import WebVitals from '@/components/WebVitals';
 import Clarity from '@/components/Clarity';
+import { ANDROID_APP } from '@/lib/androidApp';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { infoPagesPublished } from '@/lib/siteInfo';
 
@@ -115,6 +116,7 @@ export default function RootLayout({
               <ul className="mt-3 space-y-2">
                 <li><Link href="/contribute" className="hover:text-white">Upload a paper</Link></li>
                 <li><Link href="/feedback" className="hover:text-white">Feedback</Link></li>
+                {ANDROID_APP.live && <li><Link href="/download" className="hover:text-white">Android app</Link></li>}
                 <Suspense fallback={null}>
                   <li><FooterPlansLink className="hover:text-white" /></li>
                 </Suspense>

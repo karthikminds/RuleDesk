@@ -18,7 +18,7 @@ export default async function PrivacyPage() {
   return (
     <PolicyShell
       title="Privacy policy"
-      updated={ga ? '24 December 2026' : undefined}
+      updated={ga ? '29 December 2026' : undefined}
       intro={
         <>
           <p>
@@ -116,6 +116,11 @@ export default async function PrivacyPage() {
           wrong, on which screen, the app version and the Android version. It has no name, email
           address, account or device ID.
         </p>
+        <p>
+          When the Android app opens, it asks Expo for updates and this website whether a new version is out.
+          Expo gets a random number made when the app was installed, so it can count the phones it serves, along with the
+          app and Android version. The number is not linked to your account, and a fresh install makes a new one.
+        </p>
         {clarity && (
           <p>
             We also use Microsoft Clarity to see how pages are used. It records how
@@ -150,6 +155,7 @@ export default async function PrivacyPage() {
           <li><strong className="text-ink">Cloudflare</strong>: hosting, domain and security.</li>
           <li><strong className="text-ink">Google</strong>: &ldquo;Continue with Google&rdquo; sign-in, if you choose it.</li>
           <li><strong className="text-ink">Expo</strong>: sending updates to the Android app.</li>
+          <li><strong className="text-ink">GitHub</strong>: keeping the Android app&rsquo;s file you download.</li>
           <li><strong className="text-ink">Resend</strong>: sending account emails from noreply@ruledesk.in.</li>
           {ga && (
             <li><strong className="text-ink">Google Analytics</strong>: counting visits, the pages people open and how quickly they load, so we know which parts of the site are used and where it is slow.</li>

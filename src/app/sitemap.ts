@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { rpcFlag } from '@/lib/rpcFlag';
+import { ANDROID_APP } from '@/lib/androidApp';
 import { infoPagesPublished } from '@/lib/siteInfo';
 import { ISSUES, advertHref } from '@/lib/vacancies';
 
@@ -17,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/concepts`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE}/pay-calculator`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE}/vacancies`, changeFrequency: 'daily', priority: 0.7 },
+    ...(ANDROID_APP.live ? [{ url: `${BASE}/download`, changeFrequency: 'weekly' as const, priority: 0.8 }] : []),
     { url: `${BASE}/plans`, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${BASE}/contribute`, changeFrequency: 'monthly', priority: 0.3 },
     { url: `${BASE}/feedback`, changeFrequency: 'monthly', priority: 0.2 },

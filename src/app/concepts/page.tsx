@@ -2,6 +2,7 @@ import { logSearch } from '@/lib/searchLog';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { navFlags } from '@/lib/navFlags';
+import TopicTabs from '@/components/TopicTabs';
 import TopicTestSections from '@/components/TopicTestSections';
 import { chapterLabel, type Chapter, type ChapterGroup } from '@/lib/chapters';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -120,6 +121,7 @@ export default async function ConceptsPage({
           <code className="mx-1">topic_tests_live</code> is set to true.
         </p>
       )}
+      {flags.mostAsked && <TopicTabs on="tests" />}
       <h1 className="text-2xl sm:text-3xl">Topics &amp; concepts</h1>
       <p className="text-muted mt-1 max-w-3xl">
         Topic-wise tests, chapter-by-chapter practice and concept search, all in one place.
@@ -129,7 +131,7 @@ export default async function ConceptsPage({
         <input
           name="q" type="search" defaultValue={q}
           placeholder="Try noting, Article 21A, FR 56 or time and work"
-          className="flex-1 rounded-full border border-line px-4 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
+          className="flex-1 min-w-0 rounded-full border border-line px-4 py-2.5 bg-surface focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
         />
         <button className="btn btn-primary">Search</button>
       </form>

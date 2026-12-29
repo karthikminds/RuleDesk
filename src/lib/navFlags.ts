@@ -11,17 +11,18 @@ type NavFlags = {
   /** Only meaningful for a signed-in visitor; always false for a signed-out one. */
   isAdmin: boolean;
   dailyQuiz: boolean;
+  mostAsked: boolean;
 };
 
 type SiteFlags = {
   topic_tests: boolean; custom_tests: boolean; open_access: boolean;
   discussions: boolean; plans: boolean; plans_live: boolean; is_admin: boolean;
-  daily_quiz: boolean;
+  daily_quiz: boolean; most_asked: boolean;
 };
 
 /** The old way: one call per switch. Kept as the fallback if site_flags fails. */
 async function readFlagsOneByOne(supabase: SupabaseClient): Promise<NavFlags> {
-  const [topicTests, customTests, openAccess, discussions, plans, isAdmin, dailyQuiz] = await Promise.all([
+  const [topicTests, customTests, openAccess, discussions, plans, isAdmin, dailyQuiz, mostAsked] = await Promise.all([
     rpcFlag(supabase, 'topic_tests_visible'),
     rpcFlag(supabase, 'custom_tests_visible'),
     rpcFlag(supabase, 'open_access'),
@@ -29,6 +30,7 @@ async function readFlagsOneByOne(supabase: SupabaseClient): Promise<NavFlags> {
     rpcFlag(supabase, 'plans_visible'),
     rpcFlag(supabase, 'is_admin'),
     rpcFlag(supabase, 'daily_quiz_visible'),
+    rpcFlag(supabase, 'most_asked_visible'),
   ]);
   // The menu shows Plans only while the plans_live switch is on. Admins can
   // read the switch (others get no row, and plans_visible already follows it
@@ -38,7 +40,7 @@ async function readFlagsOneByOne(supabase: SupabaseClient): Promise<NavFlags> {
     const { data } = await supabase.from('app_settings').select('value').eq('key', 'plans_live').maybeSingle();
     if (data) plansInMenu = String(data.value).toLowerCase() === 'true';
   }
-  return { topicTests, customTests, openAccess, discussions, plans, plansInMenu, isAdmin, dailyQuiz };
+  return { topicTests, customTests, openAccess, discussions, plans, plansInMenu, isAdmin, dailyQuiz, mostAsked };
 }
 
 /**
@@ -60,6 +62,7 @@ async function readFlags(supabase: SupabaseClient): Promise<NavFlags> {
         plansInMenu: Boolean(f.plans) && Boolean(f.plans_live),
         isAdmin: Boolean(f.is_admin),
         dailyQuiz: Boolean(f.daily_quiz),
+        mostAsked: Boolean(f.most_asked),
       };
     }
   }

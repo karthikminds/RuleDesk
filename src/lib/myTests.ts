@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DAILY_PATH, isDailyTitle } from './dailyQuiz';
+import { MOST_ASKED_PATH, isMostAskedTitle } from './mostAsked';
 import { postLabel, type PaperItem } from './paperList';
 import { shortName } from './shortName';
 
@@ -40,6 +41,7 @@ export function testName(
   if (t.topicTitle) return { box: 'Topic', title: t.topicTitle, from: 'Topic test' };
   if (t.customTitle) {
     if (isDailyTitle(t.customTitle)) return { box: 'Quiz', title: t.customTitle, from: 'Daily quiz' };
+    if (isMostAskedTitle(t.customTitle)) return { box: 'Asked', title: t.customTitle, from: 'Most asked test' };
     return /^Chapter \d+\b/.test(t.customTitle)
       ? { box: 'Chapter', title: t.customTitle, from: 'Chapter test' }
       : { box: 'Mock', title: t.customTitle, from: 'Mock test' };
@@ -55,6 +57,7 @@ function fromAttempt(r: AttemptRow, papers: Map<string, PaperItem>): MyTest {
     : r.topic_sets ? { href: `/topic-tests/${r.topic_sets.slug}`, label: 'Take another test' }
     : name.box === 'Chapter' ? { href: '/concepts', label: 'Chapter practice' }
     : isDailyTitle(r.custom_title) ? { href: DAILY_PATH, label: 'Daily quiz' }
+    : isMostAskedTitle(r.custom_title) ? { href: MOST_ASKED_PATH, label: 'Most asked' }
     : r.custom_title ? { href: '/custom-test', label: 'New mock test' }
     : { href: '/papers', label: 'Browse papers' };
   return {

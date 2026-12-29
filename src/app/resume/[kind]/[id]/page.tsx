@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { DAILY_PATH, dailyTitle, isDailyTitle, type DailyHome } from '@/lib/dailyQuiz';
+import { MOST_ASKED_PATH, isMostAskedTitle } from '@/lib/mostAsked';
 import { createClient } from '@/lib/supabase/server';
 import PracticeRunner, { type DailySpec, type ResumeData } from '@/app/paper/[slug]/practice/PracticeRunner';
 
@@ -55,6 +56,7 @@ export default async function ResumePage({
   const back = t.paper_slug ? { href: `/paper/${t.paper_slug}`, label: 'Back to paper' }
     : t.topic_set ? { href: '/concepts#topic-tests', label: 'All topics' }
     : daily ? { href: DAILY_PATH, label: 'Daily quiz' }
+    : t.custom && isMostAskedTitle(t.title) ? { href: MOST_ASKED_PATH, label: 'Most asked' }
     : t.custom ? { href: '/custom-test', label: 'Mock tests' }
     : t.kind === 'revision' ? { href: '/dashboard#revision', label: 'Back to revision' }
     : { href: '/dashboard', label: 'My dashboard' };

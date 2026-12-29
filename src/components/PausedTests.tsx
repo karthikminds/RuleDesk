@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { isDailyTitle } from '@/lib/dailyQuiz';
+import { isMostAskedTitle } from '@/lib/mostAsked';
 import { createClient } from '@/lib/supabase/client';
 import Icon from '@/components/Icon';
 
@@ -23,7 +24,7 @@ function matches(t: PausedTest, m?: PausedMatch) {
   if ('paperSlug' in m) return t.paper_slug === m.paperSlug;
   if ('topicSet' in m) return t.topic_set === m.topicSet;
   if ('title' in m) return t.title === m.title;
-  if ('custom' in m) return t.custom && !isDailyTitle(t.title);
+  if ('custom' in m) return t.custom && !isDailyTitle(t.title) && !isMostAskedTitle(t.title);
   return t.kind === 'revision';
 }
 

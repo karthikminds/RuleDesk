@@ -40,7 +40,8 @@
         }
       ],
       "expo-font",
-      "expo-updates"
+      "expo-updates",
+      "./plugins/blueDialogs"
     ],
     "runtimeVersion": {
       "policy": "appVersion"

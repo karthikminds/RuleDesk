@@ -26,7 +26,7 @@ jobs:
           cd mobile
           keytool -genkeypair -keystore /tmp/k.jks -alias upload -storepass goodpass1 -keypass goodpass1 -dname CN=test -keyalg RSA -validity 100 2>/dev/null
           keytool -genkeypair -keystore /tmp/k2.jks -alias other -storepass goodpass1 -keypass goodpass1 -dname CN=test2 -keyalg RSA -validity 100 2>/dev/null
-          export KEYSTORE_FILE=/tmp/k.jks
+          rm -f scripts/app-key.sha256; export KEYSTORE_FILE=/tmp/k.jks
           KEYSTORE_PASSWORD=goodpass1 ./scripts/sign-apk.sh /tmp/a/real.apk /tmp/s1.apk | tee /tmp/a/sign.txt
           sed -n 's/^.*key: //p' /tmp/a/sign.txt > scripts/app-key.sha256
           KEYSTORE_PASSWORD=goodpass1 ./scripts/sign-apk.sh /tmp/a/real.apk /tmp/s2.apk >> /tmp/a/sign.txt

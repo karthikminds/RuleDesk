@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { isDailyTitle } from '../lib/dailyQuiz';
+import { isMostAskedTitle } from '../lib/mostAsked';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { isChapterTitle } from '../lib/types';
@@ -17,15 +18,16 @@ export type PausedTest = {
 };
 
 /** Which paused tests a test's start card should offer. */
-export type PausedMatch = { paperSlug: string } | { topicSet: string } | { mock: true } | { chapter: string } | { daily: string } | { revision: true };
+export type PausedMatch = { paperSlug: string } | { topicSet: string } | { mock: true } | { chapter: string } | { daily: string } | { asked: string } | { revision: true };
 
 function matches(t: PausedTest, m?: PausedMatch) {
   if (!m) return true;
   if ('paperSlug' in m) return t.paper_slug === m.paperSlug;
   if ('topicSet' in m) return t.topic_set === m.topicSet;
-  if ('mock' in m) return t.custom && !isChapterTitle(t.title) && !isDailyTitle(t.title);
+  if ('mock' in m) return t.custom && !isChapterTitle(t.title) && !isDailyTitle(t.title) && !isMostAskedTitle(t.title);
   if ('chapter' in m) return t.custom && t.title === m.chapter;
   if ('daily' in m) return t.custom && t.title === m.daily;
+  if ('asked' in m) return t.custom && t.title === m.asked;
   return t.kind === 'revision';
 }
 

@@ -6,6 +6,7 @@ import { ResultList, RuleBox, optionsOf } from '../components/AnswerCard';
 import { Button, Card, Chip, Empty, Icon, Loading, Notice, Tag, s, type IconName } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { DAILY_QUESTIONS, dailyTitle, isDailyTitle, type DailyHome } from '../lib/dailyQuiz';
+import { isMostAskedTitle } from '../lib/mostAsked';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { EXAM_MODELS, modelCounts, modelTotal } from '../lib/mockTests';
@@ -14,11 +15,11 @@ import { DailyInvite } from '../components/DailyInvite';
 import { DailyResult } from '../components/DailyResult';
 import { PausedTests, type PausedMatch } from '../components/PausedTests';
 
-type Kind = 'paper' | 'topic' | 'revision' | 'mock' | 'chapter' | 'daily';
+type Kind = 'paper' | 'topic' | 'revision' | 'mock' | 'chapter' | 'daily' | 'asked';
 type Mode = 'exam' | 'practice';
 type Params = {
   kind?: Kind; slug?: string; set?: string; title?: string; mode?: string; count?: string; topic?: string; model?: string;
-  /** A Daily quiz: set, its date and minutes, and 'ranked' (can still go on today's top 10), 'again' or 'old'. */
+  /** A Most asked test: set = 'gfr' or a rule's key. A Daily quiz: set, its date and minutes, and 'ranked' (can still go on today's top 10), 'again' or 'old'. */
   date?: string; mins?: string; day?: string;
   /** Resume a paused test: resume = 'attempt' | 'revision', id = its id. */
   resume?: string; id?: string;
@@ -49,6 +50,8 @@ const START_ERRORS: Record<string, string> = {
   CUSTOM_TESTS_OFF: 'Mock tests are not open yet.',
   NO_QUESTIONS: 'There are no questions on these topics yet.',
   DAILY_QUIZ_OFF: 'The Daily quiz is not open yet.',
+  MOST_ASKED_OFF: 'Most asked tests are not open yet.',
+  RULE_NOT_FOUND: 'This rule could not be found.',
   NOT_OPEN_YET: 'This quiz is not open yet. It opens at midnight on its own day.',
   NOT_SIGNED_IN: 'Your session ended. Please log in again.',
   CHAPTER_NOT_FOUND: 'This chapter could not be found.',
@@ -66,7 +69,7 @@ const mmss = (sec: number) => {
 export default function TestScreen() {
   const p = useLocalSearchParams<Params>();
   const resumeKind = p.resume === 'attempt' || p.resume === 'revision' ? p.resume : null;
-  const [kind, setKind] = useState<Kind>(p.kind && ['topic', 'revision', 'mock', 'chapter', 'daily'].includes(p.kind) ? p.kind : 'paper');
+  const [kind, setKind] = useState<Kind>(p.kind && ['topic', 'revision', 'mock', 'chapter', 'daily', 'asked'].includes(p.kind) ? p.kind : 'paper');
   const model = kind === 'mock' ? EXAM_MODELS.find((m) => m.code === p.model) : undefined;
   const insets = useSafeAreaInsets();
   const { session, ready } = useAuth();
@@ -130,7 +133,7 @@ export default function TestScreen() {
           setLoaded(true);
           return;
         }
-        setKind(r.paper_slug ? 'paper' : r.topic_set ? 'topic' : r.custom ? (isDailyTitle(r.title) ? 'daily' : isChapterTitle(r.title) ? 'chapter' : 'mock') : r.kind === 'revision' ? 'revision' : 'paper');
+        setKind(r.paper_slug ? 'paper' : r.topic_set ? 'topic' : r.custom ? (isDailyTitle(r.title) ? 'daily' : isMostAskedTitle(r.title) ? 'asked' : isChapterTitle(r.title) ? 'chapter' : 'mock') : r.kind === 'revision' ? 'revision' : 'paper');
         setTitle(r.title);
         setPaperId(r.paper_id);
         setQuestions(r.questions);
@@ -201,6 +204,12 @@ export default function TestScreen() {
         setTitle(dailyTitle(daily.date));
         setPlanned(DAILY_QUESTIONS);
         setMinutes(Number(p.mins) || 20);
+      } else if (kind === 'asked') {
+        const { data, error } = await supabase.rpc('most_asked_test_info', { p_key: p.set ?? '' });
+        const info = data as { title: string; questions: number } | null;
+        if (error) setSetupError('Could not load this test. Check your internet and try again.');
+        else if (!info?.questions) setSetupError('This test could not be found.');
+        else { setTitle(info.title); setPlanned(info.questions); setMinutes(info.questions); }
       } else if (kind === 'mock') {
         if (!model) { setSetupError('This mock test could not be found.'); setLoaded(true); return; }
         setTitle(model.title);
@@ -391,6 +400,8 @@ export default function TestScreen() {
           ? await supabase.rpc('start_chapter_test', { p_slug: p.slug, p_count: planned, p_mode: chosen })
         : kind === 'daily'
           ? await supabase.rpc('start_daily_quiz', { p_set: daily?.set, p_mode: chosen })
+        : kind === 'asked'
+          ? await supabase.rpc('start_most_asked_test', { p_key: p.set, p_mode: chosen })
           : await supabase.rpc('start_topic_test', { p_set: p.set, p_mode: chosen });
     setStarting(false);
     if (error) {
@@ -410,7 +421,7 @@ export default function TestScreen() {
       topic_code: r.topic_code, difficulty: r.difficulty,
     })));
     setIndex(0);
-    const mins = kind === 'revision' || kind === 'chapter' ? picked.length : minutes;
+    const mins = kind === 'revision' || kind === 'chapter' || kind === 'asked' ? picked.length : minutes;
     setPlanned(picked.length);
     setMinutes(mins);
     setRanked(Boolean(picked[0].ranked));
@@ -471,8 +482,9 @@ export default function TestScreen() {
       : kind === 'mock' ? { mock: true }
       : kind === 'chapter' ? { chapter: title }
       : kind === 'daily' ? { daily: title }
+      : kind === 'asked' ? { asked: title }
       : kind === 'revision' ? { revision: true } : undefined;
-    const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : kind === 'mock' ? 'Mock test' : kind === 'chapter' ? 'Chapter practice' : kind === 'daily' ? 'Daily quiz' : 'Practice test';
+    const label = kind === 'revision' ? 'Revision test' : kind === 'topic' ? 'Topic test' : kind === 'mock' ? 'Mock test' : kind === 'chapter' ? 'Chapter practice' : kind === 'daily' ? 'Daily quiz' : kind === 'asked' ? 'Most asked' : 'Practice test';
     const facts: [string, string, IconName][] = [
       ['Questions', String(planned), 'list'],
       ['Exam minutes', String(minutes), 'time'],
@@ -512,7 +524,7 @@ export default function TestScreen() {
             </Card>
             <Card style={{ backgroundColor: C.bg }}>
               <Text style={s.h3}>Exam mode</Text>
-              <Text style={[s.muted, { marginTop: 4 }]}>{kind === 'revision' || kind === 'daily' ? `Timed: ${minutes} minutes.` : `Timed like the real exam: ${minutes} minutes.`} It submits itself when time runs out. Answers come after you submit.</Text>
+              <Text style={[s.muted, { marginTop: 4 }]}>{kind === 'revision' || kind === 'daily' || kind === 'asked' ? `Timed: ${minutes} minutes.` : `Timed like the real exam: ${minutes} minutes.`} It submits itself when time runs out. Answers come after you submit.</Text>
               <Button title="Start exam" kind="outline" busy={starting && mode === 'exam'} disabled={starting} style={{ marginTop: 10 }} onPress={() => start('exam')} />
             </Card>
           </View>

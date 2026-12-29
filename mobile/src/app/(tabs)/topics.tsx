@@ -1,11 +1,13 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
-import { Button, Card, Icon, Notice, SectionTitle, Tag, s } from '../../components/ui';
+import MostAsked from '../../components/MostAsked';
+import { Button, Card, Icon, Loading, Notice, SectionTitle, Tag, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { isFresh, readCache, writeCache } from '../../lib/cache';
+import { useMostAsked } from '../../lib/mostAsked';
 import { rpcFlag, supabase } from '../../lib/supabase';
-import { C, fmt } from '../../lib/theme';
+import { C, SOFT, fmt } from '../../lib/theme';
 import { EXAM_MODELS, modelTotal } from '../../lib/mockTests';
 import { chapterLabel, type Chapter, type TopicSet } from '../../lib/types';
 
@@ -31,6 +33,9 @@ export default function Topics() {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [visible, setVisible] = useState(true);
   const [mocksOn, setMocksOn] = useState(false);
+  /** Whether Most asked is open to this person, and which half of the screen is showing. */
+  const [askedOn, setAskedOn] = useState(false);
+  const [half, setHalf] = useState<'tests' | 'asked'>('tests');
   const [cfg, setCfg] = useState({ questions: 25, minutes: 25 });
   const [openSet, setOpenSet] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -43,18 +48,20 @@ export default function Topics() {
   useEffect(() => {
     if (params.to !== 'mock') return;
     follow.current = Date.now() + (mockY.current === null ? 20_000 : 1_500);
+    setHalf('tests');
     setHits(null);
     setQ('');
     toMocks();
   }, [params.to, params.at]);
 
   type Saved = {
-    visible: boolean; mocksOn: boolean; sets: TopicSet[]; counts: [string, number][];
+    visible: boolean; mocksOn: boolean; askedOn?: boolean; sets: TopicSet[]; counts: [string, number][];
     cfg: { questions: number; minutes: number }; chapters: Chapter[];
   };
   const show = (d: Saved) => {
     setVisible(d.visible);
     setMocksOn(d.mocksOn);
+    setAskedOn(Boolean(d.askedOn));
     setSets(d.sets);
     setCounts(new Map(d.counts));
     setCfg(d.cfg);
@@ -70,9 +77,10 @@ export default function Topics() {
   /** Topic lists change rarely, so they are refreshed at most every 5 minutes (or on pull-down). */
   const load = useCallback(async (force = false) => {
     if (!force && isFresh('topics', 300_000)) return;
-    const [vis, mocks, { data: setRows }, { data: c }, { data: conf }, { data: ch }] = await Promise.all([
+    const [vis, mocks, asked, { data: setRows }, { data: c }, { data: conf }, { data: ch }] = await Promise.all([
       rpcFlag('topic_tests_visible'),
       rpcFlag('custom_tests_visible'),
+      rpcFlag('most_asked_visible'),
       supabase.from('topic_sets').select('code,slug,title,description,sort_order,topic_codes').order('sort_order'),
       supabase.rpc('topic_set_counts'),
       supabase.rpc('topic_test_config'),
@@ -84,6 +92,7 @@ export default function Topics() {
     const d: Saved = {
       visible: vis,
       mocksOn: mocks,
+      askedOn: asked,
       sets: (setRows ?? []) as TopicSet[],
       counts: ((c ?? []) as { code: string; questions: number }[]).map((r) => [r.code, Number(r.questions)]),
       cfg: { questions: Number(row?.questions ?? 25) || 25, minutes: Number(row?.minutes ?? 25) || 25 },
@@ -131,6 +140,20 @@ export default function Topics() {
     );
   };
 
+  const switcher = askedOn && (
+    <View style={{ ...SOFT, borderRadius: 999, backgroundColor: C.surface, flexDirection: 'row', padding: 3, marginBottom: 14 }}>
+      {([['tests', 'Topic tests'], ['asked', 'Most asked']] as const).map(([k, label]) => (
+        <Pressable key={k} onPress={() => { follow.current = 0; setHalf(k); scroll.current?.scrollTo({ y: 0, animated: false }); }}
+          accessibilityRole="tab" accessibilityState={{ selected: half === k }}
+          style={{ flex: 1, minHeight: 42, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: half === k ? C.brand : 'transparent' }}>
+          <Text style={{ fontSize: 15, fontWeight: '700', color: half === k ? '#fff' : C.muted }}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  if (askedOn && half === 'asked') return <Asked top={switcher} />;
+
   return (
     <ScrollView
       ref={scroll}
@@ -140,6 +163,7 @@ export default function Topics() {
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(true); setRefreshing(false); }} colors={[C.brand]} />}
     >
+      {switcher}
       <Card>
         <Text style={s.h3}>Search a rule or concept</Text>
         <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderRadius: 999, borderWidth: 1, borderColor: C.line, paddingHorizontal: 13 }}>
@@ -258,6 +282,20 @@ export default function Topics() {
           {!offline && !visible && sets.length === 0 && chapters.length === 0 && <Notice text="Topics are loading. Pull down to refresh." tone="brand" />}
         </>
       )}
+    </ScrollView>
+  );
+}
+
+/** The Most asked half of the screen, with the switch on top. */
+function Asked({ top }: { top: ReactNode }) {
+  const { data, failed, load } = useMostAsked();
+  const [refreshing, setRefreshing] = useState(false);
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(true); setRefreshing(false); }} colors={[C.brand]} />}>
+      {top}
+      {failed && <Notice tone={data ? 'warn' : 'bad'} text={data ? 'Could not refresh. Showing the last copy.' : 'Could not load the list. Check your internet and pull down to try again.'} />}
+      {data ? <MostAsked data={data} /> : failed ? null : <Loading />}
     </ScrollView>
   );
 }

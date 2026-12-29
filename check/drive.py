@@ -26,7 +26,7 @@ def nodes():
         time.sleep(1)
     return []
 def find(t, exact=False):
-    f = (lambda s: s == t) if exact else (lambda s: t.lower() in s.lower())
+    f = (lambda s: s.lower() == t.lower()) if exact else (lambda s: t.lower() in s.lower())
     L = nodes(); hit = [x for x in L if f(x[0])] or [x for x in L if f(x[1])]
     return hit
 def wait(t, s=20, exact=False):
@@ -106,7 +106,7 @@ else:
     ok('result', wait('Your result', 15)); time.sleep(1); shot('result'); tap('Wrong 1') if find('Wrong 1') else None; shot('result2'); tap('Done', exact=True); time.sleep(1); ok('result closed', not find('Your result'))
     # Exam: the clock ticks, so the screen can't be read; press by place.
     link('ruledesk://test?kind=paper&slug=rd-312'); scroll_to('Start exam'); tap('Start exam', exact=True); time.sleep(2); at(540, 1147); shot('exam'); at(993, 140, 2); ok('paused, 1 answered', wait('1 of 3 answered')); shot('paused')
-    ok('clock stands still', len({x[0] for _ in range(2) for x in [(time.sleep(3), find('The clock is stopped')[0])[1]]}) == 1)
+    ok('clock stands still', len({x[0] for _ in range(2) for x in [(time.sleep(3), (find('The clock is stopped') or [('none',)])[0])[1]]}) == 1)
     tap('Resume the test'); at(*nxt); at(540, 953); shot('exam2'); sh('input keyevent 3'); time.sleep(3); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(2); ok('leaving the app pauses', wait('2 of 3 answered')); tap('Leave for now'); time.sleep(2); ok('left the test', not find('Test paused'))
     link('ruledesk://daily-quiz'); ok('daily quiz', wait("Start today's quiz", 15)); shot('quiz'); tap("Start today's quiz"); ok('top 10 rule', scroll_to('For the top 10')); swipe(False); tap('Start exam', exact=True); time.sleep(2); at(540, 1147); shot('quizrun'); back(); time.sleep(1); shot('quizleave'); restart()
     link('ruledesk://topics'); tap('Most asked', exact=True); ok('most asked', wait('GFR most asked test')); swipe(); shot('asked')

@@ -1,0 +1,20 @@
+200 download
+302 file https://github.com/karthikminds/ruledesk/releases/download/app-v2.3.0/RuleDesk-2.3.0.apk
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+X-Frame-Options: SAMEORIGIN
+Content-Security-Policy: frame-ancestors 'self'
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+x-nextjs-cache: HIT
+cache-control: public, max-age=300, s-maxage=600
+content-type: application/json
+Date: Tue, 29 Dec 2026 12:00:22 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"version":"2.3.0","oldest":null}
+https://ruledesk.in/download
+2

@@ -80,6 +80,7 @@ const START_ERRORS: Record<string, string> = {
   DAILY_QUIZ_OFF: 'The Daily quiz is not open yet.',
   MOST_ASKED_OFF: 'Most asked tests are not open yet.',
   RULE_NOT_FOUND: 'This rule could not be found.',
+  CHAPTER_NOT_FOUND: 'This chapter could not be found.',
   NOT_OPEN_YET: 'This quiz is not open yet. It opens at midnight on its own day.',
   NOT_SIGNED_IN: 'Your session expired. Please log in again.',
   NOTHING_TO_REVISE: 'There is nothing to revise in this mode yet. Take a test first, or pick another mode.',
@@ -93,6 +94,13 @@ export type CustomSpec = { title: string; counts: Record<string, number> };
  * Pause and carries on running when the student comes back to it.
  */
 export type DailySpec = { set: number; date: string; today: boolean; ranked: boolean };
+
+/**
+ * A chapter test: `count` questions drawn from the chapter's own questions and
+ * the exam questions of that chapter (`total` in all), new ones first. `sizes`
+ * are the other lengths offered on the start screen, as links with ?n=.
+ */
+export type ChapterSpec = { slug: string; count: number; total: number; sizes: number[] };
 
 export type RevisionSpec = { mode: 'mistakes' | 'weak' | 'mixed' | 'saved'; count: number; topic?: string | null };
 
@@ -116,10 +124,11 @@ const SAVE_EVERY_MS = 20_000;
  * pass revision; the questions come from the student's own mistakes, weak
  * topics or saved questions. For a Daily quiz, pass daily; everyone gets the
  * same questions that day. For a Most asked test, pass asked: 'gfr' or a rule's key.
+ * For a chapter test, pass chapter.
  */
 export default function PracticeRunner({
   paperId, paperTitle, slug, minutes, questions: givenQuestions,
-  topicSet, plannedCount, backHref, backLabel, revision, custom, daily, asked, resume,
+  topicSet, plannedCount, backHref, backLabel, revision, custom, daily, asked, chapter, resume,
 }: {
   paperId?: string; paperTitle: string; slug?: string;
   minutes: number; questions: TestQuestion[];
@@ -129,10 +138,13 @@ export default function PracticeRunner({
   custom?: CustomSpec;
   daily?: DailySpec;
   asked?: string;
+  chapter?: ChapterSpec;
   resume?: ResumeData;
 }) {
   // A resumed test that is not a paper was drawn at random when it started.
-  const drawn = Boolean(topicSet || revision || custom || daily || asked || (resume && !slug));
+  const drawn = Boolean(topicSet || revision || custom || daily || asked || chapter || (resume && !slug));
+  /** These tests are timed at one minute a question. */
+  const perQuestion = Boolean(revision || asked || chapter);
   const back = backHref ?? `/paper/${slug}`;
   const backText = backLabel ?? 'Back to paper';
   const feedbackFrom = drawn ? back : `/paper/${slug}/practice`;
@@ -315,6 +327,8 @@ export default function PracticeRunner({
           ? await supabase.rpc('start_daily_quiz', { p_set: daily.set, p_mode: chosen })
         : asked
           ? await supabase.rpc('start_most_asked_test', { p_key: asked, p_mode: chosen })
+        : chapter
+          ? await supabase.rpc('start_chapter_test', { p_slug: chapter.slug, p_count: chapter.count, p_mode: chosen })
         : custom
           ? await supabase.rpc('start_custom_test', { p_title: custom.title, p_counts: custom.counts, p_mode: chosen })
           : await supabase.rpc('start_topic_test', { p_set: topicSet, p_mode: chosen });
@@ -326,7 +340,7 @@ export default function PracticeRunner({
       }
       const picked = (rows ?? []) as TopicRow[];
       if (picked.length === 0) {
-        setStartError(revision ? START_ERRORS.NOTHING_TO_REVISE : custom || daily || asked ? START_ERRORS.NO_QUESTIONS : 'There are no questions on this topic yet.');
+        setStartError(revision ? START_ERRORS.NOTHING_TO_REVISE : custom || daily || asked || chapter ? START_ERRORS.NO_QUESTIONS : 'There are no questions on this topic yet.');
         setStarting(false);
         return;
       }
@@ -336,10 +350,10 @@ export default function PracticeRunner({
         topic_code: r.topic_code, difficulty: r.difficulty,
       })));
       setIndex(0);
-      // Revision and Most asked tests get a minute a question for the questions actually drawn.
-      setLeft(picked[0].seconds_left ?? (revision || asked ? picked.length : minutes) * 60);
+      // Revision, Most asked and chapter tests get a minute a question for the questions actually drawn.
+      setLeft(picked[0].seconds_left ?? (perQuestion ? picked.length : minutes) * 60);
       setRanked(Boolean(picked[0].ranked));
-      setLimit((revision || asked ? picked.length : minutes) * 60);
+      setLimit((perQuestion ? picked.length : minutes) * 60);
       elapsedRef.current = 0;
       setAttemptId(picked[0].attempt_id ?? picked[0].session_id ?? null);
       setStarting(false);
@@ -391,12 +405,12 @@ export default function PracticeRunner({
   if (!attemptId) {
     const count = drawn ? (plannedCount ?? questions.length) : questions.length;
     const pausedMatch: PausedMatch | undefined = slug && !drawn ? { paperSlug: slug }
-      : topicSet ? { topicSet } : daily || asked ? { title: paperTitle } : custom ? { custom: true } : revision ? { revision: true } : undefined;
+      : topicSet ? { topicSet } : daily || asked || chapter ? { title: paperTitle } : custom ? { custom: true } : revision ? { revision: true } : undefined;
     return (
       <div className="bg-gradient-to-b from-brand-soft to-bg">
         <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
           <div className="card p-6 sm:p-8">
-            <span className="tag tag-brand">{revision ? 'Revision test' : daily ? 'Daily quiz' : asked ? 'Most asked' : custom ? 'Mock test' : topicSet ? 'Topic-wise test' : 'Practice test'}</span>
+            <span className="tag tag-brand">{revision ? 'Revision test' : daily ? 'Daily quiz' : asked ? 'Most asked' : chapter ? 'Chapter test' : custom ? 'Mock test' : topicSet ? 'Topic-wise test' : 'Practice test'}</span>
             <h1 className="mt-3 text-2xl sm:text-3xl">{paperTitle}</h1>
             {pausedMatch && (
               <PausedTests match={pausedMatch} heading="Carry on where you paused" className="mt-5" />
@@ -412,6 +426,23 @@ export default function PracticeRunner({
                 </div>
               ))}
             </dl>
+            {chapter && chapter.sizes.length > 1 && (
+              <div className="mt-6">
+                <h2 className="text-base">How many questions?</h2>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {chapter.sizes.map((n) => (
+                    <Link key={n} href={`/paper/${chapter.slug}/practice?n=${n}`} replace scroll={false}
+                      aria-current={n === chapter.count ? 'true' : undefined}
+                      className={`btn btn-sm ${n === chapter.count ? 'btn-primary' : 'btn-outline'}`}>
+                      {n === chapter.total ? `All ${n}` : n}
+                    </Link>
+                  ))}
+                </div>
+                <p className="mt-2 text-sm text-muted">
+                  Picked from {chapter.total.toLocaleString('en-IN')} questions of this chapter. Questions you have not answered yet come first.
+                </p>
+              </div>
+            )}
             <h2 className="mt-6 text-base">How do you want to take it?</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {([
@@ -420,7 +451,7 @@ export default function PracticeRunner({
                   'No clock. Your first pick for each question counts.',
                 ], 'Start practice'],
                 ['exam', 'Exam mode', 'clock', [
-                  revision || asked ? `Timed: ${minutes} minutes, one minute a question.` : daily ? `Timed: ${minutes} minutes for ${count} questions.` : `Timed like the real exam: ${minutes} minutes.`,
+                  perQuestion ? `Timed: ${minutes} minutes, one minute a question.` : daily ? `Timed: ${minutes} minutes for ${count} questions.` : `Timed like the real exam: ${minutes} minutes.`,
                   'It submits itself when time runs out. Answers and explanations come after you submit.',
                 ], 'Start exam'],
               ] as const).map(([value, title, icon, lines, cta]) => (

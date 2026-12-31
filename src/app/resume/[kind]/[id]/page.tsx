@@ -57,6 +57,7 @@ export default async function ResumePage({
     : t.topic_set ? { href: '/concepts#topic-tests', label: 'All topics' }
     : daily ? { href: DAILY_PATH, label: 'Daily quiz' }
     : t.custom && isMostAskedTitle(t.title) ? { href: MOST_ASKED_PATH, label: 'Most asked' }
+    : t.custom && /^Chapter \d+\b/.test(t.title) ? { href: '/concepts', label: 'Chapter practice' }
     : t.custom ? { href: '/custom-test', label: 'Mock tests' }
     : t.kind === 'revision' ? { href: '/dashboard#revision', label: 'Back to revision' }
     : { href: '/dashboard', label: 'My dashboard' };

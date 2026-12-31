@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { anonClient, publicCached } from '@/lib/publicCache';
 import { currentUser } from '@/lib/currentUser';
 import { navFlags, hasSessionCookie } from '@/lib/navFlags';
-import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
+import { chapterInfo, isChapterCode, type ChapterInfo } from '@/lib/chapters';
 import { PAPER_TYPE_LABEL, FOCUS_LABEL, type Paper } from '@/lib/types';
 import Icon from '@/components/Icon';
 import ShareButtons from '@/components/ShareButtons';
@@ -20,6 +20,8 @@ type PaperPublic = {
   paper: Paper;
   questionCount: number;
   answerCount: number;
+  /** Set for a chapter: how many questions are its own and how many came in exams. */
+  chapter: ChapterInfo | null;
   siblings: Sibling[];
   quotaTotal: number;
 };
@@ -47,7 +49,7 @@ async function loadPaper(db: SupabaseClient, slug: string): Promise<PaperPublic 
   // asking for them makes Postgres refuse the whole query. A descriptive paper
   // answers in prose, so count its written answers instead; the same rule
   // applies there.
-  const [qc, ac, sib, quota] = await Promise.all([
+  const [qc, ac, sib, quota, chapter] = await Promise.all([
     paper.paper_type === 'objective'
       ? db.from('questions').select('id', { count: 'exact', head: true }).eq('paper_id', paper.id)
       : Promise.resolve({ count: 0, error: null }),
@@ -62,12 +64,14 @@ async function loadPaper(db: SupabaseClient, slug: string): Promise<PaperPublic 
       .order('exam_year', { ascending: false })
       .limit(4),
     db.from('app_settings').select('value').eq('key', 'free_paper_quota').maybeSingle(),
+    isChapterCode(paper.code) ? chapterInfo(db, paper.slug) : Promise.resolve(null),
   ]);
   if (qc.error || ac.error || sib.error) throw new Error('paper details not read');
   return {
     paper,
-    questionCount: qc.count ?? 0,
+    questionCount: chapter ? chapter.own + chapter.exam : qc.count ?? 0,
     answerCount: ac.count ?? 0,
+    chapter,
     siblings: (sib.data ?? []) as Sibling[],
     quotaTotal: Number(quota.data?.value ?? 3),
   };
@@ -112,7 +116,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { paper } = data;
   const title = paper.title || paper.post;
   // Chapter sets are not from one exam, so they carry no exam date.
-  const isChapter = paper.code.startsWith(CHAPTER_CODE_LIKE.replace('%', ''));
+  const isChapter = isChapterCode(paper.code);
   const description = paperShareDescription(
     shared(data), isChapter ? null : paper.exam_date_text ?? String(paper.exam_year));
   // openGraph is what WhatsApp and Telegram show under a shared link.
@@ -132,9 +136,9 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   const { slug } = await params;
   const [data, user, flags] = await Promise.all([paperData(slug), currentUser(), navFlags()]);
   if (!data) notFound();
-  const { paper, siblings, quotaTotal } = data;
+  const { paper, siblings, quotaTotal, chapter } = data;
   // Chapter practice papers are listed on the Concepts page, not in the papers library.
-  const isChapter = paper.code.startsWith(CHAPTER_CODE_LIKE.replace('%', ''));
+  const isChapter = isChapterCode(paper.code);
   const openAccess = flags.openAccess;
 
   // What only this visitor has: papers already opened, a Pass, papers used.
@@ -170,7 +174,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   const facts: [string, string][] = [
     ['Paper type', PAPER_TYPE_LABEL[paper.paper_type]],
     ...(count > 0 ? [['Questions', String(count)] as [string, string]] : []),
-    ...(paper.duration_min ? [['Duration', `${paper.duration_min} min`] as [string, string]] : []),
+    ...(paper.duration_min && !isChapter ? [['Duration', `${paper.duration_min} min`] as [string, string]] : []),
     ['Exam', paper.exam_date_text ?? String(paper.exam_year)],
     ['Posts', FOCUS_LABEL[paper.focus]],
   ];
@@ -270,11 +274,16 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
               {questionCount > 0 ? (
                 <>
                   <p className="text-muted mt-1.5">
-                    Take the full {isChapter ? 'chapter' : 'paper'} in Practice mode, with the answer and explanation as soon as
+                    Take {isChapter ? 'a test on this chapter' : 'the full paper'} in Practice mode, with the answer and explanation as soon as
                     you pick an option, or in Exam mode, timed, with your score and the answers when you submit.
                   </p>
                   <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 text-sm text-ink-2">
-                    {tick(`${questionCount} questions from the actual paper${paper.duration_min ? `, ${paper.duration_min} minutes` : ''}`)}
+                    {isChapter
+                      ? tick(chapter && chapter.exam > 0
+                        ? `${chapter.exam.toLocaleString('en-IN')} questions that came in real exams and ${chapter.own.toLocaleString('en-IN')} practice questions`
+                        : `${questionCount} practice questions`)
+                      : tick(`${questionCount} questions from the actual paper${paper.duration_min ? `, ${paper.duration_min} minutes` : ''}`)}
+                    {isChapter && questionCount > 25 && tick('Pick how many questions to take; new ones come first')}
                     {paper.has_answer_key && tick('Answers checked against the official key')}
                     {tick('Rule position with the answers')}
                     {tick('Question palette and mark for review')}

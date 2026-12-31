@@ -161,7 +161,8 @@ export default async function ConceptsPage({
           <p className="text-sm text-muted mt-1 max-w-3xl">
             Each topic test draws {topic.questions} random questions on one subject from published papers.
             Choose Practice mode to see each answer as you go, or Exam mode for {topic.minutes} minutes on the clock.
-            Where a topic has chapters, they are listed on its card for chapter-by-chapter practice.
+            Where a topic has chapters, they are listed on its card for chapter-by-chapter practice, with the
+            questions on that chapter that came in real exams.
           </p>
           <TopicTestSections
             sets={topic.sets} counts={topic.counts} chapters={setChapters}

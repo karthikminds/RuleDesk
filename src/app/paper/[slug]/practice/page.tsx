@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { chapterInfo, chapterSizes, chapterTestTitle, isChapterCode } from '@/lib/chapters';
 import PracticeRunner, { type TestQuestion } from './PracticeRunner';
 
 export const metadata = { title: 'Practice test' };
 
 export default async function PracticePage({
-  params,
-}: { params: Promise<{ slug: string }> }) {
+  params, searchParams,
+}: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { slug } = await params;
   const supabase = await createClient();
 
@@ -18,7 +19,7 @@ export default async function PracticePage({
 
   const { data: paper } = await supabase
     .from('papers')
-    .select('id,title,slug,paper_type,duration_min,access')
+    .select('id,code,title,slug,paper_type,duration_min,access')
     .eq('slug', slug)
     .maybeSingle();
 
@@ -26,6 +27,31 @@ export default async function PracticePage({
 
   const { data: canOpen } = await supabase.rpc('can_open_paper', { p_paper: paper.id });
   if (!canOpen) redirect(`/paper/${slug}`);
+
+  // A chapter test is drawn when it starts: the chapter's own questions and the
+  // exam questions of that chapter, the ones not answered yet first.
+  if (isChapterCode(paper.code)) {
+    const info = await chapterInfo(supabase, slug);
+    const total = info ? info.own + info.exam : 0;
+    if (total > 0) {
+      const sizes = chapterSizes(total);
+      const raw = (await searchParams).n;
+      const asked = Number(Array.isArray(raw) ? raw[0] : raw);
+      const count = sizes.includes(asked) ? asked : sizes[0];
+      return (
+        <PracticeRunner
+          key={count}
+          paperTitle={chapterTestTitle(paper.title)}
+          chapter={{ slug, count, total, sizes }}
+          plannedCount={count}
+          minutes={count}
+          questions={[]}
+          backHref={`/paper/${slug}`}
+          backLabel="Back to the chapter"
+        />
+      );
+    }
+  }
 
   // `correct` is not granted to this role, so it cannot be requested here.
   const { data: rows } = await supabase

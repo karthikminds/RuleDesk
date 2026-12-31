@@ -240,7 +240,12 @@ export default function Topics() {
                         <Button title={open ? 'Hide chapters' : 'Chapters'} kind="ghost" style={{ flex: 1 }} onPress={() => setOpenSet(open ? null : t.code)} />
                       )}
                     </View>
-                    {open && <View style={{ marginTop: 10 }}>{chs.map(chapterRow)}</View>}
+                    {open && (
+                      <View style={{ marginTop: 10 }}>
+                        <Text style={[s.muted, { fontSize: 13, marginBottom: 6 }]}>With the questions that came in real exams.</Text>
+                        {chs.map(chapterRow)}
+                      </View>
+                    )}
                   </Card>
                 );
               })}

@@ -18,6 +18,8 @@ const KNOWN: Record<string, string> = {
   'KVS and NVS': 'KVS',
   'NESTS (EMRS)': 'NESTS',
   'IIT (ISM) Dhanbad': 'IIT',
+  'C-DAC': 'C-DAC',
+  'C-DOT': 'C-DOT',
 };
 
 /** Families of names that share one short form. */

@@ -7,6 +7,7 @@ import { DailyQuizBand } from '../../components/DailyQuizBand';
 import { HomePaperRow, VacancyRow } from '../../components/NeatList';
 import { GoalSheet, StudyTop, type Dash } from '../../components/StudyTop';
 import { Button, Icon, Logo, Notice, s } from '../../components/ui';
+import { allRows } from '../../lib/allRows';
 import { useAuth } from '../../lib/auth';
 import { isFresh, readCache, writeCache } from '../../lib/cache';
 import { EXAM_MODELS } from '../../lib/mockTests';
@@ -82,10 +83,10 @@ export default function Home() {
   /** Papers list and totals: the same for everyone, so refreshed at most every 5 minutes. */
   const loadPublic = useCallback(async (force: boolean) => {
     if (!force && isFresh(KEEP, 300_000)) return;
-    const { data, error } = await supabase.from('papers')
+    const { data, error } = await allRows<unknown>((from, to) => supabase.from('papers')
       .select('slug,title,post,exam_year,org_id,organisations(name,slug)')
       .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
-      .order('created_at', { ascending: false }).order('code').range(0, 9999);
+      .order('created_at', { ascending: false }).order('code').range(from, to));
     setOffline(Boolean(error));
     if (error || !data) return;
     const all = data as unknown as {

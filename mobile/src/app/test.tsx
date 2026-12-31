@@ -509,7 +509,7 @@ export default function TestScreen() {
             <View style={{ marginTop: 16 }}>
               <Text style={[s.h3, { fontSize: 15 }]}>How many questions?</Text>
               <View style={[s.row, { marginTop: 8, flexWrap: 'wrap' }]}>
-                {[25, 50, 100].filter((n) => n < chapterSize).concat(chapterSize).map((n) => (
+                {[25, 50, 100].filter((n) => n < chapterSize).concat(chapterSize <= 300 ? chapterSize : 200).map((n) => (
                   <Chip key={n} label={n === chapterSize ? `All ${n}` : String(n)} on={planned === n} onPress={() => { setPlanned(n); setMinutes(n); }} />
                 ))}
               </View>

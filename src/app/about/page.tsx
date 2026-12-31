@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Blank, PolicyShell, PreviewBanner, Section } from '@/components/Policy';
+import { allRows } from '@/lib/allRows';
 import { createClient } from '@/lib/supabase/server';
 import { OWNER, infoPageAccess, infoPagesPublished } from '@/lib/siteInfo';
 
@@ -19,8 +20,9 @@ export default async function AboutPage() {
   const access = await infoPageAccess(supabase);
   if (access === 'hidden') notFound();
 
-  const { data } = await supabase.from('papers').select('org_id,paper_type,question_count').eq('status', 'published').range(0, 9999);
-  const rows = (data ?? []) as { org_id: string; paper_type: string; question_count: number | null }[];
+  const { data } = await allRows<{ org_id: string; paper_type: string; question_count: number | null }>((from, to) => supabase
+    .from('papers').select('org_id,paper_type,question_count').eq('status', 'published').order('code').range(from, to));
+  const rows = data ?? [];
   const papers = rows.length;
   const questions = rows.filter((r) => r.paper_type === 'objective').reduce((s, r) => s + (r.question_count ?? 0), 0);
   const orgs = new Set(rows.map((r) => r.org_id)).size;

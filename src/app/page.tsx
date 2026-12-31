@@ -7,6 +7,7 @@ import HomeOrgs, { type OrgBox } from '@/components/HomeOrgs';
 import HomePart from '@/components/HomePart';
 import HomeQuestion from '@/components/HomeQuestion';
 import { ShortBox, VacancyCells } from '@/components/ListRow';
+import { allRows } from '@/lib/allRows';
 import { CHAPTER_CODE_LIKE } from '@/lib/chapters';
 import { EXAM_MODELS } from '@/lib/customTests';
 import { navFlags } from '@/lib/navFlags';
@@ -83,13 +84,13 @@ async function loadHome(db: SupabaseClient, strict: boolean): Promise<HomeData> 
     return r.error ? empty : (r.data as T | null) ?? empty;
   };
   const [paperRows, orgs, latest, setRows, counts] = await Promise.all([
-    db.from('papers').select('code,org_id,paper_type,question_count').eq('status', 'published').range(0, 9999)
-      .then((r) => pick<unknown[]>(r, [])),
+    allRows((from, to) => db.from('papers').select('code,org_id,paper_type,question_count').eq('status', 'published')
+      .order('code').range(from, to)).then((r) => pick<unknown[]>(r, [])),
     db.from('organisations').select('id,slug,name').order('name').then((r) => pick<unknown[]>(r, [])),
-    db.from('papers')
+    allRows((from, to) => db.from('papers')
       .select('id,code,slug,title,post,org_id,paper_type,question_count,duration_min,organisations(name,slug)')
       .eq('status', 'published').not('code', 'like', CHAPTER_CODE_LIKE)
-      .order('created_at', { ascending: false }).order('code').range(0, 999)
+      .order('created_at', { ascending: false }).order('code').range(from, to))
       .then((r) => pick<unknown[]>(r, [])),
     db.from('topic_sets').select('code,slug,title,description,sort_order').order('sort_order')
       .then((r) => pick<TopicSet[]>(r, [])),

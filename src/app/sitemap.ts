@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { createClient } from '@/lib/supabase/server';
+import { allRows } from '@/lib/allRows';
 import { rpcFlag } from '@/lib/rpcFlag';
 import { infoPagesPublished } from '@/lib/siteInfo';
 import { ISSUES, advertHref } from '@/lib/vacancies';
@@ -43,13 +44,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (await rpcFlag(supabase, 'most_asked_visible')) {
       pages.push({ url: `${BASE}/concepts/most-asked`, changeFrequency: 'weekly', priority: 0.8 });
     }
-    const { data } = await supabase
+    const { data } = await allRows<{ slug: string; updated_at: string | null }>((from, to) => supabase
       .from('papers')
       .select('slug,updated_at')
       .eq('status', 'published')
       .order('code')
-      .range(0, 9999);
-    for (const p of (data ?? []) as { slug: string; updated_at: string | null }[]) {
+      .range(from, to));
+    for (const p of data ?? []) {
       pages.push({
         url: `${BASE}/paper/${p.slug}`,
         lastModified: p.updated_at ?? undefined,

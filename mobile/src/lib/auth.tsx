@@ -27,13 +27,20 @@ const GOOGLE_RETURN = `${SITE}/auth/callback?app=1`;
 /** The app's own address that the website passes the code to. */
 const APP_RETURN = 'ruledesk://auth-callback';
 
+/** The same words as the website (src/lib/friendlyError.ts), never the technical text. */
 function friendly(message: string): string {
-  if (/invalid login credentials/i.test(message)) return 'That email and password do not match. Please try again.';
-  if (/email not confirmed/i.test(message)) return 'Please confirm your email first. We sent you a link when you signed up.';
-  if (/already registered/i.test(message)) return 'An account with this email already exists. Please log in instead.';
-  if (/password/i.test(message) && /6/.test(message)) return 'The password must be at least 6 characters.';
-  if (/network|fetch/i.test(message)) return 'No internet connection. Please check it and try again.';
-  return message;
+  const m = message ?? '';
+  if (/invalid login credentials/i.test(m)) return 'That email and password do not match. Please try again.';
+  if (/email not confirmed/i.test(m)) return 'Please confirm your email first. We sent you a link when you signed up.';
+  if (/already (been )?registered/i.test(m)) return 'An account with this email already exists. Please log in instead.';
+  if (/different from the old/i.test(m)) return 'Please choose a password you have not used before.';
+  if (/password/i.test(m) && /\b\d+ characters/i.test(m)) return `The password must be at least ${/(\d+) characters/i.exec(m)?.[1] ?? 6} characters.`;
+  if (/weak|easy to guess|pwned/i.test(m)) return 'That password is easy to guess. Please choose a stronger one.';
+  if (/rate limit|security purposes|too many/i.test(m)) return 'Too many tries just now. Please wait a minute and try again.';
+  if (/invalid.*email|email.*invalid|validate email/i.test(m)) return 'Please check the email address and try again.';
+  if (/session|jwt|expired/i.test(m)) return 'Your link or session has expired. Please ask for a new link.';
+  if (/network|fetch|load failed/i.test(m)) return 'No internet connection. Please check it and try again.';
+  return 'Something went wrong. Please try again in a minute.';
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

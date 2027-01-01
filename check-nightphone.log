@@ -1,0 +1,55 @@
+(node:4480) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/RuleDesk/RuleDesk/src/lib/searchWords.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/RuleDesk/RuleDesk/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+nightphone SEARCH NIT  {"Questions":221,"Question papers":91,"Vacancies":5,"Written questions":47} Question papers 91 | Vacancies 5 | Questions 221 | Written questions 47 marks 28  1031ms
+nightphone own count NIT 91
+nightphone pager 1 /search?q=NIT&in=papers ; 2 /search?q=NIT&in=papers&page=2 ; Next /search?q=NIT&in=papers&page=2
+nightphone SEARCH Stenographer  {"Questions":6,"Question papers":23,"Vacancies":9,"Tests and chapters":1,"Written questions":2} Question papers 23 | Vacancies 9 | Tests and chapters 1 | Questions 6 | Written questions 2 marks 10  1034ms
+nightphone own count Stenographer 23
+nightphone SEARCH Junior Assistant  {"Questions":116,"Question papers":48,"Vacancies":13,"Tests and chapters":2,"Written questions":25} Question papers 48 | Vacancies 13 | Tests and chapters 2 | Questions 116 | Written questions 25 marks 30  1022ms
+nightphone own count Junior Assistant 48
+nightphone SEARCH Junior Technical Superintendent  {"Question papers":33,"Vacancies":1,"Written questions":2} Question papers 33 | Vacancies 1 | Written questions 2 marks 2  1022ms
+nightphone own count Junior Technical Superintendent 33
+nightphone SEARCH IIT  {"Questions":791,"Question papers":204,"Vacancies":1,"Written questions":56} Question papers 204 | Vacancies 1 | Questions 791 | Written questions 56 marks 15  1038ms
+nightphone own count IIT 204
+nightphone SEARCH AIIMS  {"Questions":59,"Question papers":5,"Vacancies":12,"Written questions":3} Question papers 5 | Vacancies 12 | Questions 59 | Written questions 3 marks 31  1039ms
+nightphone own count AIIMS 5
+nightphone SEARCH SSC CGL  {"Questions":44,"Question papers":58} Question papers 58 | Questions 44 marks 12  1019ms
+nightphone own count SSC CGL 58
+nightphone SEARCH Section Officer  {"Questions":448,"Question papers":39,"Vacancies":5,"Tests and chapters":2,"Written questions":66} Question papers 39 | Vacancies 5 | Tests and chapters 2 | Questions 448 | Written questions 66 marks 26  1015ms
+nightphone own count Section Officer 39
+nightphone SEARCH Deputy Registrar  {"Questions":44,"Question papers":8,"Vacancies":4,"Written questions":11} Question papers 8 | Vacancies 4 | Questions 44 | Written questions 11 marks 21  1011ms
+nightphone own count Deputy Registrar 8
+nightphone SEARCH casual leave  {"Questions":222,"Written questions":11} Questions 222 | Written questions 11 marks 72  1012ms
+nightphone SEARCH GFR  {"Questions":1737,"Tests and chapters":2,"Written questions":96} Questions 1,737 | Tests and chapters 2 | Written questions 96 marks 24  1023ms
+nightphone SEARCH pension  {"Questions":1204,"Tests and chapters":2,"Written questions":50} Questions 1,204 | Tests and chapters 2 | Written questions 50 marks 15  1021ms
+nightphone SEARCH FR 56  {"Questions":111,"Written questions":6} Questions 111 | Written questions 6 marks 35  1013ms
+nightphone SEARCH government  {"Questions":5706,"Vacancies":5,"Tests and chapters":2,"Written questions":225} Questions 5,706 | Vacancies 5 | Tests and chapters 2 | Written questions 225 marks 14  1023ms
+nightphone SEARCH Article 21A  {"Questions":60,"Written questions":3} Questions 60 | Written questions 3 marks 42  1021ms
+nightphone SEARCH the  {"Questions":89010,"Vacancies":4,"Written questions":1825} Questions 89,010 | Vacancies 4 | Written questions 1,825 marks 40  1013ms
+nightphone SEARCH a  {"Questions":65582,"Question papers":46,"Vacancies":12,"Tests and chapters":35,"Written questions":1604} Question papers 46 | Vacancies 12 | Tests and chapters 35 | Questions 65,582 | Written questions 1,604 marks 20  1021ms
+nightphone SEARCH stenog  {"Questions":8,"Question papers":23,"Vacancies":9,"Tests and chapters":1,"Written questions":2} Question papers 23 | Vacancies 9 | Tests and chapters 1 | Questions 8 | Written questions 2 marks 10 No question has the whole word “stenog”. These have words that begin with it. 1019ms
+nightphone SEARCH jun  {"Questions":91,"Question papers":45,"Vacancies":25,"Tests and chapters":3,"Written questions":8} Question papers 45 | Vacancies 25 | Tests and chapters 3 | Questions 91 | Written questions 8 marks 11  1016ms
+nightphone SEARCH JTS  {"Questions":12,"Question papers":33} Question papers 33 | Questions 12 marks 6  1025ms
+nightphone SEARCH jts 2023  {"Questions":10,"Question papers":13} Question papers 13 | Questions 10 marks 12  1033ms
+nightphone SEARCH RD-204  {"Questions":9,"Question papers":1} Question papers 1 | Questions 9 marks 12  1032ms
+nightphone SEARCH NIT question papers  {"Questions":221,"Question papers":91,"Vacancies":5,"Written questions":47} Question papers 91 | Vacancies 5 | Questions 221 | Written questions 47 marks 28  1013ms
+nightphone SEARCH 2024  {"Questions":2384,"Question papers":170,"Vacancies":1,"Tests and chapters":1,"Written questions":139} Question papers 170 | Vacancies 1 | Tests and chapters 1 | Questions 2,384 | Written questions 139 marks 27  1015ms
+nightphone SEARCH విద్య  {}  marks 0 Nothing found for “విద్య” 1009ms
+nightphone SEARCH आरक्षण  {}  marks 0 Nothing found for “आरक्षण” 1009ms
+nightphone SEARCH children's education  {"Questions":17,"Written questions":3} Questions 17 | Written questions 3 marks 39  1016ms
+nightphone SEARCH c++ & "quotes" <b>  {"Questions":20,"Written questions":3} Questions 20 | Written questions 3 marks 30  1018ms
+nightphone SEARCH %  {}  marks 0  990ms
+nightphone SEARCH ()|&!  {}  marks 0  991ms
+nightphone SEARCH xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  {}  marks 0 Nothing found for “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx” 1006ms
+nightphone SEARCH zzqqxx  {}  marks 0 Nothing found for “zzqqxx” 1007ms
+nightphone SEARCH stenog  {"Questions":8,"Question papers":23,"Vacancies":9,"Tests and chapters":1,"Written questions":2} Question papers 23 | Vacancies 9 | Tests and chapters 1 | Questions 8 | Written questions 2 marks 10 No question has the whole word “stenog”. These have words that begin with it. 1013ms
+nightphone SEARCH noting &in=written {"Questions":112,"Question papers":4,"Written questions":30} Written questions 30 marks 1  993ms
+nightphone SEARCH casual leave &in=tests {"Questions":222,"Tests and chapters":0,"Written questions":11}  marks 0 Nothing of this kind for “casual leave” 1045ms
+nightphone SEARCH assistant &in=vacancies {"Questions":464,"Question papers":342,"Vacancies":69,"Tests and chapters":6,"Written questions":61} Vacancies 69 marks 0  1011ms
+nightphone SEARCH NIT &in=papers&page=99 {"Questions":221,"Question papers":91,"Vacancies":5,"Written questions":47} Question papers 91 marks 0  1005ms
+nightphone SEARCH NIT &in=nonsense {"Questions":221,"Question papers":91,"Vacancies":5,"Written questions":47} Question papers 91 | Vacancies 5 | Questions 221 | Written questions 47 marks 28  1011ms
+nightphone home boxes [["/papers?q=IIT","IIT 204 papers"],["/papers?q=NIT","NIT 91 papers"],["/papers?q=IIIT","IIIT 39 papers"],["/papers?q=ISRO","ISRO 38 papers"],["/papers?q=IIITDM","IIITDM 35 papers"],["/papers?q=IISER","IISER 28 papers"],["/papers?q=Technician","Technician 164"],["/papers?q=Superintendent","Superintendent 69"],["/papers?q=Technical%20Assistant","Technical Assistant 51"],["/papers?q=Junior%20Assistant","Junior Assistant 48"],["/papers?q=Assistant%20Registrar","Assistant Registrar 35"],["/papers?q=Section%20Officer","Section Officer 16"],["/papers?q=Junior%20Secretariat%20Assistant","Jr. Secretariat Asst. 14"],["/papers?q=Stenographer","Stenographer 11"]]
+nightphone SEARCH disability  {"Questions":263,"Written questions":18} Questions 263 | Written questions 18 marks 30  1005ms
+nightphone: 133 checks, 0 failed, finished

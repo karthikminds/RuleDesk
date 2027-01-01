@@ -1,0 +1,64 @@
+(node:2750) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/RuleDesk/RuleDesk/src/lib/searchWords.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/RuleDesk/RuleDesk/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+disability: pages hold 263 of 263
+laptop SEARCH NIT  {"Questions":221,"Question papers":91,"Vacancies":5,"Written questions":47} Question papers 91 | Vacancies 5 | Questions 221 | Written questions 47 marks 28  1040ms
+laptop own count NIT 91
+laptop pager 1 /search?q=NIT&in=papers ; 2 /search?q=NIT&in=papers&page=2 ; Next /search?q=NIT&in=papers&page=2
+laptop SEARCH Stenographer  {"Questions":6,"Question papers":23,"Vacancies":9,"Tests and chapters":1,"Written questions":2} Question papers 23 | Vacancies 9 | Tests and chapters 1 | Questions 6 | Written questions 2 marks 10  1044ms
+laptop own count Stenographer 23
+beside it Stenographer []
+laptop SEARCH Junior Assistant  {"Questions":116,"Question papers":48,"Vacancies":13,"Tests and chapters":2,"Written questions":25} Question papers 48 | Vacancies 13 | Tests and chapters 2 | Questions 116 | Written questions 25 marks 30  1028ms
+laptop own count Junior Assistant 48
+beside it Junior Assistant []
+laptop SEARCH Junior Technical Superintendent  {"Question papers":33,"Vacancies":1,"Written questions":2} Question papers 33 | Vacancies 1 | Written questions 2 marks 2  1115ms
+laptop own count Junior Technical Superintendent 33
+beside it Junior Technical Superintendent []
+laptop SEARCH IIT  {"Questions":791,"Question papers":204,"Vacancies":1,"Written questions":56} Question papers 204 | Vacancies 1 | Questions 791 | Written questions 56 marks 15  1094ms
+laptop own count IIT 204
+beside it IIT []
+laptop SEARCH AIIMS  {"Questions":59,"Question papers":5,"Vacancies":12,"Written questions":3} Question papers 5 | Vacancies 12 | Questions 59 | Written questions 3 marks 31  1068ms
+laptop own count AIIMS 5
+beside it AIIMS []
+laptop SEARCH SSC CGL  {"Questions":44,"Question papers":58} Question papers 58 | Questions 44 marks 12  1017ms
+laptop own count SSC CGL 58
+beside it SSC CGL []
+laptop SEARCH Section Officer  {"Questions":448,"Question papers":39,"Vacancies":5,"Tests and chapters":2,"Written questions":66} Question papers 39 | Vacancies 5 | Tests and chapters 2 | Questions 448 | Written questions 66 marks 26  1021ms
+laptop own count Section Officer 39
+beside it Section Officer []
+laptop SEARCH Deputy Registrar  {"Questions":44,"Question papers":8,"Vacancies":4,"Written questions":11} Question papers 8 | Vacancies 4 | Questions 44 | Written questions 11 marks 21  1036ms
+laptop own count Deputy Registrar 8
+beside it Deputy Registrar []
+laptop SEARCH casual leave  {"Questions":222,"Written questions":11} Questions 222 | Written questions 11 marks 72  1025ms
+laptop SEARCH GFR  {"Questions":1737,"Tests and chapters":2,"Written questions":96} Questions 1,737 | Tests and chapters 2 | Written questions 96 marks 24  1030ms
+laptop SEARCH pension  {"Questions":1204,"Tests and chapters":2,"Written questions":50} Questions 1,204 | Tests and chapters 2 | Written questions 50 marks 15  1023ms
+laptop SEARCH FR 56  {"Questions":111,"Written questions":6} Questions 111 | Written questions 6 marks 35  1012ms
+laptop SEARCH government  {"Questions":5706,"Vacancies":5,"Tests and chapters":2,"Written questions":225} Questions 5,706 | Vacancies 5 | Tests and chapters 2 | Written questions 225 marks 14  1014ms
+laptop SEARCH Article 21A  {"Questions":60,"Written questions":3} Questions 60 | Written questions 3 marks 42  1015ms
+laptop SEARCH the  {"Questions":89010,"Vacancies":4,"Written questions":1825} Questions 89,010 | Vacancies 4 | Written questions 1,825 marks 40  1029ms
+laptop SEARCH a  {"Questions":65582,"Question papers":46,"Vacancies":12,"Tests and chapters":35,"Written questions":1604} Question papers 46 | Vacancies 12 | Tests and chapters 35 | Questions 65,582 | Written questions 1,604 marks 20  1055ms
+laptop SEARCH stenog  {"Questions":8,"Question papers":23,"Vacancies":9,"Tests and chapters":1,"Written questions":2} Question papers 23 | Vacancies 9 | Tests and chapters 1 | Questions 8 | Written questions 2 marks 10 No question has the whole word “stenog”. These have words that begin with it. 1035ms
+laptop SEARCH jun  {"Questions":91,"Question papers":45,"Vacancies":25,"Tests and chapters":3,"Written questions":8} Question papers 45 | Vacancies 25 | Tests and chapters 3 | Questions 91 | Written questions 8 marks 11  1030ms
+laptop SEARCH JTS  {"Questions":12,"Question papers":33} Question papers 33 | Questions 12 marks 6  1020ms
+laptop SEARCH jts 2023  {"Questions":10,"Question papers":13} Question papers 13 | Questions 10 marks 12  1022ms
+laptop SEARCH RD-204  {"Questions":9,"Question papers":1} Question papers 1 | Questions 9 marks 12  1054ms
+laptop SEARCH NIT question papers  {"Questions":221,"Question papers":91,"Vacancies":5,"Written questions":47} Question papers 91 | Vacancies 5 | Questions 221 | Written questions 47 marks 28  1026ms
+laptop SEARCH 2024  {"Questions":2384,"Question papers":170,"Vacancies":1,"Tests and chapters":1,"Written questions":139} Question papers 170 | Vacancies 1 | Tests and chapters 1 | Questions 2,384 | Written questions 139 marks 27  1017ms
+laptop SEARCH విద్య  {}  marks 0 Nothing found for “విద్య” 1012ms
+laptop SEARCH आरक्षण  {}  marks 0 Nothing found for “आरक्षण” 1008ms
+laptop SEARCH children's education  {"Questions":17,"Written questions":3} Questions 17 | Written questions 3 marks 39  1021ms
+laptop SEARCH c++ & "quotes" <b>  {"Questions":20,"Written questions":3} Questions 20 | Written questions 3 marks 30  1019ms
+laptop SEARCH %  {}  marks 0  996ms
+laptop SEARCH ()|&!  {}  marks 0  999ms
+laptop SEARCH xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  {}  marks 0 Nothing found for “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx” 1024ms
+laptop SEARCH zzqqxx  {}  marks 0 Nothing found for “zzqqxx” 1017ms
+laptop SEARCH stenog  {"Questions":8,"Question papers":23,"Vacancies":9,"Tests and chapters":1,"Written questions":2} Question papers 23 | Vacancies 9 | Tests and chapters 1 | Questions 8 | Written questions 2 marks 10 No question has the whole word “stenog”. These have words that begin with it. 1007ms
+laptop SEARCH noting &in=written {"Questions":112,"Question papers":4,"Written questions":30} Written questions 30 marks 1  1016ms
+laptop SEARCH casual leave &in=tests {"Questions":222,"Tests and chapters":0,"Written questions":11}  marks 0 Nothing of this kind for “casual leave” 1016ms
+laptop SEARCH assistant &in=vacancies {"Questions":464,"Question papers":342,"Vacancies":69,"Tests and chapters":6,"Written questions":61} Vacancies 69 marks 0  1011ms
+laptop SEARCH NIT &in=papers&page=99 {"Questions":221,"Question papers":91,"Vacancies":5,"Written questions":47} Question papers 91 marks 0  1047ms
+laptop SEARCH NIT &in=nonsense {"Questions":221,"Question papers":91,"Vacancies":5,"Written questions":47} Question papers 91 | Vacancies 5 | Questions 221 | Written questions 47 marks 28  1023ms
+laptop home boxes [["/papers?q=IIT","IIT 204 papers"],["/papers?q=NIT","NIT 91 papers"],["/papers?q=IIIT","IIIT 39 papers"],["/papers?q=ISRO","ISRO 38 papers"],["/papers?q=IIITDM","IIITDM 35 papers"],["/papers?q=IISER","IISER 28 papers"],["/papers?q=Technician","Technician 164"],["/papers?q=Superintendent","Superintendent 69"],["/papers?q=Technical%20Assistant","Technical Assistant 51"],["/papers?q=Junior%20Assistant","Junior Assistant 48"],["/papers?q=Assistant%20Registrar","Assistant Registrar 35"],["/papers?q=Section%20Officer","Section Officer 16"],["/papers?q=Junior%20Secretariat%20Assistant","Jr. Secretariat Asst. 14"],["/papers?q=Stenographer","Stenographer 11"]]
+laptop SEARCH disability  {"Questions":263,"Written questions":18} Questions 263 | Written questions 18 marks 30  1064ms
+laptop: 134 checks, 0 failed, finished

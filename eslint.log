@@ -1,0 +1,39 @@
+
+/home/runner/work/RuleDesk/RuleDesk/src/app/paper/[slug]/practice/PracticeRunner.tsx
+  403:20  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/runner/work/RuleDesk/RuleDesk/src/app/paper/[slug]/practice/PracticeRunner.tsx:403:20
+  401 |   const currentId = attemptId && !results ? questions[index]?.id : undefined;
+  402 |   useEffect(() => {
+> 403 |     if (currentId) setVisited((v) => (v[currentId] ? v : { ...v, [currentId]: true }));
+      |                    ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  404 |   }, [currentId]);
+  405 |
+  406 |   // ---------- before the test ----------  react-hooks/set-state-in-effect
+
+/home/runner/work/RuleDesk/RuleDesk/src/components/ThisYear.tsx
+  10:21  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/runner/work/RuleDesk/RuleDesk/src/components/ThisYear.tsx:10:21
+   8 | export default function ThisYear() {
+   9 |   const [year, setYear] = useState(now);
+> 10 |   useEffect(() => { setYear(now()); }, []);
+     |                     ^^^^^^^ Avoid calling setState() directly within an effect
+  11 |   return <span suppressHydrationWarning>{year}</span>;
+  12 | }
+  13 |  react-hooks/set-state-in-effect
+
+✖ 2 problems (2 errors, 0 warnings)
+

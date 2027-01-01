@@ -1,0 +1,26 @@
+(node:4481) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/RuleDesk/RuleDesk/src/lib/searchWords.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/RuleDesk/RuleDesk/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+narrow SEARCH NIT  {"Questions":221,"Question papers":91,"Vacancies":5,"Written questions":47} Question papers 91 | Vacancies 5 | Questions 221 | Written questions 47 marks 28  1079ms
+narrow own count NIT 91
+narrow pager 1 /search?q=NIT&in=papers ; 2 /search?q=NIT&in=papers&page=2 ; Next /search?q=NIT&in=papers&page=2
+narrow SEARCH Stenographer  {"Questions":6,"Question papers":23,"Vacancies":9,"Tests and chapters":1,"Written questions":2} Question papers 23 | Vacancies 9 | Tests and chapters 1 | Questions 6 | Written questions 2 marks 10  1053ms
+narrow own count Stenographer 23
+narrow SEARCH Junior Assistant  {"Questions":116,"Question papers":48,"Vacancies":13,"Tests and chapters":2,"Written questions":25} Question papers 48 | Vacancies 13 | Tests and chapters 2 | Questions 116 | Written questions 25 marks 30  1027ms
+narrow own count Junior Assistant 48
+narrow SEARCH Junior Technical Superintendent  {"Question papers":33,"Vacancies":1,"Written questions":2} Question papers 33 | Vacancies 1 | Written questions 2 marks 2  1059ms
+narrow own count Junior Technical Superintendent 33
+narrow SEARCH IIT  {"Questions":791,"Question papers":204,"Vacancies":1,"Written questions":56} Question papers 204 | Vacancies 1 | Questions 791 | Written questions 56 marks 15  1063ms
+narrow own count IIT 204
+narrow SEARCH AIIMS  {"Questions":59,"Question papers":5,"Vacancies":12,"Written questions":3} Question papers 5 | Vacancies 12 | Questions 59 | Written questions 3 marks 31  1024ms
+narrow own count AIIMS 5
+narrow SEARCH SSC CGL  {"Questions":44,"Question papers":58} Question papers 58 | Questions 44 marks 12  1020ms
+narrow own count SSC CGL 58
+narrow SEARCH Section Officer  {"Questions":448,"Question papers":39,"Vacancies":5,"Tests and chapters":2,"Written questions":66} Question papers 39 | Vacancies 5 | Tests and chapters 2 | Questions 448 | Written questions 66 marks 26  1016ms
+narrow own count Section Officer 39
+narrow SEARCH Deputy Registrar  {"Questions":44,"Question papers":8,"Vacancies":4,"Written questions":11} Question papers 8 | Vacancies 4 | Questions 44 | Written questions 11 marks 21  1020ms
+narrow own count Deputy Registrar 8
+narrow home boxes [["/papers?q=IIT","IIT 204 papers"],["/papers?q=NIT","NIT 91 papers"],["/papers?q=IIIT","IIIT 39 papers"],["/papers?q=ISRO","ISRO 38 papers"],["/papers?q=IIITDM","IIITDM 35 papers"],["/papers?q=IISER","IISER 28 papers"],["/papers?q=Technician","Technician 164"],["/papers?q=Superintendent","Superintendent 69"],["/papers?q=Technical%20Assistant","Technical Assistant 51"],["/papers?q=Junior%20Assistant","Junior Assistant 48"],["/papers?q=Assistant%20Registrar","Assistant Registrar 35"],["/papers?q=Section%20Officer","Section Officer 16"],["/papers?q=Junior%20Secretariat%20Assistant","Jr. Secretariat Asst. 14"],["/papers?q=Stenographer","Stenographer 11"]]
+narrow SEARCH disability  {"Questions":263,"Written questions":18} Questions 263 | Written questions 18 marks 30  1791ms
+narrow: 62 checks, 0 failed, finished

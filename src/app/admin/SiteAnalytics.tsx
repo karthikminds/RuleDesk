@@ -85,7 +85,7 @@ async function getActivity(range: RangeKey): Promise<Activity | null> {
 }
 
 type SearchRow = { place: string; query: string; searches: number; last_at: string; last_results: number };
-const PLACE: Record<string, string> = { papers: 'Papers', vacancies: 'Vacancies', concepts: 'Topics & concepts' };
+const PLACE: Record<string, string> = { papers: 'Papers', vacancies: 'Vacancies', concepts: 'Topics & concepts', search: 'Whole site' };
 
 /** Site searches from the database (public.search_log), admins' own left out. */
 async function getSearches(range: RangeKey): Promise<SearchRow[] | null> {

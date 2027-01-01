@@ -71,7 +71,8 @@ export default function RootLayout({
             </Suspense>
 
             <div className="flex items-center gap-0.5 sm:gap-1 text-sm shrink-0">
-              <Link href="/papers" className="p-2 rounded-full text-muted hover:text-brand hover:bg-brand-soft" aria-label="Search papers" title="Search papers">
+              {/* The one search of the whole site: questions, papers, vacancies and tests. */}
+              <Link href="/search" className="head-find" aria-label="Search RuleDesk" title="Search questions, papers, posts">
                 <Icon name="search" size={19} />
               </Link>
               <Suspense fallback={<span className="text-muted">…</span>}>

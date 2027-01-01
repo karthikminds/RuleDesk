@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { CHAPTER_CODE_LIKE } from './chapters';
-import { hasPhrase, hasWords, searchText } from './searchWords';
+import { searchList, searchText } from './searchWords';
 import { shortName } from './shortName';
 import type { AccessLevel, PaperFocus, PaperType } from './types';
 
@@ -56,13 +56,17 @@ export function yearOfSlug(slug: string): string {
   return [...slug.matchAll(/-(20\d\d)(?=-|$)/g)].at(-1)?.[1] ?? '';
 }
 
-/** Papers matching the words typed: the whole phrase if any paper has it, else every word. */
-export function searchPapers(list: PaperItem[], q: string): PaperItem[] {
-  if (!searchText(q).trim()) return list;
-  const text = new Map(list.map((p) => [p, searchText(p.org, p.post, p.year, p.title, p.code, p.when, shortName(p.org))]));
-  const exact = list.filter((p) => hasPhrase(text.get(p)!, q));
-  return exact.length > 0 ? exact : list.filter((p) => hasWords(text.get(p)!, q));
+const TEXT = new WeakMap<PaperItem, string>();
+function paperText(p: PaperItem): string {
+  let t = TEXT.get(p);
+  if (!t) TEXT.set(p, t = searchText(p.org, p.post, p.year, p.title, p.code, p.when, shortName(p.org)));
+  return t;
 }
+
+/** Papers matching the words typed: with the words together if any paper has them so, else with every word. */
+export const searchPapers = (list: PaperItem[], q: string): PaperItem[] => searchList(list, paperText, q).found;
+/** The same, and the other papers that have every word, apart from each other. */
+export const searchPapersMore = (list: PaperItem[], q: string) => searchList(list, paperText, q);
 
 export type PaperGroup = { label: string; papers: PaperItem[] };
 

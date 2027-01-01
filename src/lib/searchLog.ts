@@ -8,7 +8,7 @@ import { anonClient, later } from '@/lib/publicCache';
  * database leaves admins' own searches out (public.log_search). It runs after
  * the page has been sent, so a search never waits for it.
  */
-export function logSearch(place: 'papers' | 'vacancies' | 'concepts', query: string, results: number) {
+export function logSearch(place: 'papers' | 'vacancies' | 'search', query: string, results: number) {
   const q = query.trim();
   if (!q) return;
   later((async () => {

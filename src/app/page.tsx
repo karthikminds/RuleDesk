@@ -17,7 +17,8 @@ import { currentUser } from '@/lib/currentUser';
 import { anonClient, publicCached } from '@/lib/publicCache';
 import { type TopicSet } from '@/lib/topicTests';
 import { postLabel, yearOfSlug } from '@/lib/paperList';
-import { questionText } from '@/lib/questionText';
+import { optionText, questionText } from '@/lib/questionText';
+import { searchList, searchText } from '@/lib/searchWords';
 import { shortName } from '@/lib/shortName';
 import { vacancyItems } from '@/lib/vacancyList';
 import { todayIST } from '@/lib/vacancies';
@@ -186,10 +187,10 @@ export default function Home() {
             </p>
           </div>
           <div>
-            <form action="/papers" className="hm-find">
+            <form action="/search" className="hm-find">
               <label>
                 <Icon name="search" size={18} />
-                <input name="q" type="search" placeholder="Junior Assistant, IIT Roorkee, RD-204…" aria-label="Search papers" />
+                <input name="q" type="search" placeholder="Junior Assistant, NIT, casual leave…" aria-label="Search RuleDesk" />
               </label>
               <button className="btn btn-primary">Search</button>
             </form>
@@ -319,7 +320,9 @@ const homeModel = cache(async () => {
   // One box for each short name: all IITs together. The box of one institute opens its papers, a family's a search.
   const families = new Map<string, typeof allOrgs>();
   for (const o of allOrgs) families.set(shortName(o.name), [...(families.get(shortName(o.name)) ?? []), o]);
-  const orgBoxes: OrgBox[] = [...families].map(([short, list]) => ({
+  // Its count is that of the search it opens, which also finds NITs under their own names (MANIT, SVNIT).
+  const inSearch = (short: string) => searchList(allOrgs, (o) => searchText(o.name, shortName(o.name)), short).found;
+  const orgBoxes: OrgBox[] = [...families].map(([short, own]) => [short, own.length > 1 ? inSearch(short) : own] as const).map(([short, list]) => ({
     short, count: list.reduce((t, o) => t + o.count, 0),
     full: list.length > 1 ? `${short}, ${list.length} institutes` : list[0].name,
     href: list.length > 1 ? `/papers?q=${encodeURIComponent(short)}` : `/papers?org=${list[0].slug}`,
@@ -344,9 +347,6 @@ const homeModel = cache(async () => {
     customVisible: flags.customTests, discussVisible: flags.discussions, plansFrom, signedIn: Boolean(user),
   };
 });
-
-// Some papers print the letter inside the option ("b) ..."); the page shows its own letters.
-const optText = (l: string, t: string) => t.replace(new RegExp(`^\\s*\\(?${l}\\s*[).:]\\s*`, 'i'), '');
 
 async function HomeBody() {
   const {
@@ -392,10 +392,10 @@ async function HomeBody() {
 
       {hit && (
         <HomePart id="qotd" title="Question of the day" tint
-          more={<Link href={`/concepts?q=${encodeURIComponent(term)}`}>More on {term}</Link>}>
+          more={<Link href={`/search?q=${encodeURIComponent(term)}&in=questions`}>More on {term}</Link>}>
           <h3 className="whitespace-pre-line">{questionText(hit.question)}</h3>
           <HomeQuestion
-            options={options.map(([l, t]) => [l, optText(l, t)] as [string, string])}
+            options={options.map(([l, t]) => [l, optionText(l, t)] as [string, string])}
             answer={options.find(([, t]) => t === hit.correct_text)?.[0] ?? ''}
             answerText={hit.correct_text ?? ''}
             rule={hit.rule_citation ?? ''}

@@ -656,7 +656,7 @@ nav.st-chips { padding: 12px 0 10px; }
 .st-pick { cursor: pointer; }
 .st-pick:hover { border-color: var(--brand); }
 .st-pick:focus-within { outline: 2px solid var(--brand); outline-offset: 1px; }
-.st-exp { margin-top: 12px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
+.st-exp { margin-top: 12px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; white-space: pre-line; }
 .st-q .rulebox { overflow-wrap: anywhere; }
 .st-src { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 11px; font-size: 12.5px; color: var(--muted); }
 .st-src a { font-weight: 500; color: var(--brand); }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { QuestionRef } from '@/lib/discuss';
+import { questionText } from '@/lib/questionText';
 
 type Q = { question: string; option_a: string | null; option_b: string | null; option_c: string | null; option_d: string | null };
 
@@ -27,7 +28,7 @@ export default async function QuestionBox({ supabase, questionId }: { supabase: 
       <p className="text-xs font-semibold text-brand">
         About question {ref.q_no} of <span className="code">{ref.paper_code}</span>
       </p>
-      {question && <p className="mt-2 font-medium whitespace-pre-line">{question.question}</p>}
+      {question && <p className="mt-2 font-medium whitespace-pre-line">{questionText(question.question)}</p>}
       {options.length > 0 && (
         <ol className="mt-2 grid gap-1 sm:grid-cols-2">
           {options.map(([l, t]) => <li key={l}><span className="font-semibold">{l}.</span> {t}</li>)}

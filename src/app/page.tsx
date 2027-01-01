@@ -17,6 +17,7 @@ import { currentUser } from '@/lib/currentUser';
 import { anonClient, publicCached } from '@/lib/publicCache';
 import { type TopicSet } from '@/lib/topicTests';
 import { postLabel, yearOfSlug } from '@/lib/paperList';
+import { questionText } from '@/lib/questionText';
 import { shortName } from '@/lib/shortName';
 import { vacancyItems } from '@/lib/vacancyList';
 import { todayIST } from '@/lib/vacancies';
@@ -392,7 +393,7 @@ async function HomeBody() {
       {hit && (
         <HomePart id="qotd" title="Question of the day" tint
           more={<Link href={`/concepts?q=${encodeURIComponent(term)}`}>More on {term}</Link>}>
-          <h3>{hit.question}</h3>
+          <h3 className="whitespace-pre-line">{questionText(hit.question)}</h3>
           <HomeQuestion
             options={options.map(([l, t]) => [l, optText(l, t)] as [string, string])}
             answer={options.find(([, t]) => t === hit.correct_text)?.[0] ?? ''}

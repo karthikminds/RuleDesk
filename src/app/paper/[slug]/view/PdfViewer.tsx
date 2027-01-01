@@ -120,7 +120,15 @@ export default function PdfViewer({ src, label = 'question paper' }: { src: stri
       try {
         const [pdfjs, data] = await Promise.all([loadPdfJs(), fetchPaper(src, (p) => !cancelled && setProgress(p))]);
         if (cancelled) return;
-        const loading = pdfjs.getDocument({ data });
+        // Scanned papers hold their pages as JBIG2 or JPEG 2000 pictures, which pdf.js
+        // reads with these files; without them the page stays white. They are
+        // copied from pdfjs-dist (see public/pdfjs/README.txt).
+        const loading = pdfjs.getDocument({
+          data,
+          wasmUrl: `${window.location.origin}/pdfjs/wasm/`,
+          standardFontDataUrl: `${window.location.origin}/pdfjs/standard_fonts/`,
+          useWorkerFetch: true,
+        });
         task = loading;
         const loaded = await loading.promise;
         if (cancelled) return;

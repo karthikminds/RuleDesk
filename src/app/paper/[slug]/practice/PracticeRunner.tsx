@@ -8,6 +8,7 @@ import SaveQuestionButton from '@/components/SaveQuestionButton';
 import PausedTests, { type PausedMatch } from '@/components/PausedTests';
 import DailyInvite from '@/components/DailyInvite';
 import DailyResult from '@/components/DailyResult';
+import { questionText } from '@/lib/questionText';
 
 export type TestQuestion = {
   id: string; q_no: number; question: string;
@@ -32,7 +33,7 @@ function AnswerDetails({ r }: { r: Graded }) {
   return (
     <>
       {r.explanation?.trim()
-        ? <p className="mt-3 text-sm text-ink-2"><span className="font-semibold text-ink">Explanation:</span> {r.explanation}</p>
+        ? <p className="mt-3 text-sm text-ink-2 whitespace-pre-line"><span className="font-semibold text-ink">Explanation:</span> {r.explanation}</p>
         : <p className="mt-3 text-sm text-muted">No explanation is available for this question yet.</p>}
 
       {r.locked ? (
@@ -561,7 +562,7 @@ export default function PracticeRunner({
                     : <span className="tag tag-muted">Not answered</span>}
                   <span className="ml-auto"><SaveQuestionButton questionId={r.question_id} compact /></span>
                 </div>
-                <h3 className="mt-2 font-sans text-[0.95rem] font-medium leading-relaxed">{q?.question}</h3>
+                <h3 className="mt-2 font-sans text-[0.95rem] font-medium leading-relaxed whitespace-pre-line">{questionText(q?.question)}</h3>
                 <div className="mt-3 space-y-2 text-sm">
                   {opts.length > 0 ? opts.map(([l, t]) => (
                     <div key={l} className={`opt ${l === r.correct ? 'ok' : l === r.chosen ? 'bad' : ''}`}>
@@ -754,7 +755,7 @@ export default function PracticeRunner({
             </div>
 
             <div className="p-5 sm:p-7">
-              <h1 className="font-sans text-[1.05rem] font-medium leading-relaxed">{q.question}</h1>
+              <h1 className="font-sans text-[1.05rem] font-medium leading-relaxed whitespace-pre-line">{questionText(q.question)}</h1>
 
               {shownCheck ? (
                 <div className="mt-5 space-y-2.5" aria-live="polite">

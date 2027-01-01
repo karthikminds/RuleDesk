@@ -8,6 +8,7 @@ import { chapterLabel, type Chapter, type ChapterGroup } from '@/lib/chapters';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { currentUser } from '@/lib/currentUser';
 import { anonClient, publicCached } from '@/lib/publicCache';
+import { questionText } from '@/lib/questionText';
 import {
   type TopicSet,
 } from '@/lib/topicTests';
@@ -224,13 +225,13 @@ export default async function ConceptsPage({
             {h.topic_name && (
               <span className="chip !text-xs">{h.topic_name}</span>
             )}
-            <h2 className="font-semibold mt-2">{h.question}</h2>
+            <h2 className="font-semibold mt-2 whitespace-pre-line">{questionText(h.question)}</h2>
             {h.correct_text && (
               <p className="mt-2 text-sm">
                 Answer: <strong className="text-ok">{h.correct_text}</strong>
               </p>
             )}
-            {h.explanation && <p className="mt-1 text-sm text-muted">{h.explanation}</p>}
+            {h.explanation && <p className="mt-1 text-sm text-muted whitespace-pre-line">{h.explanation}</p>}
 
             {h.locked ? (
               <p className="mt-3 text-sm text-muted">

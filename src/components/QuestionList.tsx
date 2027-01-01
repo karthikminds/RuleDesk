@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import LearnedButton from '@/app/mistakes/LearnedButton';
 import SaveQuestionButton from './SaveQuestionButton';
+import { questionText } from '@/lib/questionText';
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
 
@@ -28,7 +29,7 @@ function Answer({ q, discuss }: { q: ListQuestion; discuss: boolean }) {
   return (
     <div className="st-q">
       {q.meta && <p className="st-meta">{q.meta}</p>}
-      <h2>{q.question}</h2>
+      <h2>{questionText(q.question)}</h2>
       {options.length > 0 ? options.map(([l, t]) => {
         const right = l === q.correct;
         const mine = l === q.chosen;

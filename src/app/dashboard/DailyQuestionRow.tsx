@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import RowArrow from '@/components/RowArrow';
+import { questionText } from '@/lib/questionText';
 import type { DailyQuestion } from '@/lib/study';
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
@@ -50,7 +51,7 @@ export default function DailyQuestionRow({ initial, hint }: { initial: DailyQues
         <div className="st-open">
           <div className="st-q">
             <p className="st-meta">{q.topic_name}</p>
-            <h2>{q.question}</h2>
+            <h2>{questionText(q.question)}</h2>
             <div role={done ? undefined : 'radiogroup'} aria-label={done ? undefined : 'Options'}>
               {options.map(([l, t]) => (done ? (
                 <div key={l} className={`st-opt ${l === q.correct ? 'ok' : l === q.chosen ? 'bad' : ''}`}>

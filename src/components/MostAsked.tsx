@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import {
   exams, placeOf, startAsked, type AskedExam, type AskedRule, type AskedSame, type AskedSimilar, type MostAskedData,
 } from '@/lib/mostAsked';
+import { questionText } from '@/lib/questionText';
 
 type Tab = 'rules' | 'same' | 'similar';
 
@@ -179,7 +180,7 @@ function SameCard({ x, byId, open, show }: { x: AskedSame; byId: ById; open: boo
   return (
     <article className="card grid gap-2.5 p-3.5 sm:p-4">
       <Head tag="Same words" tone="tag-ok" x={x} />
-      <h2 className="font-sans text-[15px] leading-snug tracking-normal">{x.question}</h2>
+      <h2 className="font-sans text-[15px] leading-snug tracking-normal whitespace-pre-line">{questionText(x.question)}</h2>
       <Changed note={x.note} />
       {open ? (
         <div className="rulebox !text-[14.5px]">

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { questionText } from '@/lib/questionText';
 
 export const metadata = { title: 'Model answers' };
 
@@ -136,7 +137,7 @@ export default async function AnswersPage({
               )}
             </div>
 
-            <p className="mt-2 font-medium">{a.question}</p>
+            <p className="mt-2 font-medium whitespace-pre-line">{questionText(a.question)}</p>
 
             {a.locked ? (
               <p className="mt-3 text-sm text-muted">

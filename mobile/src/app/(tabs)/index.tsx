@@ -5,12 +5,15 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DailyQuizBand } from '../../components/DailyQuizBand';
 import { HomePaperRow, VacancyRow } from '../../components/NeatList';
+import { SearchButton } from '../../components/SearchButton';
 import { GoalSheet, StudyTop, type Dash } from '../../components/StudyTop';
 import { Button, Icon, Logo, Notice, s } from '../../components/ui';
 import { allRows } from '../../lib/allRows';
 import { useAuth } from '../../lib/auth';
 import { isFresh, readCache, writeCache } from '../../lib/cache';
 import { EXAM_MODELS } from '../../lib/mockTests';
+import { openSearch } from '../../lib/openSearch';
+import { searchList, searchText } from '../../lib/searchWords';
 import { shortName } from '../../lib/shortName';
 import { openStudy } from '../../lib/studySections';
 import { CHAPTER_CODE_LIKE, SITE, supabase } from '../../lib/supabase';
@@ -46,7 +49,10 @@ const KEEP = 'home:lists2';
 function orgBoxes(orgs: Org[]) {
   const m = new Map<string, Org[]>();
   for (const o of orgs) m.set(shortName(o.name), [...(m.get(shortName(o.name)) ?? []), o]);
-  return [...m].map(([short, list]) => ({ short, list, n: list.reduce((t, o) => t + o.n, 0) }))
+  // A family's count is that of the search it opens, which also finds NITs under their own names (MANIT, SVNIT).
+  const inSearch = (short: string) => searchList(orgs, (o) => searchText(o.name, shortName(o.name)), short).found;
+  return [...m].map(([short, own]) => ({ short, list: own.length > 1 ? inSearch(short) : own }))
+    .map((b) => ({ ...b, n: b.list.reduce((t, o) => t + o.n, 0) }))
     .sort((a, b) => b.n - a.n || a.short.localeCompare(b.short)).slice(0, ORG_BOXES);
 }
 
@@ -140,10 +146,7 @@ export default function Home() {
   const onRefresh = async () => { setRefreshing(true); await load(true); setRefreshing(false); };
   /** The Papers tab, with a word typed in or one organisation picked. */
   const openPapers = (word: string, org = '') => router.navigate({ pathname: '/papers', params: { q: word, org, at: String(Date.now()) } });
-  const search = (text: string) => {
-    const term = text.trim();
-    if (term) openPapers(term);
-  };
+  const search = (text: string) => { if (text.trim()) openSearch(text); };
 
   const today = todayIST();
   const openJobs = useMemo(() => (jobs ? vacancyItems(jobs, today) : []).filter((v) => v.bucket !== 'closed'), [jobs, today]);
@@ -158,7 +161,8 @@ export default function Home() {
     >
       <View style={[s.row, { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line, paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 10 }]}>
         <Logo size={32} />
-        <Text style={{ fontFamily: F.bold, fontSize: 21, color: C.ink }}>RuleDesk<Text style={{ color: C.brand }}>.in</Text></Text>
+        <Text style={{ flex: 1, fontFamily: F.bold, fontSize: 21, color: C.ink }}>RuleDesk<Text style={{ color: C.brand }}>.in</Text></Text>
+        <SearchButton />
       </View>
       <View style={{ backgroundColor: C.brandSoft, borderBottomWidth: 1, borderBottomColor: C.line, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 15 }}>
         <Text style={{ fontFamily: F.semi, fontSize: 18.5, lineHeight: 25, color: C.ink }}>
@@ -174,9 +178,9 @@ export default function Home() {
             onChangeText={setQ}
             onSubmitEditing={() => search(q)}
             returnKeyType="search"
-            placeholder="Junior Assistant, IIT, RD-204…"
+            placeholder="Junior Assistant, NIT, leave…"
             placeholderTextColor={C.muted}
-            accessibilityLabel="Search papers"
+            accessibilityLabel="Search RuleDesk"
             style={s.searchInput}
           />
           {q ? <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel="Clear search"><Icon name="close-circle" size={18} color={C.muted} /></Pressable> : null}

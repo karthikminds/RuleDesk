@@ -29,3 +29,7 @@ export function questionText(raw: string | null | undefined): string {
   });
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+
+/** An option without the letter some papers print inside it ("b) ..."); the screen shows its own letters. */
+export const optionText = (letter: string, text: string) =>
+  text.replace(new RegExp(`^\\s*\\(?${letter}\\s*[).:]\\s*`, 'i'), '');

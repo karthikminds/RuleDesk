@@ -4,11 +4,10 @@ import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CountLine, FilterBox, Pager, VacancyRow } from '../components/NeatList';
 import { Empty, Icon, Loading, Notice, s } from '../components/ui';
-import { hasWords, searchText } from '../lib/searchWords';
-import { shortName } from '../lib/shortName';
+import { searchAny } from '../lib/searchWords';
 import { C } from '../lib/theme';
 import {
-  ALL_INDIA, BUCKETS, NO_PLACE, freshVacancies, inPlace, savedVacancies, shortTitle, todayIST, vacancyItems,
+  ALL_INDIA, BUCKETS, NO_PLACE, freshVacancies, inPlace, savedVacancies, shortTitle, todayIST, vacancyItems, vacancyText,
   type VacancyData, type VacancyItem,
 } from '../lib/vacancies';
 
@@ -59,8 +58,7 @@ export default function Vacancies() {
   // The state's own posts (or everything the filters find), then the All India posts.
   const { own, wide, unplaced } = useMemo(() => {
     const date = LAST.find(([k]) => k === last)?.[2] ?? isOpen;
-    const found = all.filter((v) => date(v) && (!group || v.a.group === group)
-      && hasWords(searchText(v.a.org, v.a.post, shortName(v.a.org)), q));
+    const found = searchAny(all, vacancyText, q).filter((v) => date(v) && (!group || v.a.group === group));
     if (!state) return { own: found, wide: [], unplaced: 0 };
     const one = state !== ALL_INDIA && state !== NO_PLACE;
     return {

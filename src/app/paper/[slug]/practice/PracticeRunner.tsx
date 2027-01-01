@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { friendlyError } from '@/lib/friendlyError';
 import Icon from '@/components/Icon';
 import SaveQuestionButton from '@/components/SaveQuestionButton';
 import PausedTests, { type PausedMatch } from '@/components/PausedTests';
@@ -227,7 +228,7 @@ export default function PracticeRunner({
 
     if (error) {
       submittedRef.current = false;
-      setSubmitError(error.message);
+      setSubmitError(friendlyError(error.message, 'Your answers did not save. Please try again. They are still on this page.'));
       setSubmitting(false);
       return;
     }
@@ -335,7 +336,7 @@ export default function PracticeRunner({
           : await supabase.rpc('start_topic_test', { p_set: topicSet, p_mode: chosen });
       if (rpcError) {
         const code = Object.keys(START_ERRORS).find((k) => rpcError.message.includes(k));
-        setStartError(code ? START_ERRORS[code] : rpcError.message);
+        setStartError(code ? START_ERRORS[code] : friendlyError(rpcError.message, 'The test did not start. Please try again.'));
         setStarting(false);
         return;
       }
@@ -367,7 +368,7 @@ export default function PracticeRunner({
       .select('id')
       .single();
 
-    if (error) { setStartError(error.message); setStarting(false); return; }
+    if (error) { setStartError(friendlyError(error.message, 'The test did not start. Please try again.')); setStarting(false); return; }
     elapsedRef.current = 0;
     setAttemptId(data.id);
     setStarting(false);

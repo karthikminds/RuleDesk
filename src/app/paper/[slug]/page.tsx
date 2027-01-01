@@ -27,9 +27,17 @@ type PaperPublic = {
 };
 
 /**
+ * Free papers an account can open once open access ends. Visitors can't read
+ * app_settings, so asking for it here only brought a refused request on every
+ * visit and this same number. Keep it equal to app_settings.free_paper_quota,
+ * which the database itself goes by.
+ */
+const FREE_PAPER_QUOTA = 3;
+
+/**
  * Everything on this page that is the same for every visitor, read in one
  * round: the paper, its question or answer count, other papers from the same
- * organisation and the free-paper quota. Only the paper row has to come first
+ * organisation. Only the paper row has to come first
  * (the rest needs its id), so that is two short steps instead of four.
  */
 async function loadPaper(db: SupabaseClient, slug: string): Promise<PaperPublic | null> {
@@ -49,7 +57,7 @@ async function loadPaper(db: SupabaseClient, slug: string): Promise<PaperPublic 
   // asking for them makes Postgres refuse the whole query. A descriptive paper
   // answers in prose, so count its written answers instead; the same rule
   // applies there.
-  const [qc, ac, sib, quota, chapter] = await Promise.all([
+  const [qc, ac, sib, chapter] = await Promise.all([
     paper.paper_type === 'objective'
       ? db.from('questions').select('id', { count: 'exact', head: true }).eq('paper_id', paper.id)
       : Promise.resolve({ count: 0, error: null }),
@@ -63,7 +71,6 @@ async function loadPaper(db: SupabaseClient, slug: string): Promise<PaperPublic 
       .eq('status', 'published')
       .order('exam_year', { ascending: false })
       .limit(4),
-    db.from('app_settings').select('value').eq('key', 'free_paper_quota').maybeSingle(),
     isChapterCode(paper.code) ? chapterInfo(db, paper.slug) : Promise.resolve(null),
   ]);
   if (qc.error || ac.error || sib.error) throw new Error('paper details not read');
@@ -73,7 +80,7 @@ async function loadPaper(db: SupabaseClient, slug: string): Promise<PaperPublic 
     answerCount: ac.count ?? 0,
     chapter,
     siblings: (sib.data ?? []) as Sibling[],
-    quotaTotal: Number(quota.data?.value ?? 3),
+    quotaTotal: FREE_PAPER_QUOTA,
   };
 }
 

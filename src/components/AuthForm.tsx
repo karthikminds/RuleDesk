@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { friendlyAuthError } from '@/lib/friendlyError';
 import GoogleButton from '@/components/GoogleButton';
 
 const LINK_ERRORS: Record<string, string> = {
@@ -48,7 +49,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
         },
       });
-      if (error) { setError(error.message); setBusy(false); return; }
+      if (error) { setError(friendlyAuthError(error.message)); setBusy(false); return; }
       if (!data.session) {
         setNotice('Check your email and open the confirmation link to finish signing up.');
         setBusy(false);
@@ -56,7 +57,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) { setError(error.message); setBusy(false); return; }
+      if (error) { setError(friendlyAuthError(error.message)); setBusy(false); return; }
     }
 
     router.push(next);

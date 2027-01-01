@@ -11,6 +11,7 @@ import CustomNavLink from '@/components/CustomNavLink';
 import DiscussNavLink from '@/components/DiscussNavLink';
 import MainMenu, { MainMenuFallback, MainPhoneTabs } from '@/components/MainMenu';
 import FooterPlansLink from '@/components/FooterPlansLink';
+import ThisYear from '@/components/ThisYear';
 import ThemeToggle from '@/components/ThemeToggle';
 import ServiceWorker from '@/components/ServiceWorker';
 import AppBanner from '@/components/AppBanner';
@@ -138,7 +139,7 @@ export default function RootLayout({
             </div>
           </div>
           <div className="border-t border-[#1e293b]">
-            <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-[#94a3b8]">© 2026 RuleDesk.in</p>
+            <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-[#94a3b8]">© <ThisYear /> RuleDesk.in</p>
           </div>
         </footer>
 

@@ -8,6 +8,7 @@ import ReportRow, { type ReportView } from './ReportRow';
 import type { Paper } from '@/lib/types';
 import { currentUser } from '@/lib/currentUser';
 import { navFlags } from '@/lib/navFlags';
+import { allRows } from '@/lib/allRows';
 import { TrafficSummary, TrafficDetails, StudentActivity, LoadingBlock } from './SiteAnalytics';
 import { toRange, RANGES, type RangeKey } from '@/lib/siteStats';
 import { Group, Block, Tiles, Tile, Line, Pill, More } from './Bento';
@@ -106,7 +107,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     supabase.rpc('payments_live').then((r) => Boolean(r.data)),
   ]);
   const [{ data: papers, count: shownTotal }, { count: paperTotal }, { count: publishedCount },
-    { count: draftCount }, { count: hiddenCount }, { count: questionCount }, { count: ruleCount },
+    { count: draftCount }, { count: hiddenCount }, questionCount, { count: ruleCount },
     { count: topicCount }, openAccess, { data: feedbackRows }, { count: feedbackWeek },
     { data: signupRows, count: userCount }, { data: attemptRows, count: attemptCount },
     { count: submittedCount }, { count: newThisWeek }, { data: pendingRows }, { data: reviewedRows },
@@ -117,7 +118,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       paperCount('published'),
       paperCount('draft'),
       paperCount('hidden'),
-      supabase.from('questions').select('id', { count: 'exact', head: true }),
+      // Added up from the papers: counting 96,000 questions one by one ran past the time limit and showed 0.
+      allRows<{ question_count: number | null }>((from, to) =>
+        supabase.from('papers').select('question_count').order('id').range(from, to))
+        .then((r) => r.data?.reduce((sum, p) => sum + (p.question_count ?? 0), 0) ?? null),
       supabase.from('rules').select('code', { count: 'exact', head: true }),
       supabase.from('topics').select('code', { count: 'exact', head: true }),
       Promise.resolve(flags.openAccess),
@@ -277,7 +281,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <Tile label="Papers" value={n(counts.all)} />
             <Tile label="Published" value={n(counts.published)} />
             <Tile label="Drafts" value={n(counts.draft)} />
-            <Tile label="Questions" value={n(questionCount)} />
+            <Tile label="Questions" value={questionCount === null ? '–' : n(questionCount)} />
             <Tile label="Topics" value={n(topicCount)} />
             <Tile label="Rules" value={n(ruleCount)} />
           </Tiles>

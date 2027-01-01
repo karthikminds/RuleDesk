@@ -21,7 +21,7 @@ export async function openPaper(paperId: string, slug: string) {
     if (msg.includes('FREE_LIMIT_REACHED')) return { ok: false as const, reason: 'FREE_LIMIT_REACHED' };
     if (msg.includes('PASS_REQUIRED')) return { ok: false as const, reason: 'PASS_REQUIRED' };
     // A duplicate key simply means it was already open.
-    if (error.code !== '23505') return { ok: false as const, reason: msg };
+    if (error.code !== '23505') return { ok: false as const, reason: 'This paper did not open. Please try again.' };
   }
 
   revalidatePath(`/paper/${slug}`);

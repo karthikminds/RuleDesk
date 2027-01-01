@@ -18,7 +18,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/concepts`, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE}/pay-calculator`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE}/vacancies`, changeFrequency: 'daily', priority: 0.7 },
-    { url: `${BASE}/plans`, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${BASE}/contribute`, changeFrequency: 'monthly', priority: 0.3 },
     { url: `${BASE}/feedback`, changeFrequency: 'monthly', priority: 0.2 },
     { url: `${BASE}/privacy`, changeFrequency: 'yearly', priority: 0.1 },
@@ -40,6 +39,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const supabase = await createClient();
     if (await rpcFlag(supabase, 'daily_quiz_visible')) {
       pages.push({ url: `${BASE}/daily-quiz`, changeFrequency: 'daily', priority: 0.8 });
+    }
+    // Plans is listed only while visitors can open it.
+    if (await rpcFlag(supabase, 'plans_visible')) {
+      pages.push({ url: `${BASE}/plans`, changeFrequency: 'monthly', priority: 0.4 });
     }
     if (await rpcFlag(supabase, 'most_asked_visible')) {
       pages.push({ url: `${BASE}/concepts/most-asked`, changeFrequency: 'weekly', priority: 0.8 });

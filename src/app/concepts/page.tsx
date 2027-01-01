@@ -73,7 +73,10 @@ export default async function ConceptsPage({
     currentUser(),
   ]);
   if (search) {
-    if (search.error) error = search.error.message;
+    if (search.error) {
+      console.error('concept search:', search.error.message);
+      error = 'The search did not finish. Please try again, or use fewer words.';
+    }
     hits = (search.data ?? []) as Hit[];
     if (!search.error) logSearch('concepts', q, hits.length);
   }

@@ -121,7 +121,7 @@ export default async function AnswersPage({
 
       <ol className="mt-6 space-y-5">
         {answers.map((a) => (
-          <li key={a.id} className="card p-5">
+          <li key={a.id} id={`q-${a.id}`} className="card p-5 scroll-mt-24">
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="font-bold">{a.q_label}</span>
               {a.marks !== null && (

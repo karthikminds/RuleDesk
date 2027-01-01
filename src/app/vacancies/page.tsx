@@ -6,7 +6,7 @@ import Select from '@/components/Select';
 import ShareButtons from '@/components/ShareButtons';
 import { RememberList } from '@/components/BackToList';
 import VacancyRows from '@/components/VacancyRows';
-import { hasWords } from '@/lib/searchWords';
+import { searchAny } from '@/lib/searchWords';
 import { ALL_ADVERTS, ISSUES, todayIST } from '@/lib/vacancies';
 import { GROUPS } from '@/lib/vacancyGroups';
 import { BUCKETS, vacancyItems, type Bucket, type VacancyItem } from '@/lib/vacancyList';
@@ -55,9 +55,8 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
   const home = place && place.code && place.code !== ALL_INDIA ? place : null;
 
   const all = vacancyItems(todayIST());
-  const found = all.filter((v) => (last ? LAST[last].test(v) : isOpen(v))
-    && (!group || v.group === group)
-    && hasWords(v.text, q));
+  const found = searchAny(all, (v) => v.text, q).filter((v) => (last ? LAST[last].test(v) : isOpen(v))
+    && (!group || v.group === group));
   const own = place ? found.filter((v) => inPlace(v.states, place.code)) : found;
   const wide = home ? found.filter((v) => inPlace(v.states, ALL_INDIA) && !own.includes(v)) : [];
   const unplaced = home ? found.filter((v) => !v.states.length).length : 0;

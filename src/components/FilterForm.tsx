@@ -9,13 +9,15 @@ import Icon from './Icon';
  * applies at once; words apply on Enter or Search. Only filters in use go into
  * the address. Without JavaScript it is a plain form that still works.
  */
-export default function FilterForm({ action, values, placeholder, className, children }: {
+export default function FilterForm({ action, values, placeholder, className, focus = false, children }: {
   action: string;
   /** What the address holds now, by field name. */
   values: Record<string, string>;
   placeholder: string;
   className: string;
-  children: React.ReactNode;
+  /** Puts the cursor in the box when the page opens. */
+  focus?: boolean;
+  children?: React.ReactNode;
 }) {
   const router = useRouter();
   const ref = useRef<HTMLFormElement>(null);
@@ -48,7 +50,7 @@ export default function FilterForm({ action, values, placeholder, className, chi
     >
       <span className="fl-search">
         <Icon name="search" size={18} />
-        <input type="search" name="q" defaultValue={values.q ?? ''} maxLength={80} autoComplete="off"
+        <input type="search" name="q" defaultValue={values.q ?? ''} maxLength={80} autoComplete="off" autoFocus={focus}
           enterKeyHint="search" placeholder={placeholder} aria-label={placeholder} />
         <button type="submit">Search</button>
       </span>

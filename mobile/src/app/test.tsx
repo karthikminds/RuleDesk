@@ -7,6 +7,7 @@ import { Button, Card, Chip, Empty, Icon, Loading, Notice, Tag, s, type IconName
 import { useAuth } from '../lib/auth';
 import { DAILY_QUESTIONS, dailyTitle, isDailyTitle, type DailyHome } from '../lib/dailyQuiz';
 import { isMostAskedTitle } from '../lib/mostAsked';
+import { questionText } from '../lib/questionText';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { EXAM_MODELS, modelCounts, modelTotal } from '../lib/mockTests';
@@ -193,7 +194,11 @@ export default function TestScreen() {
         const { data: ch, error: cErr } = await supabase.from('papers').select('title,question_count').eq('slug', p.slug ?? '').maybeSingle();
         if (cErr) { setSetupError('Could not load this chapter. Check your internet and try again.'); setLoaded(true); return; }
         if (!ch) { setSetupError('This chapter could not be found.'); setLoaded(true); return; }
-        const n = ch.question_count ?? 0;
+        // Its own questions and the exam questions of the chapter together, as on the website
+        // and as the test itself is drawn. Without that count, its own questions only.
+        const { data: info } = await supabase.rpc('chapter_info', { p_slug: p.slug ?? '' });
+        const both = (Number(info?.own) || 0) + (Number(info?.exam) || 0);
+        const n = both || (ch.question_count ?? 0);
         setTitle(chapterTitle(ch.title));
         setChapterSize(n);
         setPlanned(Math.min(25, n));
@@ -631,7 +636,7 @@ export default function TestScreen() {
           <Text style={s.muted}>{answeredCount} of {questions.length} answered</Text>
           {marked[q.id] && <Tag text="Marked for review" tone="review" />}
         </View>
-        <Text style={[s.body, { fontSize: 17, lineHeight: 26, marginTop: 12 }]}>{q.question}</Text>
+        <Text style={[s.body, { fontSize: 17, lineHeight: 26, marginTop: 12 }]}>{questionText(q.question)}</Text>
         <View style={{ marginTop: 16, gap: 10 }}>
           {optionsOf(q).map(([l, text]) => {
             const mine = answers[q.id] === l;

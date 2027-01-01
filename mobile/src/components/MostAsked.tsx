@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import {
   exams, placeOf, startAsked, type AskedExam, type AskedRule, type AskedSame, type AskedSimilar, type MostAskedData,
 } from '../lib/mostAsked';
+import { questionText } from '../lib/questionText';
 import { C, F, R, SOFT } from '../lib/theme';
 import { Button, Card, Chip, Icon, Notice, Tag, s } from './ui';
 
@@ -198,7 +199,7 @@ function Shell({ tag, tone, x, title, note, children }: { tag: string; tone: 'ok
 
 function SameCard({ x, byId, open, show }: { x: AskedSame; byId: ById; open: boolean; show: () => void }) {
   return (
-    <Shell tag="Same words" tone="ok" x={x} title={x.question} note={x.note}>
+    <Shell tag="Same words" tone="ok" x={x} title={questionText(x.question)} note={x.note}>
       {open ? (
         <View style={{ backgroundColor: C.ruleBg, borderWidth: 1, borderColor: C.line, borderLeftWidth: 3, borderLeftColor: C.brand, borderRadius: 12, padding: 12 }}>
           {x.options?.map((o, i) => <Text key={i} style={[s.body, { fontSize: 14.5 }]}>{'ABCD'[i]}. {o}</Text>)}

@@ -7,6 +7,7 @@ import { StudyRow, Under, joined, r } from '../components/StudyRows';
 import { Button, Chip, Empty, Loading, s } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { pct, scoreColor } from '../lib/myTests';
+import { questionText } from '../lib/questionText';
 import { supabase } from '../lib/supabase';
 import { C, F } from '../lib/theme';
 
@@ -97,7 +98,7 @@ export default function Review() {
                 end={<Text style={[r.end, { color, fontWeight: '600' }]}>{end}</Text>} onPress={() => setOpen(isOpen ? null : q.question_id)} />
               {isOpen && (
                 <Under>
-                  <Text style={r.question}>{q.question}</Text>
+                  <Text style={r.question}>{questionText(q.question)}</Text>
                   <OptionList q={q} correct={q.correct} chosen={q.chosen} words />
                   <RuleBox r={q} />
                   <View style={{ marginTop: 12, flexDirection: 'row' }}><SaveButton on={saved.has(q.question_id)} onPress={() => void toggleSaved(q.question_id)} /></View>

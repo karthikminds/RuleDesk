@@ -1,0 +1,16 @@
+name: Search speed (branch only)
+on:
+  push:
+    branches: [master-search-probe]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir out; node .github/check/probe.mjs | tee out/probe.log
+          cd out && git init -q -b master-search-probe-output && git add -A && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m probe
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" master-search-probe-output

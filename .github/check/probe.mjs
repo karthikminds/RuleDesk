@@ -1,0 +1,4 @@
+const REAL = 'https://sksypwrdjlosmzwjmfwk.supabase.co', KEY = 'sb_publishable_JqWt-Cx0w9BGxTH-IhgLuw_7yOdqE6f';
+const call = async (q, k, l) => { const t = Date.now(); const r = await fetch(`${REAL}/rest/v1/rpc/search_questions`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ p_query: q, p_kind: k, p_limit: l, p_offset: 0 }) }); const j = await r.json(); return `${Date.now() - t}ms ${j.total ?? j.message}${j.loose ? ' loose' : ''}`; };
+const WORDS = (process.env.WORDS ?? 'disability|NIT|GFR|pension|casual leave|government|the|Deputy Registrar|2024|railway|education|water|number|which of the following|maternity leave|vigilance|probation|seniority|RTI|lien').split('|');
+for (let round = 1; round <= 3; round++) for (const q of WORDS) console.log(round, q, '|', await call(q, 'mcq', 6), '|', round === 1 ? await call(q, 'written', 4) : '');

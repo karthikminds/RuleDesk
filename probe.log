@@ -1,0 +1,81 @@
+1 disability | 3555ms 259 | 1064ms 18
+1 NIT | 1027ms 225 | 1082ms 47
+1 GFR | 1196ms 1739 | 1443ms 96
+1 pension | 2574ms 1210 | 1061ms 50
+1 casual leave | 943ms 223 | 856ms 11
+1 government | 4001ms canceling statement due to statement timeout | 1311ms 225
+1 the | 3865ms canceling statement due to statement timeout | 1568ms 1825
+1 Deputy Registrar | 432ms 45 | 1034ms 11
+1 2024 | 601ms 2379 | 262ms 139
+1 railway | 304ms 1564 | 862ms 16
+1 education | 326ms 1624 | 852ms 132
+1 water | 371ms 3751 | 263ms 218
+1 number | 293ms 7848 | 886ms 160
+1 which of the following | 308ms 18726 | 280ms 166
+1 maternity leave | 1043ms 154 | 302ms 7
+1 vigilance | 817ms 156 | 247ms 27
+1 probation | 242ms 67 | 415ms 5
+1 seniority | 253ms 59 | 278ms 5
+1 RTI | 254ms 548 | 249ms 26
+1 lien | 800ms 69 | 246ms 3
+1 number of | 245ms 7848 | 912ms 160
+1 India | 270ms 10193 | 290ms 477
+1 computer | 257ms 1752 | 852ms 50
+1 a | 437ms 65514 | 391ms 1604
+1 stenog | 268ms 8 loose | 218ms 2 loose
+1 e-office | 731ms 72 | 402ms 27
+1  | 235ms 0 | 829ms 0
+2 disability | 272ms 259 | 
+2 NIT | 241ms 225 | 
+2 GFR | 240ms 1739 | 
+2 pension | 227ms 1210 | 
+2 casual leave | 250ms 223 | 
+2 government | 249ms 5708 | 
+2 the | 462ms 89017 | 
+2 Deputy Registrar | 229ms 45 | 
+2 2024 | 238ms 2379 | 
+2 railway | 241ms 1564 | 
+2 education | 228ms 1624 | 
+2 water | 236ms 3751 | 
+2 number | 242ms 7848 | 
+2 which of the following | 290ms 18726 | 
+2 maternity leave | 237ms 154 | 
+2 vigilance | 242ms 156 | 
+2 probation | 245ms 67 | 
+2 seniority | 234ms 59 | 
+2 RTI | 924ms 548 | 
+2 lien | 229ms 69 | 
+2 number of | 243ms 7848 | 
+2 India | 273ms 10193 | 
+2 computer | 237ms 1752 | 
+2 a | 426ms 65514 | 
+2 stenog | 231ms 8 loose | 
+2 e-office | 374ms 72 | 
+2  | 251ms 0 | 
+3 disability | 845ms 259 | 
+3 NIT | 257ms 225 | 
+3 GFR | 244ms 1739 | 
+3 pension | 260ms 1210 | 
+3 casual leave | 260ms 223 | 
+3 government | 263ms 5708 | 
+3 the | 468ms 89017 | 
+3 Deputy Registrar | 258ms 45 | 
+3 2024 | 260ms 2379 | 
+3 railway | 241ms 1564 | 
+3 education | 275ms 1624 | 
+3 water | 409ms 3751 | 
+3 number | 251ms 7848 | 
+3 which of the following | 309ms 18726 | 
+3 maternity leave | 239ms 154 | 
+3 vigilance | 252ms 156 | 
+3 probation | 235ms 67 | 
+3 seniority | 230ms 59 | 
+3 RTI | 246ms 548 | 
+3 lien | 247ms 69 | 
+3 number of | 250ms 7848 | 
+3 India | 253ms 10193 | 
+3 computer | 229ms 1752 | 
+3 a | 413ms 65514 | 
+3 stenog | 230ms 8 loose | 
+3 e-office | 425ms 72 | 
+3  | 216ms 0 | 

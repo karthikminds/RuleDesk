@@ -1,4 +1,6 @@
 import { isFresh, readCache, writeCache } from './cache';
+import { searchText } from './searchWords';
+import { shortName } from './shortName';
 import { SITE } from './supabase';
 
 /**
@@ -168,3 +170,6 @@ export function safeLink(url?: string | null): string | null {
 }
 
 export const shortTitle = (t: string) => t.replace(/^Employment News,\s*/, '');
+
+/** What a search looks through, as on the website. */
+export const vacancyText = (v: VacancyItem) => searchText(v.a.org, v.a.post, shortName(v.a.org));

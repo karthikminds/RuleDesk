@@ -2,6 +2,7 @@ import type { ColorValue } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SearchButton } from '../../components/SearchButton';
 import { C, F } from '../../lib/theme';
 
 type Name = React.ComponentProps<typeof Ionicons>['name'];
@@ -16,6 +17,7 @@ export default function TabLayout() {
         headerStyle: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line },
         headerTintColor: C.ink,
         headerTitleStyle: { fontFamily: F.semi, fontSize: 20 },
+        headerRight: () => <SearchButton inset={14} />,
         tabBarActiveTintColor: C.brand,
         tabBarInactiveTintColor: C.muted,
         tabBarStyle: { backgroundColor: C.surface, borderTopColor: C.line, height: 66 + insets.bottom, paddingTop: 5, paddingBottom: insets.bottom + 6 },

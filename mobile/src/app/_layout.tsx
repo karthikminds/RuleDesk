@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SearchButton } from '../components/SearchButton';
 import { Button, Empty } from '../components/ui';
 import { AuthProvider } from '../lib/auth';
 import { reportError, setCrashScreen, startCrashReports } from '../lib/crash';
@@ -49,21 +50,23 @@ export default function RootLayout() {
             headerTintColor: C.ink,
             headerTitleStyle: { fontFamily: F.semi, fontSize: 19 },
             contentStyle: { backgroundColor: C.bg },
+            headerRight: () => <SearchButton />,
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="paper/[slug]" options={{ title: 'Paper' }} />
-          <Stack.Screen name="test" options={{ title: 'Test', gestureEnabled: false }} />
-          <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
+          <Stack.Screen name="test" options={{ title: 'Test', gestureEnabled: false, headerRight: undefined }} />
+          <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal', headerRight: undefined }} />
           <Stack.Screen name="history" options={{ title: 'My tests' }} />
           <Stack.Screen name="review" options={{ title: 'Your answers' }} />
           <Stack.Screen name="mistakes" options={{ title: 'Mistakes' }} />
           <Stack.Screen name="daily-quiz" options={{ title: 'Daily quiz' }} />
+          <Stack.Screen name="search" options={{ title: 'Search', headerRight: undefined }} />
           <Stack.Screen name="vacancies" options={{ title: 'Vacancies' }} />
           <Stack.Screen name="vacancy/[slug]" options={{ title: 'Vacancy' }} />
           <Stack.Screen name="pay-calculator" options={{ title: 'Pay calculator' }} />
           <Stack.Screen name="about" options={{ title: 'About RuleDesk' }} />
-          <Stack.Screen name="delete-account" options={{ title: 'Delete my account' }} />
+          <Stack.Screen name="delete-account" options={{ title: 'Delete my account', headerRight: undefined }} />
           <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
         </Stack>
       </AuthProvider>

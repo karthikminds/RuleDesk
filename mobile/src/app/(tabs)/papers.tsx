@@ -4,13 +4,12 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, Vi
 import { CountLine, FilterBox, Pager, PaperGroupRow } from '../../components/NeatList';
 import { Empty, Icon, Notice, s } from '../../components/ui';
 import { isFresh, readCache, writeCache } from '../../lib/cache';
-import { groupPapers, loadPapers, searchPapers, type PaperItem } from '../../lib/paperList';
+import { PAPERS_KEY as KEY, groupPapers, loadPapers, searchPapers, type PaperItem } from '../../lib/paperList';
 import { C, fmt } from '../../lib/theme';
 import { PAPER_TYPE_LABEL } from '../../lib/types';
 
 /** Entries to a page; all shifts of one exam are one entry. */
 const PAGE = 15;
-const KEY = 'papers:all';
 const FOCUS: Record<string, string> = { office: 'Office and clerical', technical: 'Technical and domain', general: 'General (all posts)' };
 const NONE = { org: '', year: '', type: '', focus: '' };
 

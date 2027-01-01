@@ -1,4 +1,4 @@
-import { hasPhrase, hasWords, searchText } from './searchWords';
+import { searchList, searchText } from './searchWords';
 import { shortName } from './shortName';
 import { CHAPTER_CODE_LIKE, supabase } from './supabase';
 import type { PaperType } from './types';
@@ -43,16 +43,23 @@ export async function loadPapers(): Promise<PaperItem[] | null> {
   }));
 }
 
+/** Where the whole list is kept on the phone, for the Papers tab and the search. */
+export const PAPERS_KEY = 'papers:all';
+
 /** 'CGL Tier 1 2026 Shift 01' -> 'CGL Tier 1, Shift 1' (the year has its own place). */
 export const postLabel = (post: string) => post.replace(/ 20\d\d Shift 0?/, ', Shift ');
 
-/** Papers matching the words typed: the whole phrase if any paper has it, else every word. */
-export function searchPapers(list: PaperItem[], q: string): PaperItem[] {
-  if (!searchText(q).trim()) return list;
-  const text = new Map(list.map((p) => [p, searchText(p.org, p.post, p.year, p.title, p.code, p.when, shortName(p.org))]));
-  const exact = list.filter((p) => hasPhrase(text.get(p)!, q));
-  return exact.length > 0 ? exact : list.filter((p) => hasWords(text.get(p)!, q));
+const TEXT = new WeakMap<PaperItem, string>();
+function paperText(p: PaperItem): string {
+  let t = TEXT.get(p);
+  if (!t) TEXT.set(p, t = searchText(p.org, p.post, p.year, p.title, p.code, p.when, shortName(p.org)));
+  return t;
 }
+
+/** Papers matching the words typed: with the words together if any paper has them so, else with every word. */
+export const searchPapers = (list: PaperItem[], q: string): PaperItem[] => searchList(list, paperText, q).found;
+/** The same, and the other papers that have every word, apart from each other. */
+export const searchPapersMore = (list: PaperItem[], q: string) => searchList(list, paperText, q);
 
 export type PaperGroup = { label: string; papers: PaperItem[] };
 

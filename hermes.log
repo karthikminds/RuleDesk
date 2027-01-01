@@ -1,0 +1,10 @@
+mobile/node_modules/hermes-compiler/hermesc/linux64-bin/hermesc
+hermes exit 0
+/tmp/bad.js:1:35: error: non-terminated regular expression literal
+var c=/(?<![/u; var d=/\p{Nope}/u;
+                                  ^
+/tmp/bad.js:1:7: note: regular expression started here
+var c=/(?<![/u; var d=/\p{Nope}/u;
+      ^
+Emitted 1 errors. exiting.
+bad pattern refused, as it should be

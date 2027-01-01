@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
+import { questionText } from '../lib/questionText';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { OptionList, RuleBox, optionsOf } from './AnswerCard';
@@ -64,7 +65,7 @@ export function DailyQuestion({ onAnswered, hint }: { onAnswered?: () => void; h
       {open && (
         <Under>
           {d.topic_name ? <Text style={r.meta}>{d.topic_name}</Text> : null}
-          <Text style={r.question}>{d.question}</Text>
+          <Text style={r.question}>{questionText(d.question)}</Text>
           {done ? (
             <>
               <OptionList q={d} correct={d.correct!} chosen={d.chosen} words />

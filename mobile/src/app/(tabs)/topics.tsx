@@ -6,6 +6,7 @@ import { Button, Card, Icon, Loading, Notice, SectionTitle, Tag, s } from '../..
 import { useAuth } from '../../lib/auth';
 import { isFresh, readCache, writeCache } from '../../lib/cache';
 import { useMostAsked } from '../../lib/mostAsked';
+import { questionText } from '../../lib/questionText';
 import { rpcFlag, supabase } from '../../lib/supabase';
 import { C, SOFT, fmt } from '../../lib/theme';
 import { EXAM_MODELS, modelTotal } from '../../lib/mockTests';
@@ -199,7 +200,7 @@ export default function Topics() {
                 {h.topic_name ? <Tag text={h.topic_name} tone="review" /> : null}
                 <Tag text={h.paper_code} tone="muted" />
               </View>
-              <Text style={[s.body, { marginTop: 8 }]}>{h.question}</Text>
+              <Text style={[s.body, { marginTop: 8 }]}>{questionText(h.question)}</Text>
               {h.correct_text ? <Text style={[s.body, { marginTop: 8, color: C.ok, fontWeight: '700' }]}>Answer: {h.correct_text}</Text> : null}
               {h.locked ? <Text style={[s.muted, { marginTop: 6 }]}>The rule position is part of RuleDesk Pass.</Text> : (
                 <>

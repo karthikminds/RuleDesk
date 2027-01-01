@@ -7,6 +7,7 @@ import ShareRow from '../../components/ShareRow';
 import { Button, Card, Empty, Icon, Loading, Notice, SectionTitle, Tag, s } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { paperShare } from '../../lib/paperShare';
+import { questionText } from '../../lib/questionText';
 import { SITE, supabase } from '../../lib/supabase';
 import { C } from '../../lib/theme';
 import { PAPER_TYPE_LABEL, type PaperRowT } from '../../lib/types';
@@ -181,7 +182,7 @@ export default function PaperScreen() {
                 <Pressable onPress={() => setOpenQ(open ? null : d.id)}>
                   <View style={[s.row, { alignItems: 'flex-start' }]}>
                     <Text style={[s.h3, { color: C.brand }]}>{d.q_label ?? `Q${d.q_no}${d.sub_part ?? ''}`}</Text>
-                    <Text style={[s.body, { flex: 1 }]}>{d.question}</Text>
+                    <Text style={[s.body, { flex: 1 }]}>{questionText(d.question)}</Text>
                     <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted} />
                   </View>
                   {(d.marks || d.word_limit) ? (

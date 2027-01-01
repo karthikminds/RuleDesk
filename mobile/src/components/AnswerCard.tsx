@@ -2,6 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { Alert, FlatList, Pressable, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../lib/auth';
+import { questionText } from '../lib/questionText';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import type { Graded } from '../lib/types';
@@ -154,7 +155,7 @@ export function ResultList({ title, note, items, bottom = 24, action, below }: {
             </View>
             <SaveButton on={saved.has(r.question_id)} onPress={() => void toggle(r.question_id)} />
           </View>
-          <Text style={[s.body, { marginTop: 6 }]}>{r.question}</Text>
+          <Text style={[s.body, { marginTop: 6 }]}>{questionText(r.question)}</Text>
           <OptionList q={r} correct={r.correct} chosen={r.chosen} />
           <RuleBox r={r} />
         </Card>

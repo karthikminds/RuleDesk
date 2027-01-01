@@ -4,6 +4,7 @@ import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { paperName, type MistakeItem, type MistakeTab } from '../lib/mistakes';
 import { shortDate } from '../lib/myTests';
 import type { PaperItem } from '../lib/paperList';
+import { questionText } from '../lib/questionText';
 import { shortName } from '../lib/shortName';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
@@ -65,7 +66,7 @@ function Answer({ i, tab, paper, held, times, onMoved, onSaved, onNote }: {
   return (
     <Under>
       <Text style={r.meta}>{[i.topic_name, state, `Last seen ${shortDate(i.last_answered)}`].filter(Boolean).join(', ')}</Text>
-      <Text style={r.question}>{i.question}</Text>
+      <Text style={r.question}>{questionText(i.question)}</Text>
       <OptionList q={i} correct={i.correct} chosen={i.chosen} words />
       <RuleBox r={{ ...i, similar_example: null }} />
       {held ? <Text style={[r.meta, { marginTop: 10 }]}>This question is being corrected</Text> : (

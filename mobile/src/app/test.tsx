@@ -7,6 +7,7 @@ import { Button, Card, Chip, Empty, Icon, Loading, Notice, Tag, s, type IconName
 import { useAuth } from '../lib/auth';
 import { DAILY_QUESTIONS, dailyTitle, isDailyTitle, type DailyHome } from '../lib/dailyQuiz';
 import { isMostAskedTitle } from '../lib/mostAsked';
+import { questionText } from '../lib/questionText';
 import { supabase } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { EXAM_MODELS, modelCounts, modelTotal } from '../lib/mockTests';
@@ -193,7 +194,11 @@ export default function TestScreen() {
         const { data: ch, error: cErr } = await supabase.from('papers').select('title,question_count').eq('slug', p.slug ?? '').maybeSingle();
         if (cErr) { setSetupError('Could not load this chapter. Check your internet and try again.'); setLoaded(true); return; }
         if (!ch) { setSetupError('This chapter could not be found.'); setLoaded(true); return; }
-        const n = ch.question_count ?? 0;
+        // Its own questions and the exam questions of the chapter together, as on the website
+        // and as the test itself is drawn. Without that count, its own questions only.
+        const { data: info } = await supabase.rpc('chapter_info', { p_slug: p.slug ?? '' });
+        const both = (Number(info?.own) || 0) + (Number(info?.exam) || 0);
+        const n = both || (ch.question_count ?? 0);
         setTitle(chapterTitle(ch.title));
         setChapterSize(n);
         setPlanned(Math.min(25, n));
@@ -560,7 +565,7 @@ export default function TestScreen() {
       });
     return (
       <View style={s.screen}>
-        <Stack.Screen options={{ title: 'Your result', headerBackVisible: false, headerLeft: () => null }} />
+        <Stack.Screen options={{ title: 'Your result', headerBackVisible: false, headerLeft: () => null, headerRight: () => null }} />
         <ResultList title={title} items={items} bottom={insets.bottom + 90}
           below={daily ? <DailyResult set={daily.set} date={daily.date} score={items.filter((x) => x.is_correct).length} total={items.length} practice={mode === 'practice'} /> : undefined}
           note="Wrong and skipped questions are added to your Mistakes to revise. You can open this test again from My tests." />
@@ -575,7 +580,8 @@ export default function TestScreen() {
   const q = questions[index];
   const done = checked[q.id];
   const answeredCount = Object.keys(answers).length;
-  const low = mode === 'exam' && left <= 60;
+  /** The last minute of a running exam: the clock turns red. */
+  const hurry = mode === 'exam' && left <= 60 && !paused;
 
   return (
     <View style={s.screen}>
@@ -585,17 +591,18 @@ export default function TestScreen() {
           headerRight: () => (
             <View style={[s.row, { gap: 8 }]}>
               {mode === 'exam' ? (
-                <View style={[s.row, { gap: 4, backgroundColor: low && !paused ? C.bad : 'rgba(255,255,255,0.16)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }]}>
-                  <Icon name="time-outline" size={16} color="#fff" />
-                  <Text style={{ color: '#fff', fontWeight: '800', fontVariant: ['tabular-nums'] }}>{mmss(left)}</Text>
+                <View accessible accessibilityLabel={`${mmss(left)} left`}
+                  style={[s.row, { gap: 4, backgroundColor: hurry ? C.bad : C.brandSoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }]}>
+                  <Icon name="time-outline" size={16} color={hurry ? '#fff' : C.brand} />
+                  <Text style={{ color: hurry ? '#fff' : C.brand, fontWeight: '800', fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>{mmss(left)}</Text>
                 </View>
               ) : (
-                <Text style={{ color: '#fff', fontWeight: '700' }}>Practice</Text>
+                <Text style={{ color: C.muted, fontWeight: '700' }} maxFontSizeMultiplier={1.2}>Practice</Text>
               )}
               {!paused && !submitting && !ranked && (
-                <Pressable onPress={() => void pauseTest()} hitSlop={8} accessibilityLabel="Pause the test"
-                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="pause" size={18} color="#fff" />
+                <Pressable onPress={() => void pauseTest()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Pause the test"
+                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="pause" size={18} color={C.brand} />
                 </Pressable>
               )}
             </View>
@@ -629,7 +636,7 @@ export default function TestScreen() {
           <Text style={s.muted}>{answeredCount} of {questions.length} answered</Text>
           {marked[q.id] && <Tag text="Marked for review" tone="review" />}
         </View>
-        <Text style={[s.body, { fontSize: 17, lineHeight: 26, marginTop: 12 }]}>{q.question}</Text>
+        <Text style={[s.body, { fontSize: 17, lineHeight: 26, marginTop: 12 }]}>{questionText(q.question)}</Text>
         <View style={{ marginTop: 16, gap: 10 }}>
           {optionsOf(q).map(([l, text]) => {
             const mine = answers[q.id] === l;

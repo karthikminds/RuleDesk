@@ -45,6 +45,12 @@ const PATTERNS: [RegExp, string][] = [
   [/Commissioner of Income Tax/, 'ITD'],
   [/^Institute of Serology/, 'IOSK'],
   [/^Department of Water Resources/, 'DoWR'],
+  [/^Indian Army/, 'ARMY'],
+  [/^Railway Recruitment Boards/, 'RRB'],
+  [/^Bhaskaracharya/, 'BISAG'],
+  [/BRIC-NABI/, 'NABI'],
+  [/^Indian Cyber Crime/, 'I4C'],
+  [/^TIFR/, 'TIFR'],
 ];
 
 export function shortName(org: string): string {

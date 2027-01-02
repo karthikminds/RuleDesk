@@ -9,6 +9,7 @@
 import { ISSUE_12_18_DEC_2026 } from './vacancyData';
 import { ISSUE_19_25_DEC_2026 } from './vacancyData38';
 import { ISSUE_26_DEC_2026 } from './vacancyData39';
+import { ISSUE_2_JAN_2027 } from './vacancyData40';
 import { OFFICIAL, type OfficialRecord } from './vacancyOfficial';
 import { OFFICIAL_38 } from './vacancyOfficial38';
 import { OFFICIAL_39 } from './vacancyOfficial39';
@@ -43,7 +44,7 @@ export type Issue = {
 };
 
 /** Every issue on the site, newest first. A new week goes at the top. */
-export const ISSUES: Issue[] = [ISSUE_26_DEC_2026, ISSUE_19_25_DEC_2026, ISSUE_12_18_DEC_2026];
+export const ISSUES: Issue[] = [ISSUE_2_JAN_2027, ISSUE_26_DEC_2026, ISSUE_19_25_DEC_2026, ISSUE_12_18_DEC_2026];
 
 export const CURRENT_ISSUE: Issue = ISSUES[0];
 

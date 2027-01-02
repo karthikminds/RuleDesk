@@ -13,6 +13,7 @@ import { ISSUE_2_JAN_2027 } from './vacancyData40';
 import { OFFICIAL, type OfficialRecord } from './vacancyOfficial';
 import { OFFICIAL_38 } from './vacancyOfficial38';
 import { OFFICIAL_39 } from './vacancyOfficial39';
+import { OFFICIAL_40 } from './vacancyOfficial40';
 
 export type Advert = {
   /** Number in the issue, 1, 2, 3 ... */
@@ -62,6 +63,7 @@ const OFFICIAL_BY_ISSUE: Record<string, Record<number, OfficialRecord>> = {
   en37: OFFICIAL,
   en38: OFFICIAL_38,
   en39: OFFICIAL_39,
+  en40: OFFICIAL_40,
 };
 
 const ISSUE_OF = new WeakMap<Advert, Issue>();
